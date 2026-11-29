@@ -2,34 +2,34 @@
   "version": 1,
   "day": "2026-11-29",
   "startedAt": 1795914893964,
-  "updatedAt": 1795914893980,
+  "updatedAt": 1795942199978,
   "books": {
     "fonbet": {
-      "checkedAt": 1795914893971,
+      "checkedAt": 1795942199965,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "pari": {
-      "checkedAt": 1795914893969,
+      "checkedAt": 1795942199978,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1795914893976,
+      "checkedAt": 1795942199966,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bet24": {
-      "checkedAt": 1795914893974,
+      "checkedAt": 1795942199957,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "olimp": {
-      "checkedAt": 1795914893978,
+      "checkedAt": 1795942199975,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -47,7 +47,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1795914893978,
-          "last": 1795914893978,
+          "last": 1795942199975,
           "open": [
             1.25,
             3.71
@@ -71,7 +71,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1795914893978,
-          "last": 1795914893978,
+          "last": 1795942199975,
           "open": [
             1.15,
             5
@@ -84,37 +84,86 @@
       ]
     },
     "marathon": {
-      "checkedAt": 1795914893968,
+      "checkedAt": 1795942199976,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1795914893972,
+      "checkedAt": 1795942199972,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "sportbet": {
-      "checkedAt": 1795914893970,
+      "checkedAt": 1795942199970,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1795914893980,
+      "checkedAt": 1795942199967,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "winline": {
-      "checkedAt": 1795914893977,
+      "checkedAt": 1795942199968,
       "status": "ok",
       "coverage": "prematch",
-      "events": []
+      "events": [
+        {
+          "id": "17285425",
+          "team1": "EL MACARON FEMALE",
+          "team2": "DESPERATEGIRLS FEMALE",
+          "tournament": "Women's CyberClash",
+          "start": 1795964400000,
+          "odds": [
+            1.27,
+            3.4
+          ],
+          "url": "https://winline.ru/stavki/sport/kibersport/counter-strike",
+          "live": false,
+          "liveOffered": true,
+          "first": 1795942199968,
+          "last": 1795942199968,
+          "open": [
+            1.27,
+            3.4
+          ],
+          "liveSeen": false,
+          "names": [
+            "Women's CyberClash"
+          ]
+        },
+        {
+          "id": "17285426",
+          "team1": "OZEMPEEK FEMALE",
+          "team2": "IDK FEMALE",
+          "tournament": "Women's CyberClash",
+          "start": 1795975200000,
+          "odds": [
+            1.18,
+            4.32
+          ],
+          "url": "https://winline.ru/stavki/sport/kibersport/counter-strike",
+          "live": false,
+          "liveOffered": true,
+          "first": 1795942199968,
+          "last": 1795942199968,
+          "open": [
+            1.18,
+            4.32
+          ],
+          "liveSeen": false,
+          "names": [
+            "Women's CyberClash"
+          ]
+        }
+      ]
     },
     "leon": {
-      "checkedAt": 1795914893964,
+      "checkedAt": 1795942199973,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -132,7 +181,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1795914893964,
-          "last": 1795914893964,
+          "last": 1795942199973,
           "open": [
             1.26,
             3.5
@@ -156,7 +205,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1795914893964,
-          "last": 1795914893964,
+          "last": 1795942199973,
           "open": [
             1.15,
             4.75
