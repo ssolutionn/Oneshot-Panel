@@ -2,34 +2,34 @@
   "version": 1,
   "day": "2026-11-29",
   "startedAt": 1795914893964,
-  "updatedAt": 1795942199978,
+  "updatedAt": 1795972441185,
   "books": {
     "fonbet": {
-      "checkedAt": 1795942199965,
+      "checkedAt": 1795972441171,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "pari": {
-      "checkedAt": 1795942199978,
+      "checkedAt": 1795972441178,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1795942199966,
+      "checkedAt": 1795972441175,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bet24": {
-      "checkedAt": 1795942199957,
+      "checkedAt": 1795972441185,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "olimp": {
-      "checkedAt": 1795942199975,
+      "checkedAt": 1795972441181,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -71,7 +71,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1795914893978,
-          "last": 1795942199975,
+          "last": 1795972441181,
           "open": [
             1.15,
             5
@@ -84,31 +84,31 @@
       ]
     },
     "marathon": {
-      "checkedAt": 1795942199976,
+      "checkedAt": 1795972441163,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1795942199972,
+      "checkedAt": 1795972441183,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "sportbet": {
-      "checkedAt": 1795942199970,
+      "checkedAt": 1795972441176,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1795942199967,
+      "checkedAt": 1795972441182,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "winline": {
-      "checkedAt": 1795942199968,
+      "checkedAt": 1795972441184,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -150,7 +150,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1795942199968,
-          "last": 1795942199968,
+          "last": 1795972441184,
           "open": [
             1.18,
             4.32
@@ -163,7 +163,7 @@
       ]
     },
     "leon": {
-      "checkedAt": 1795942199973,
+      "checkedAt": 1795972441173,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -205,7 +205,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1795914893964,
-          "last": 1795942199973,
+          "last": 1795972441173,
           "open": [
             1.15,
             4.75
