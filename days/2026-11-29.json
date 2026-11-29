@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "day": "2026-11-29",
+  "startedAt": 1795914893964,
+  "updatedAt": 1795914893980,
+  "books": {
+    "fonbet": {
+      "checkedAt": 1795914893971,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "pari": {
+      "checkedAt": 1795914893969,
+      "status": "error",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "bettery": {
+      "checkedAt": 1795914893976,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "bet24": {
+      "checkedAt": 1795914893974,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "olimp": {
+      "checkedAt": 1795914893978,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": [
+        {
+          "id": "86432961",
+          "team1": "El macaron",
+          "team2": "Desperate Girls",
+          "tournament": "CS2. Women\"s CyberClash",
+          "start": 1795964400000,
+          "odds": [
+            1.25,
+            3.71
+          ],
+          "url": "https://www.olimp.bet/line/kibersport-112/8356180/86432961",
+          "live": false,
+          "liveOffered": false,
+          "first": 1795914893978,
+          "last": 1795914893978,
+          "open": [
+            1.25,
+            3.71
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2. Women\"s CyberClash"
+          ]
+        },
+        {
+          "id": "86432966",
+          "team1": "OzemPEEK",
+          "team2": "Idk",
+          "tournament": "CS2. Women\"s CyberClash",
+          "start": 1795975200000,
+          "odds": [
+            1.15,
+            5
+          ],
+          "url": "https://www.olimp.bet/line/kibersport-112/8356180/86432966",
+          "live": false,
+          "liveOffered": false,
+          "first": 1795914893978,
+          "last": 1795914893978,
+          "open": [
+            1.15,
+            5
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2. Women\"s CyberClash"
+          ]
+        }
+      ]
+    },
+    "marathon": {
+      "checkedAt": 1795914893968,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "betcity": {
+      "checkedAt": 1795914893972,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "sportbet": {
+      "checkedAt": 1795914893970,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "baltbet": {
+      "checkedAt": 1795914893980,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "winline": {
+      "checkedAt": 1795914893977,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "leon": {
+      "checkedAt": 1795914893964,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": [
+        {
+          "id": "1970324854509666",
+          "team1": "El macaron",
+          "team2": "DesperateGirls",
+          "tournament": "Women's CyberClash",
+          "start": 1795964400000,
+          "odds": [
+            1.26,
+            3.5
+          ],
+          "url": "https://leon.ru/bets/esports/cs2/women-s-cyberclash/1970324854509666-el-macaron-desperategirls",
+          "live": false,
+          "liveOffered": false,
+          "first": 1795914893964,
+          "last": 1795914893964,
+          "open": [
+            1.26,
+            3.5
+          ],
+          "liveSeen": false,
+          "names": [
+            "Women's CyberClash"
+          ]
+        },
+        {
+          "id": "1970324854509665",
+          "team1": "OzemPEEK",
+          "team2": "Idk",
+          "tournament": "Women's CyberClash",
+          "start": 1795975200000,
+          "odds": [
+            1.15,
+            4.75
+          ],
+          "url": "https://leon.ru/bets/esports/cs2/women-s-cyberclash/1970324854509665-ozempeek-idk",
+          "live": false,
+          "liveOffered": false,
+          "first": 1795914893964,
+          "last": 1795914893964,
+          "open": [
+            1.15,
+            4.75
+          ],
+          "liveSeen": false,
+          "names": [
+            "Women's CyberClash"
+          ]
+        }
+      ]
+    }
+  }
+}
