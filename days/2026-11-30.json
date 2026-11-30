@@ -2,70 +2,70 @@
   "version": 1,
   "day": "2026-11-30",
   "startedAt": 1795993753443,
-  "updatedAt": 1796012065815,
+  "updatedAt": 1796052633840,
   "books": {
     "fonbet": {
-      "checkedAt": 1796012065799,
+      "checkedAt": 1796052633809,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "pari": {
-      "checkedAt": 1796012065803,
+      "checkedAt": 1796052633798,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1796012065801,
+      "checkedAt": 1796052633822,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bet24": {
-      "checkedAt": 1796012065810,
+      "checkedAt": 1796052633812,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "olimp": {
-      "checkedAt": 1796012065783,
-      "status": "ok",
+      "checkedAt": 1796052633835,
+      "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1796012065791,
+      "checkedAt": 1796052633831,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1796012065798,
+      "checkedAt": 1796052633833,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "sportbet": {
-      "checkedAt": 1796012065809,
+      "checkedAt": 1796052633827,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1796012065815,
+      "checkedAt": 1796052633838,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "winline": {
-      "checkedAt": 1796012065806,
+      "checkedAt": 1796052633840,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "leon": {
-      "checkedAt": 1796012065808,
+      "checkedAt": 1796052633806,
       "status": "ok",
       "coverage": "prematch",
       "events": []
