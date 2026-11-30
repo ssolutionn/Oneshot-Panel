@@ -2,70 +2,70 @@
   "version": 1,
   "day": "2026-11-30",
   "startedAt": 1795993753443,
-  "updatedAt": 1795993753491,
+  "updatedAt": 1796012065815,
   "books": {
     "fonbet": {
-      "checkedAt": 1795993753457,
+      "checkedAt": 1796012065799,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "pari": {
-      "checkedAt": 1795993753459,
+      "checkedAt": 1796012065803,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1795993753443,
+      "checkedAt": 1796012065801,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bet24": {
-      "checkedAt": 1795993753480,
+      "checkedAt": 1796012065810,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "olimp": {
-      "checkedAt": 1795993753478,
+      "checkedAt": 1796012065783,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1795993753449,
+      "checkedAt": 1796012065791,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1795993753491,
+      "checkedAt": 1796012065798,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "sportbet": {
-      "checkedAt": 1795993753461,
+      "checkedAt": 1796012065809,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1795993753476,
+      "checkedAt": 1796012065815,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "winline": {
-      "checkedAt": 1795993753470,
+      "checkedAt": 1796012065806,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "leon": {
-      "checkedAt": 1795993753455,
+      "checkedAt": 1796012065808,
       "status": "ok",
       "coverage": "prematch",
       "events": []
