@@ -623,4 +623,4 @@ function start() {
   applyEvent();
   renderAll();
 }
-if (EVENT?.kind === 'manual') start();
+if (panel().lan().on) start();

@@ -78,6 +78,9 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 :root[data-mode=dark] .theme-toggle::before,:root[data-theme=dark]:not([data-mode=light]) .theme-toggle::before { transform:translateX(14px); }
 @media(prefers-color-scheme:dark) { :root:not([data-mode=light]):not([data-theme=light]) .theme-toggle::before { transform:translateX(14px); } }
 .panel-nav { display:flex; align-items:stretch; gap:28px; padding:0 24px; min-height:46px; border-bottom:1px solid var(--line); background:var(--nav-bg); }
+.tournament-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 24px; background:var(--nav-bg); border-bottom:1px solid var(--divider); }
+.tournament-bar label { color:var(--muted); font-size:12px; }
+.tournament-bar select { min-width:0; max-width:min(100%,360px); min-height:34px; padding:5px 8px; background:var(--field); border:1px solid var(--line); border-radius:5px; font-size:13px; }
 .view-tabs { display:flex; gap:28px; }
 .view-tab { display:flex; align-items:center; gap:7px; padding:13px 0 11px; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--muted); font-size:13px; white-space:nowrap; }
 .view-tab:hover { color:var(--ink); }
@@ -91,7 +94,7 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 :root[data-game=mlbb] .export-option,
 :root[data-event=dota2] .section-nav a[href="#veto"],
 :root[data-event=dota2] #povExportBtn,
-:root[data-event=dota2] .nav-tools { display:none; }
+:root[data-event=dota2][data-kind=manual] .nav-tools { display:none; }
 .nav-tools { margin-left:auto; display:flex; gap:18px; align-items:center; }
 .nav-button { border:0; background:transparent; color:var(--muted); font-size:11px; padding:8px 0; min-height:36px; }
 .nav-button:hover { color:var(--ink); }
@@ -281,6 +284,7 @@ dialog::backdrop { background:var(--backdrop); backdrop-filter:blur(3px); }
 dialog p { font-size:12px; line-height:1.7; color:var(--muted); }
 dialog label { display:block; margin:16px 0; font-size:12px; font-weight:600; }
 dialog input { display:block; width:100%; min-width:0; margin-top:7px; padding:11px; border:1px solid var(--field-line); border-radius:5px; background:var(--field); color:var(--ink); font-size:12px; }
+#tournamentForm select { display:block; width:100%; margin-top:7px; padding:10px; border:1px solid var(--field-line); border-radius:5px; background:var(--field); color:var(--ink); }
 dialog p.muted { font-size:11px; overflow-wrap:anywhere; }
 .dialog-actions { display:flex; justify-content:space-between; gap:12px; margin-top:20px; }
 dialog textarea { margin:0; width:100%; }
@@ -847,6 +851,7 @@ body.dock { background:var(--bg); font-size:12px; }
   :root[data-game] .site-header { flex-wrap:wrap; }
   .tournament-nav { order:1; width:100%; }
   .tournament-nav a { flex:1; min-height:44px; }
+  .tournament-bar { padding-inline:16px; }
 }
 @media(max-width:680px) and (prefers-color-scheme:dark) { :root:not([data-mode=light]):not([data-theme=light]) .theme-toggle::before { transform:translateX(12px); } }
 @media(prefers-reduced-motion:reduce) {

@@ -70,7 +70,7 @@ export function vdoPushId(value) {
 
 // A bad row (no room, a repeated ID) is skipped and reported in
 // teams.skipped: one pasted stand-in must not take every roster down.
-export function parseTeams(rows) {
+export function parseTeams(rows, { requireRoom = true } = {}) {
   const teams = [], byName = new Map(), ids = new Set(), skipped = [];
   rows.forEach((row, index) => {
     const v = row.map(line);
@@ -78,7 +78,7 @@ export function parseTeams(rows) {
         !['Основной', 'Запасной', 'Тренер'].includes(v[8])) return;
     // L: the team's VDO.Ninja room password (sheet «Комнаты», column «Пароль»).
     const name = v[1], nick = v[3], id = vdoId(v[4] || nick), room = v[5], password = v[11] || '';
-    if (!room) { skipped.push(`строка ${index + 1}: у ${nick} (${name}) не указана комната`); return; }
+    if (requireRoom && !room) { skipped.push(`строка ${index + 1}: у ${nick} (${name}) не указана комната`); return; }
     if (ids.has(v[0])) { skipped.push(`строка ${index + 1}: повтор ID ${v[0]}`); return; }
     ids.add(v[0]);
     if (!byName.has(name)) {
@@ -739,12 +739,12 @@ function markdown(value) {
   return line(value).replace(/[\\[\]*_~`<>#!()]/g, '\\$&');
 }
 // One player's line, the same as in the team text: for a direct message.
-export function playerLine(p) {
-  return `**${markdown(p.nick)}** ${pushUrl(p)}`;
+export function playerLine(p, url = pushUrl(p)) {
+  return `**${markdown(p.nick)}** ${url}`;
 }
-export function playerText(team, players) {
+export function playerText(team, players, urlFor = pushUrl) {
   return `## ${markdown(team.name)}\nOpen your link and turn on your camera.\n\n` +
-    players.filter(Boolean).map(playerLine).join('\n');
+    players.filter(Boolean).map(player => playerLine(player, urlFor(player))).join('\n');
 }
 
 export function validateMetadata(time, stage) {
@@ -801,8 +801,10 @@ export const MLBB_BACKDROP_NAME = 'MLBB · Фон';
 export const MLBB_PORTRAIT_RECT = Object.freeze({ x: 400, y: 0, width: 1120, height: 1080 });
 export function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
   const url = new URL('/assets/mlbb/portrait.html',base);
-  url.searchParams.set('player',cardKey(player.team,player.nick));
-  url.searchParams.set('v', '2');
+  if (player.customPortrait) {
+    if (player.portraitFile) url.searchParams.set('file',player.portraitFile);
+  } else url.searchParams.set('player',cardKey(player.team,player.nick));
+  url.searchParams.set('v', '3');
   return url.href;
 }
 export function buildObs(template, a, b, ka, kb,
@@ -861,7 +863,8 @@ export function buildObs(template, a, b, ka, kb,
       const { x, y, width, height } = mlbb ? MLBB_PORTRAIT_RECT : { x: 0, y: 0, width: 1920, height: 1080 };
       Object.assign(cardSource, {
         uuid: uuidFn(), name: `CARD ${slot} | ${p.team} | ${p.nick}`,
-        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width, height },
+        settings: { url: mlbb || p.customPortrait ? mlbbPortraitUrl(p,cardBase) :
+          readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width, height },
         muted: true
       });
       d.sources.push(cardSource);

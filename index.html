@@ -36,6 +36,13 @@
       <button id="themeToggle" class="theme-toggle" type="button">☾ Ночь</button>
     </div>
   </header>
+  <!-- web-only --><div id="tournamentBar" class="tournament-bar" hidden>
+    <label for="activeTournament">Турнир</label>
+    <select id="activeTournament"></select>
+    <button id="newTournament" type="button" class="button small">+ Турнир</button>
+    <button id="editTournament" type="button" class="button small" hidden>Настроить</button>
+    <a id="tournamentDrive" class="text-button" target="_blank" rel="noreferrer" hidden>Папка Drive ↗</a>
+  </div><!-- /web-only -->
   <nav class="panel-nav" aria-label="Разделы панели">
     <!-- web-only --><div class="view-tabs" role="tablist" aria-label="Режим панели">
       <button id="teamsNavBtn" class="view-tab event-tab" type="button" role="tab" aria-selected="false" aria-controls="teamsView" tabindex="-1" hidden>Команды</button>
@@ -834,6 +841,30 @@
     </form>
   </dialog>
 
+
+  <!-- web-only --><dialog id="tournamentDialog" aria-labelledby="tournamentHeading">
+    <form id="tournamentForm">
+      <div class="dialog-head">
+        <h2 id="tournamentHeading">Турнир</h2>
+        <button id="closeTournament" class="icon-button" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <label>Название<input name="name" maxlength="80" required></label>
+      <label>Вкладка составов<input name="roster" type="url" required></label>
+      <label>Формат составов<select name="layout"><option value="players">Все игроки</option><option value="blocks">Team Rosters (блоки TEAM)</option></select></label>
+      <label>Вкладка расписания<input name="schedule" type="url"></label>
+      <label>Вкладка плей-офф<input name="playoffs" type="url"></label>
+      <label>Папка Google Drive<input name="drive" type="url"></label>
+      <label>Вкладка материалов<input name="assets" type="url"></label>
+      <details>
+        <summary>Как оформить таблицу</summary>
+        <p>Открой таблицу и нужные файлы Drive на просмотр по ссылке. Вставляй ссылки на вкладки одной таблицы с их GID.</p>
+        <p>Расписание — Stage, Date, MSK, Team 1, Team 2. Для Team Rosters заголовок расписания ставь в строку 6, для «Все игроки» — в строку 1.</p>
+        <p>Материалы — три колонки: команда, ник, ссылка на файл Drive. Пустой ник обозначает логотип команды.</p>
+      </details>
+      <p id="tournamentError" class="error-box" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="submit" class="button primary">Сохранить турнир</button></div>
+    </form>
+  </dialog><!-- /web-only -->
 
   <dialog id="cameraDialog" class="camera-dialog" aria-labelledby="cameraHeading">
     <div class="camera-toolbar">

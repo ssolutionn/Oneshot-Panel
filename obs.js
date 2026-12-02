@@ -135,7 +135,7 @@ export function slotPlan(sceneItems, player, { includeCards = false, cardBase = 
   if (legacyCamera) settings.url = viewUrl(player);
   const portrait = mlbb ? MLBB_PORTRAIT_RECT : { x: 0, y: 0, width: 1920, height: 1080 };
   const needsCard = includeCards || mlbb;
-  const cardUrlForPlayer = needsCard ? (mlbb ? mlbbPortraitUrl(player,cardBase) :
+  const cardUrlForPlayer = needsCard ? (mlbb || player.customPortrait ? mlbbPortraitUrl(player,cardBase) :
     readyCard(cardDocs, cardKey(player.team, player.nick)) || cardUrl(player, cardBase)) : '';
   return {
     scene,

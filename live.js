@@ -17,14 +17,19 @@ import { splitChunks, docKey } from './lan-event.js';
 // The tournament name the captains' links start with: the LAN event's own when there is one.
 // The event of this address (event.js); none: the panel as it always was.
 const EVENT = globalThis.oneshotEvent || null;
-const tournamentDefault = () => { const lan = window.oneshotPanel.lan(); return lan.on ? lan.event.name || EVENT?.name || DEFAULT_TOURNAMENT : DEFAULT_TOURNAMENT; };
+const tournamentDefault = () => {
+  const panel = window.oneshotPanel, lan = panel.lan();
+  return panel.snapshot().tournamentName || (lan.on ? lan.event.name || EVENT?.name || DEFAULT_TOURNAMENT : DEFAULT_TOURNAMENT);
+};
 
 const $ = id => document.getElementById(id);
 const panel = window.oneshotPanel;
 const OBS_STORE = 'oneshot-obs', CAMS_STORE = 'oneshot-watch-cams';
 const profile = EVENT?.slug;
 const tournamentMode = profile === 'women-cyberclash-mlbb' || profile === 'dota2';
-const VIEW_STORE = tournamentMode ? `oneshot-view-${profile}` : 'oneshot-view';
+const tournamentId = panel.snapshot().tournamentId;
+const eventKey = key => tournamentId ? `${key}-${tournamentId}` : key;
+const VIEW_STORE = eventKey(tournamentMode ? `oneshot-view-${profile}` : 'oneshot-view');
 
 function read(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -49,13 +54,15 @@ if (tournamentMode) {
   $('qualificationsNavBtn').hidden = true;
   $('serverNavBtn').hidden = true;
 }
-if (EVENT?.kind === 'manual') $('viewPrep').textContent = 'Эфир';
+if (tournamentId) for (const id of ['teamsNavBtn','matchesNavBtn','seatsNavBtn','eventNavBtn',
+  'viewLobby','qualificationsNavBtn','bookiesNavBtn','serverNavBtn']) $(id).hidden = true;
+if (panel.lan().on) $('viewPrep').textContent = 'Эфир';
 document.documentElement.dataset.tabs = 'ready';
 // On the site the panel's veto has a tab of its own, under the captains' room
 // (the Claude artifact keeps it on the one page).
 $('cvLive').after($('veto'));
 export function showView(name, focus = false) {
-  if (tournamentMode && !views.some(([view, tab]) => view === name && !$(tab).hidden)) name = 'prep';
+  if ((tournamentMode || tournamentId) && !views.some(([view, tab]) => view === name && !$(tab).hidden)) name = 'prep';
   for (const [view, tab, pane] of views) {
     const on = view === name;
     $(tab).classList.toggle('active', on);
@@ -92,7 +99,8 @@ function matchPayload(s) {
   const players = [
     ...s.playersA.map(p => ({ ...p, team: s.a.name })),
     ...s.playersB.map(p => ({ ...p, team: s.b.name }))
-  ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', camera:p.camera }));
+  ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', camera:p.camera,
+    customPortrait: p.customPortrait, portraitFile: p.portraitFile }));
   return { title: `${s.a.name} vs ${s.b.name}`, match: { players, includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, mlbb:s.mlbb } };
 }
 async function obsJson() {
@@ -619,7 +627,7 @@ function encodeState(state) {
   for (const byte of bytes) text += String.fromCharCode(byte);
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-const VETO_CHANNEL_STORE = 'oneshot-veto-channel';
+const VETO_CHANNEL_STORE = eventKey('oneshot-veto-channel');
 const savedVetoCode = normalizeCode(read(VETO_CHANNEL_STORE));
 const vetoCode = savedVetoCode || newBridgeCode();
 write(VETO_CHANNEL_STORE, vetoCode);
@@ -669,7 +677,7 @@ function ensureVetoLink() {
 }
 function enableLiveVeto() {
   $('vetoLive').checked = true;
-  write('oneshot-veto-live', true);
+  write(eventKey('oneshot-veto-live'), true);
   sendVeto();
 }
 $('copyOverlay').addEventListener('click', () => {
@@ -684,9 +692,9 @@ function overlaySizeHint() {
 }
 $('vetoLayout').addEventListener('change', overlaySizeHint);
 overlaySizeHint();
-$('vetoLive').checked = !tournamentMode && !!read('oneshot-veto-live');
+$('vetoLive').checked = !tournamentMode && !!read(eventKey('oneshot-veto-live'));
 $('vetoLive').addEventListener('change', () => {
-  write('oneshot-veto-live', $('vetoLive').checked);
+  write(eventKey('oneshot-veto-live'), $('vetoLive').checked);
   if (!$('vetoLive').checked) {
     vetoLink?.close();
     vetoLink = null;
@@ -768,7 +776,7 @@ function playerVetoLink(s) {
 // Links for the selected match right here: the format follows the panel's
 // veto until changed in this block; the timer and the language of the
 // captains' messages are remembered. The admin's link (HLTV text) stays ours.
-const CV_STORE = 'oneshot-captain-veto', CV_KEEP = 6 * 3600000;
+const CV_STORE = eventKey('oneshot-captain-veto'), CV_KEEP = 6 * 3600000;
 // The veto lives on a site of its own (the oneshot-veto repo): captains and
 // viewers never see the panel's address.
 const VETO_SITE = 'https://oneshot-veto.pages.dev/';
@@ -872,7 +880,7 @@ for (const button of document.querySelectorAll('[data-cv-copy]')) {
 // «Call admin». With «Переносить» on, each new move of the captains lands in
 // the panel's veto, and so in the OBS overlay; a manual edit in the panel
 // stays until the captains' next move.
-const WATCH_STORE = 'oneshot-veto-watch';
+const WATCH_STORE = eventKey('oneshot-veto-watch');
 const watch = { live: null, adminLink: '', pasted: false, ringing: new Map(), answered: new Set(), synced: '' };
 function watchSave(patch) {
   write(WATCH_STORE, { ...(read(WATCH_STORE) || {}), ...patch });
@@ -1154,7 +1162,7 @@ window.addEventListener('hashchange', () => {
 ensureBridge().catch(() => {});
 renderObsState();
 onChange();
-if (!tournamentMode) {
+if (!tournamentMode && !tournamentId) {
   import('./lobby.js');
   import('./qualifications-controller.js');
   import('./bookies.js');

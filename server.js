@@ -24,7 +24,7 @@ const publicFiles = new Set([
   'card.html', 'card.js', 'card.css', 'live.js', 'obs.js', 'vdo.js',
   'lobby.js', 'faceit.js', 'qualifications-controller.js', 'qualifications-data.js', 'notifications.js', 'notification-worker.js', 'obs-bridge.html', 'obs-bridge.js',
   'veto.html', 'veto.js', 'veto.css', 'veto-room.js', 'veto-watch.js', 'bookmakers.js', 'bookies.js', 'lan.js', 'lan-event.js', 'lan-images.js', 'cs2.js',
-  'oneshot-webcams.js', 'veto-mobile.html'
+  'oneshot-webcams.js', 'veto-mobile.html', 'v.html'
 ]);
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -52,7 +52,7 @@ export function createServer({cs2 = null, event = eventFile(process.env.EVENT ||
     response.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
     response.setHeader('Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://docs.google.com https://open.faceit.com https://oneshot-veto.pages.dev https://oneshot-veto.cyberclash.workers.dev ws://127.0.0.1:* ws://localhost:*; frame-src https://vdo.ninja https://cdn-backup.vdo.ninja; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://lh3.googleusercontent.com; connect-src 'self' https://docs.google.com https://open.faceit.com https://oneshot-veto.pages.dev https://oneshot-veto.cyberclash.workers.dev ws://127.0.0.1:* ws://localhost:*; frame-src https://vdo.ninja https://cdn-backup.vdo.ninja; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
     if (cs2 && await handleCs2(request, response, cs2)) return;
     if (await nodeRelay(request, response, relayStore, shortStore)) return;
     if (!['GET', 'HEAD'].includes(request.method)) {
@@ -130,7 +130,7 @@ export function createServer({cs2 = null, event = eventFile(process.env.EVENT ||
         response.end(request.method === 'HEAD' ? undefined : event);
         return;
       }
-      const relative = pathname === '/' ? 'index.html' : shortPathValid(pathname)?'veto.html':pathname.slice(1);
+      const relative = pathname === '/' ? 'index.html' : pathname === '/v' ? 'v.html' : shortPathValid(pathname)?'veto.html':pathname.slice(1);
       const target = path.resolve(root, relative);
       const asset =
         /^assets\/[\w./-]+$/.test(relative) &&

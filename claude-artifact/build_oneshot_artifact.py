@@ -665,7 +665,7 @@ json.loads(template_json)  # Validate without rewriting the canonical template.
 template_json = template_json.replace("</", "<\\/")
 app = replace_once(app, "fetch('/assets/obs-template.json', { signal })",
                    "Promise.resolve({ok:true,json:async()=>(" + template_json + ")})")
-app = replace_once(app, "  pending: null, sheetTeams: [], streamIds: {}, regenAsk: '', exporting: false,\n  webcamMode: readStorage(dotaStorage('oneshot-webcam-mode-v1')) || 'online',\n  vdoOptions: readStorage(dotaStorage('oneshot-vdo-options-v1')) || { bitrate: 2500, fps: 30 }\n};",
+app = replace_once(app, "  pending: null, sheetTeams: [], streamIds: {}, regenAsk: '', exporting: false,\n  webcamMode: readStorage(eventStorage('oneshot-webcam-mode-v1')) || 'online',\n  vdoOptions: readStorage(eventStorage('oneshot-vdo-options-v1')) || { bitrate: 2500, fps: 30 }\n};",
                    "  pending: null, sheetTeams: [], streamIds: {}, regenAsk: '', exporting: false, cache: null,\n  webcamMode: readStorage('oneshot-webcam-mode-v1') || 'online',\n  vdoOptions: readStorage('oneshot-vdo-options-v1') || { bitrate: 2500, fps: 30 }\n};")
 # The artifact has no asset directory; only the artifact embeds these files.
 map_images = {}
