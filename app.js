@@ -1029,6 +1029,9 @@ function renderScheduleDay() {
     state.lan.on ? 'Матч из вкладки «Матчи»' : 'Матч по расписанию' +
     (state.scheduleDay ? ` · ${state.scheduleDay}` : '');
 }
+function cameraRoster(team) {
+  return team.players.filter(player => player.role !== 'Тренер' && player.id && player.room);
+}
 // Images come from veto.oneshot.su; if a file is missing, show no broken icon.
 function dropBrokenImage(img) {
   if (img.complete && !img.naturalWidth) img.remove();
@@ -1127,6 +1130,8 @@ function render() {
       <div class="card-actions">
         <button class="text-button team-copy" data-copy-team="${side}"
           ${validatePlayers(chosen(side)) ? 'disabled' : ''}><span aria-hidden="true">⧉</span> Копировать ссылки команды</button>
+        ${mlbbMode || customTournament ? `<button class="text-button" type="button" data-copy-roster="${side}"
+          title="Копировать ссылки основы и запасных" ${cameraRoster(team).length ? '' : 'disabled'}>Весь состав</button>` : ''}
         <div class="card-bottom">
           <button class="text-button roster-action" data-reset="${side}"
             title="${state.lan.on ? 'Первые пять из состава команды' : 'Восстановить порядок из таблицы'}" aria-label="Восстановить порядок ${escapeHtml(team.name)}">↻</button>
@@ -1218,6 +1223,11 @@ function render() {
       const error = validatePlayers(players);
       if (error) return toast(error);
       copy(playerText(getTeam(side), players));
+    }));
+  $('teamGrid').querySelectorAll('[data-copy-roster]').forEach(el =>
+    el.addEventListener('click', () => {
+      const team = getTeam(el.dataset.copyRoster);
+      if (team) copy(playerText(team, cameraRoster(team)));
     }));
   $('teamGrid').querySelectorAll('.team-logo img').forEach(dropBrokenImage);
   renderOutput();

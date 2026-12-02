@@ -147,7 +147,7 @@ export async function connectMlbbCameras(teams, seed) {
     Object.assign(team,{room,password});
     await Promise.all(team.players.map(async player=>{
       const id = 'mlbb_'+(await digest('player:'+player.key)).slice(0,24);
-      Object.assign(player,{room,password,id});
+      Object.assign(player,{room,password,id,cameraOnly:true});
     }));
   }
   return teams;
@@ -365,7 +365,9 @@ export function viewUrl(p) {
   return `https://vdo.ninja/?view=${encodeURIComponent(p.id)}&solo=1&room=${encodeURIComponent(p.room)}${roomPassword(p)}&mutespeaker&codec=h264&cleanoutput&transparent`;
 }
 export function pushUrl(p) {
-  return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker&push=${encodeURIComponent(p.id)}`;
+  // Muting does not prevent VDO from requesting microphone access at startup.
+  const capture = p.cameraOnly ? '&webcam&ado=0' : '';
+  return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker${capture}&push=${encodeURIComponent(p.id)}`;
 }
 export function directorUrl(team) {
   return `https://vdo.ninja/?director=${encodeURIComponent(team.room)}${roomPassword(team)}&mute&mutespeaker`;
@@ -744,7 +746,9 @@ export function playerLine(p) {
   return `**${markdown(p.nick)}** ${pushUrl(p)}`;
 }
 export function playerText(team, players) {
-  return `## ${markdown(team.name)}\nOpen your link and turn on your camera.\n\n` +
+  const instructions = players.some(player => player?.cameraOnly) ?
+    'Open your link, allow camera access and click Start.' : 'Open your link and turn on your camera.';
+  return `## ${markdown(team.name)}\n${instructions}\n\n` +
     players.filter(Boolean).map(playerLine).join('\n');
 }
 

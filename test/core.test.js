@@ -408,6 +408,12 @@ test('MLBB links are stable across renames and OBS exports a separate background
   assert.equal(a.players[0].gameRole, 'Mid');
   assert.equal(new Set([...a.players, ...b.players].map(p => p.id)).size, 10);
   assert.notEqual(a.room, b.room);
+  const push = new URL(pushUrl(a.players[0])).searchParams;
+  assert.equal(push.get('room'), a.room);
+  assert.equal(push.get('password'), a.password);
+  assert.equal(push.get('push'), a.players[0].id);
+  assert.equal(push.get('ado'), '0');
+  assert.ok(push.has('webcam') && push.has('mute'));
   rows[0][3] = 'Renamed Team';
   rows[1][2] = 'Renamed Player';
   const [after] = await connectMlbbCameras(parseSeason3Roster(rows, { mlbb: true }), seed);

@@ -284,6 +284,7 @@ h2 { font-size:17px; line-height:1.4; letter-spacing:-.3px; margin-bottom:0; }
 .link-button { border:0; padding:0; background:transparent; color:var(--ink); font:inherit; text-decoration:underline; cursor:pointer; }
 #sendObsBtn[data-attention] { box-shadow:0 0 0 3px var(--accent-soft),0 0 0 5px var(--red); }
 .card-actions { display:flex; align-items:center; gap:8px; padding:8px 12px 12px; }
+.card-actions:has([data-copy-roster]) { flex-wrap:wrap; }
 a.text-button { display:inline-flex; align-items:center; }
 .text-button { border:0; border-radius:5px; background:transparent; color:var(--muted); font-size:11px; padding:7px 5px; text-decoration:none; min-height:32px; }
 .text-button:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
@@ -1481,7 +1482,7 @@ async function connectMlbbCameras(teams, seed) {
     Object.assign(team,{room,password});
     await Promise.all(team.players.map(async player=>{
       const id = 'mlbb_'+(await digest('player:'+player.key)).slice(0,24);
-      Object.assign(player,{room,password,id});
+      Object.assign(player,{room,password,id,cameraOnly:true});
     }));
   }
   return teams;
@@ -1699,7 +1700,9 @@ function viewUrl(p) {
   return `https://vdo.ninja/?view=${encodeURIComponent(p.id)}&solo=1&room=${encodeURIComponent(p.room)}${roomPassword(p)}&mutespeaker&codec=h264&cleanoutput&transparent`;
 }
 function pushUrl(p) {
-  return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker&push=${encodeURIComponent(p.id)}`;
+  // Muting does not prevent VDO from requesting microphone access at startup.
+  const capture = p.cameraOnly ? '&webcam&ado=0' : '';
+  return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker${capture}&push=${encodeURIComponent(p.id)}`;
 }
 function directorUrl(team) {
   return `https://vdo.ninja/?director=${encodeURIComponent(team.room)}${roomPassword(team)}&mute&mutespeaker`;
@@ -2078,7 +2081,9 @@ function playerLine(p) {
   return `**${markdown(p.nick)}** ${pushUrl(p)}`;
 }
 function playerText(team, players) {
-  return `## ${markdown(team.name)}\nOpen your link and turn on your camera.\n\n` +
+  const instructions = players.some(player => player?.cameraOnly) ?
+    'Open your link, allow camera access and click Start.' : 'Open your link and turn on your camera.';
+  return `## ${markdown(team.name)}\n${instructions}\n\n` +
     players.filter(Boolean).map(playerLine).join('\n');
 }
 
@@ -3467,6 +3472,9 @@ function renderScheduleDay() {
     state.lan.on ? 'Матч из вкладки «Матчи»' : 'Матч по расписанию' +
     (state.scheduleDay ? ` · ${state.scheduleDay}` : '');
 }
+function cameraRoster(team) {
+  return team.players.filter(player => player.role !== 'Тренер' && player.id && player.room);
+}
 // Images come from veto.oneshot.su; if a file is missing, show no broken icon.
 function dropBrokenImage(img) {
   if (img.complete && !img.naturalWidth) img.remove();
@@ -3565,6 +3573,8 @@ function render() {
       <div class="card-actions">
         <button class="text-button team-copy" data-copy-team="${side}"
           ${validatePlayers(chosen(side)) ? 'disabled' : ''}><span aria-hidden="true">⧉</span> Копировать ссылки команды</button>
+        ${mlbbMode || customTournament ? `<button class="text-button" type="button" data-copy-roster="${side}"
+          title="Копировать ссылки основы и запасных" ${cameraRoster(team).length ? '' : 'disabled'}>Весь состав</button>` : ''}
         <div class="card-bottom">
           <button class="text-button roster-action" data-reset="${side}"
             title="${state.lan.on ? 'Первые пять из состава команды' : 'Восстановить порядок из таблицы'}" aria-label="Восстановить порядок ${escapeHtml(team.name)}">↻</button>
@@ -3656,6 +3666,11 @@ function render() {
       const error = validatePlayers(players);
       if (error) return toast(error);
       copy(playerText(getTeam(side), players));
+    }));
+  $('teamGrid').querySelectorAll('[data-copy-roster]').forEach(el =>
+    el.addEventListener('click', () => {
+      const team = getTeam(el.dataset.copyRoster);
+      if (team) copy(playerText(team, cameraRoster(team)));
     }));
   $('teamGrid').querySelectorAll('.team-logo img').forEach(dropBrokenImage);
   renderOutput();
