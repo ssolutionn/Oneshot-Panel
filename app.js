@@ -1,5 +1,5 @@
 import {
-  DEFAULT_SOURCE, SEASON3_SOURCE, MLBB_SOURCE, scheduleRange, decodeGviz, parseTeams, parseSchedule, scheduleDay,
+  DEFAULT_SOURCE, SEASON3_SOURCE, WOMENS_CS2_NAME, MLBB_SOURCE, scheduleRange, decodeGviz, parseTeams, parseSchedule, scheduleDay,
   parseSeason3Roster, season3Schedule, season3VdoAccess, validateSeason3VdoAccess,
   validMlbbSeed, connectMlbbCameras,
   defaultLineup, lineupCandidates, roleSuffix, selectedPlayers,
@@ -16,7 +16,7 @@ import { BUILTIN_TOURNAMENTS, driveFolderId, savedTournaments, saveTournament, s
 const $ = id => document.getElementById(id);
 const SEASON3_ACCESS_KEY = 'oneshot-season3-vdo-access';
 const SEASON3_ACCESS_HASH = '#vdo-season3=';
-const SEASON3_ACCESS_HINT = 'Открой закрытую ссылку оператора сезона 3. Панель загрузит ключи VDO и откроет камеры и OBS JSON.';
+const SEASON3_ACCESS_HINT = `Открой закрытую ссылку оператора ${WOMENS_CS2_NAME}. Панель загрузит ключи VDO и откроет камеры и OBS JSON.`;
 const game = document.documentElement.dataset.game;
 const mlbbMode = game === 'mlbb';
 const dotaMode = globalThis.oneshotEvent?.slug === 'dota2';
@@ -112,7 +112,7 @@ const useSeason3ByDefault = globalThis.oneshotEvent?.slug === 'cyberclash' && sa
   ['id', 'gid', 'scheduleId', 'scheduleGid'].every(key => state.source[key] === DEFAULT_SOURCE[key]);
 if (!state.lan.on && !mlbbMode && !customTournament) {
   if (seasonShortcut === '2') state.source = { ...DEFAULT_SOURCE };
-  else if (seasonShortcut === '3' || useSeason3ByDefault) state.source = { ...SEASON3_SOURCE };
+  else if (['1', '3'].includes(seasonShortcut) || useSeason3ByDefault) state.source = { ...SEASON3_SOURCE };
 }
 function isSeason3(source = state.source) {
   return !state.lan.on && !mlbbMode && !customTournament && source.id === SEASON3_SOURCE.id && source.gid === SEASON3_SOURCE.gid;
@@ -704,7 +704,7 @@ function snapshot() {
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
     includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
-    tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || '',
+    tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || (isSeason3() ? WOMENS_CS2_NAME : ''),
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },
     veto: { ...state.veto, actions: [...state.veto.actions] }, pending: state.pending,
@@ -972,7 +972,7 @@ async function refresh() {
         assets.status === 'rejected' ? 'Вкладка материалов недоступна.' : '',accessHint].filter(Boolean).join(' '));
     } else if (season3) {
       const incomplete = schedule.status === 'rejected' || playoffs.status === 'rejected';
-      showError([incomplete ? 'Часть расписания сезона 3 недоступна. Нажми «Обновить», чтобы повторить запрос.' : '', accessHint]
+      showError([incomplete ? `Часть расписания ${WOMENS_CS2_NAME} недоступна. Нажми «Обновить», чтобы повторить запрос.` : '', accessHint]
         .filter(Boolean).join(' '));
     } else if (schedule.status === 'rejected') {
       showError('Составы загружены. Расписание недоступно — выбери команды, время и стадию вручную.');
@@ -1039,7 +1039,7 @@ async function loadLogos() {
   } catch { /* No logos: cards keep the A/B badge. */ }
 }
 function renderScheduleDay() {
-  $('scheduleLabel').textContent = customTournament ? `${customTournament.name} · все матчи` : mlbbMode ? 'MLBB · все матчи' : isSeason3() ? 'CyberClash Season 3 · все матчи' :
+  $('scheduleLabel').textContent = customTournament ? `${customTournament.name} · все матчи` : mlbbMode ? 'MLBB · все матчи' : isSeason3() ? `${WOMENS_CS2_NAME} · все матчи` :
     state.lan.on ? 'Матч из вкладки «Матчи»' : 'Матч по расписанию' +
     (state.scheduleDay ? ` · ${state.scheduleDay}` : '');
 }
@@ -1706,7 +1706,7 @@ $('season3Access').addEventListener('change', async event => {
   const errorBox = $('sourceError');
   try {
     const access = JSON.parse(await file.text());
-    if (!validateSeason3VdoAccess(access)) throw new Error('Проверь, что выбран JSON с ключами VDO сезона 3.');
+    if (!validateSeason3VdoAccess(access)) throw new Error(`Проверь, что выбран JSON с ключами VDO ${WOMENS_CS2_NAME}.`);
     saveSeason3Access(access);
     if (isSeason3()) {
       $('settingsDialog').close();
@@ -1738,7 +1738,7 @@ $('settingsForm').addEventListener('submit', event => {
     };
     const sameSource = Object.keys(source).every(key => source[key] === state.source[key]);
     if (!sameSource) state.source = source;
-    if (seasonShortcut === '2' || seasonShortcut === '3') {
+    if (['1', '2', '3'].includes(seasonShortcut)) {
       const url = new URL(location.href);
       url.searchParams.delete('season');
       history.replaceState(history.state, '', url);
@@ -1784,16 +1784,19 @@ function setupTournaments() {
   if (customTournament) saveTournament(customTournament);
   $('tournamentBar').hidden = false;
   $('editTournament').hidden = !customTournament;
-  if (customTournament?.drive) {
-    $('tournamentDrive').href = `https://drive.google.com/drive/folders/${customTournament.drive}`;
-    $('tournamentDrive').hidden = false;
-  }
   function renderPicker() {
     const currentId = state.lan.on ? 'manual' : state.source.id;
     events = [...BUILTIN_TOURNAMENTS[game], ...savedTournaments(game)];
     if (!events.some(event => event.id === currentId)) events.push({ id: currentId, name: 'Текущая таблица' });
     picker.replaceChildren(...events.map(event => new Option(event.name, event.id)));
     picker.value = currentId;
+    const active = events.find(event => event.id === currentId);
+    const folder = $('tournamentDrive');
+    folder.hidden = !active?.drive;
+    if (active?.drive) {
+      folder.href = `https://drive.google.com/drive/folders/${active.drive}`;
+      folder.textContent = `${active.driveLabel || 'Папка Drive'} ↗`;
+    } else folder.removeAttribute('href');
     const recent = readStorage('oneshot-recent-tournaments') || {};
     recent[game] = currentId;
     writeStorage('oneshot-recent-tournaments',recent);

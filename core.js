@@ -9,6 +9,7 @@ export const DEFAULT_SOURCE = {
 };
 
 const SEASON3_SHEET_ID = '1hglUuahUqEEcTZjiok63ZcGDQByJiV4Ic5Vh_R-A82A';
+export const WOMENS_CS2_NAME = 'Women’s CyberClash Season 1';
 export const SEASON3_SOURCE = {
   id: SEASON3_SHEET_ID,
   gid: '1118827901',
@@ -98,7 +99,7 @@ export function parseTeams(rows, { requireRoom = true } = {}) {
   return teams;
 }
 
-// Season 3 has two team blocks per row. Room credentials are assigned locally.
+// The women's tournament sheet has two team blocks per row. Room credentials are assigned locally.
 export function parseSeason3Roster(rows, { mlbb = false } = {}) {
   const heading = /^TEAM \d+$/i;
   const columns = new Set();

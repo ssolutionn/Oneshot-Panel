@@ -2,7 +2,7 @@
 // match to OBS (directly or through the OBS dock), copying the JSON, webcam
 // status from VDO.Ninja and the live veto overlay. app.js keeps working
 // without this file (the Claude artifact has none of it).
-import { buildObs, DEFAULT_CARD_BASE } from './core.js';
+import { buildObs, DEFAULT_CARD_BASE, WOMENS_CS2_NAME } from './core.js';
 import { ObsClient, OBS_DEFAULT_URL, applyMatch, emitVeto } from './obs.js';
 import { VdoLink, CamWatch, bridgeSecrets, newBridgeCode, normalizeCode, VDO_CONNECT_TIMEOUT, VDO_CONNECT_MAX_TIMEOUT, VDO_IDLE_TIMEOUT } from './vdo.js';
 import { mountQrReader, parseObsQr, parsePairingQr } from './assets/obs-qr.js';
@@ -796,14 +796,23 @@ function vetoSite() {
   } catch { return VETO_SITE; }
 }
 const cv = { touched: false, made: null };
+let defaultTournamentName = tournamentDefault();
 {
   const saved = read(CV_STORE) || {};
-  $('cvTournament').value=typeof saved.tournament==='string'?saved.tournament.slice(0,60):tournamentDefault();
+  const savedName = typeof saved.tournament === 'string' ? saved.tournament.trim() : '';
+  const isDefault = !savedName || [DEFAULT_TOURNAMENT, 'CyberClash Season 3', WOMENS_CS2_NAME].includes(savedName);
+  $('cvTournament').value = isDefault ? defaultTournamentName : savedName.slice(0,60);
   $('cvSite').value = typeof saved.site === 'string' ? saved.site : '';
   if (['0', '3', '5', '7', '10', '15'].includes(String(saved.timer))) $('cvTimer').value = String(saved.timer);
   if (['en', 'ru'].includes(saved.lang)) $('cvLang').value = saved.lang;
   $('cvTransport').value = saved.transport === 'server' ? 'server' : 'vdo';
 }
+document.addEventListener('oneshot:source', () => {
+  const input = $('cvTournament');
+  const next = tournamentDefault();
+  if (!input.value.trim() || input.value === defaultTournamentName) input.value = next;
+  defaultTournamentName = next;
+});
 const cvMatch = s => s.a?.name && s.b?.name ? JSON.stringify([s.a.name, s.b.name]) : '';
 function cvSave(last = read(CV_STORE)?.last) {
   write(CV_STORE, { tournament:$('cvTournament').value.trim()||tournamentDefault(),timer: $('cvTimer').value, lang: $('cvLang').value, site: $('cvSite').value.trim(), transport: $('cvTransport').value, last });

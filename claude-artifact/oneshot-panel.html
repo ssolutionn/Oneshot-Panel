@@ -1343,6 +1343,7 @@ const DEFAULT_SOURCE = {
 };
 
 const SEASON3_SHEET_ID = '1hglUuahUqEEcTZjiok63ZcGDQByJiV4Ic5Vh_R-A82A';
+const WOMENS_CS2_NAME = 'Women’s CyberClash Season 1';
 const SEASON3_SOURCE = {
   id: SEASON3_SHEET_ID,
   gid: '1118827901',
@@ -1432,7 +1433,7 @@ function parseTeams(rows, { requireRoom = true } = {}) {
   return teams;
 }
 
-// Season 3 has two team blocks per row. Room credentials are assigned locally.
+// The women's tournament sheet has two team blocks per row. Room credentials are assigned locally.
 function parseSeason3Roster(rows, { mlbb = false } = {}) {
   const heading = /^TEAM \d+$/i;
   const columns = new Set();
@@ -2483,7 +2484,7 @@ const ARTIFACT_LOGOS = {"6yubojlbl.png": "data:image/png;base64,iVBORw0KGgoAAAAN
 const $ = id => document.getElementById(id);
 const SEASON3_ACCESS_KEY = 'oneshot-season3-vdo-access';
 const SEASON3_ACCESS_HASH = '#vdo-season3=';
-const SEASON3_ACCESS_HINT = 'Открой закрытую ссылку оператора сезона 3. Панель загрузит ключи VDO и откроет камеры и OBS JSON.';
+const SEASON3_ACCESS_HINT = `Открой закрытую ссылку оператора ${WOMENS_CS2_NAME}. Панель загрузит ключи VDO и откроет камеры и OBS JSON.`;
 const game = document.documentElement.dataset.game;
 const mlbbMode = game === 'mlbb';
 const dotaMode = globalThis.oneshotEvent?.slug === 'dota2';
@@ -2579,7 +2580,7 @@ const useSeason3ByDefault = globalThis.oneshotEvent?.slug === 'cyberclash' && sa
   ['id', 'gid', 'scheduleId', 'scheduleGid'].every(key => state.source[key] === DEFAULT_SOURCE[key]);
 if (!state.lan.on && !mlbbMode && !customTournament) {
   if (seasonShortcut === '2') state.source = { ...DEFAULT_SOURCE };
-  else if (seasonShortcut === '3' || useSeason3ByDefault) state.source = { ...SEASON3_SOURCE };
+  else if (['1', '3'].includes(seasonShortcut) || useSeason3ByDefault) state.source = { ...SEASON3_SOURCE };
 }
 function isSeason3(source = state.source) {
   return !state.lan.on && !mlbbMode && !customTournament && source.id === SEASON3_SOURCE.id && source.gid === SEASON3_SOURCE.gid;
@@ -3171,7 +3172,7 @@ function snapshot() {
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
     includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
-    tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || '',
+    tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || (isSeason3() ? WOMENS_CS2_NAME : ''),
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },
     veto: { ...state.veto, actions: [...state.veto.actions] }, pending: state.pending,
@@ -3476,7 +3477,7 @@ async function loadLogos() {
   } catch { /* No logos: cards keep the A/B badge. */ }
 }
 function renderScheduleDay() {
-  $('scheduleLabel').textContent = customTournament ? `${customTournament.name} · все матчи` : mlbbMode ? 'MLBB · все матчи' : isSeason3() ? 'CyberClash Season 3 · все матчи' :
+  $('scheduleLabel').textContent = customTournament ? `${customTournament.name} · все матчи` : mlbbMode ? 'MLBB · все матчи' : isSeason3() ? `${WOMENS_CS2_NAME} · все матчи` :
     state.lan.on ? 'Матч из вкладки «Матчи»' : 'Матч по расписанию' +
     (state.scheduleDay ? ` · ${state.scheduleDay}` : '');
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_SOURCE, SEASON3_SOURCE, MLBB_SOURCE, cardKey, personKey } from '../core.js';
+import { DEFAULT_SOURCE, SEASON3_SOURCE, WOMENS_CS2_NAME, MLBB_SOURCE, cardKey, personKey } from '../core.js';
 
 const ID = /^[\w-]{20,100}$/;
 const GID = /^\d{1,12}$/;
@@ -6,10 +6,12 @@ const GAMES = ['cs2', 'mlbb', 'dota2'];
 const CATALOG = 'oneshot-tournaments-v1';
 export const BUILTIN_TOURNAMENTS = {
   cs2: [
-    { name: 'CyberClash Season 3', season: '3', id: SEASON3_SOURCE.id },
-    { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id }
+    { name: WOMENS_CS2_NAME, season: '1', id: SEASON3_SOURCE.id,
+      drive: '183VBZzlxJtNdn0HXFTS-MYe9mvf6SOmx', driveLabel: 'Логотипы Drive' },
+    { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id,
+      drive: '1stlACktfbNEIS89KgJKXe1jkISrN-DLf', driveLabel: 'OBS-архив Drive' }
   ],
-  mlbb: [{ name: 'Women’s CyberClash MLBB', id: MLBB_SOURCE.id }],
+  mlbb: [{ name: 'Women’s CyberClash MLBB', id: MLBB_SOURCE.id, drive: '1uYuKFg66ix0_C9p_pK3z1DqMoYL48wmw' }],
   dota2: [{ name: 'Dota 2 · ручной турнир', id: 'manual' }]
 };
 
