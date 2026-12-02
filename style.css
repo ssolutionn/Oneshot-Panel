@@ -79,6 +79,9 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 .section-nav { display:flex; flex-wrap:wrap; gap:18px; }
 .section-nav a { color:var(--muted); font-size:11px; text-decoration:none; padding:4px 0; border-bottom:1px solid transparent; }
 .section-nav a:hover { color:var(--ink); border-color:var(--line); }
+:root[data-game=mlbb] .section-nav a[href="#veto"],
+:root[data-game=mlbb] #povExportBtn,
+:root[data-game=mlbb] .export-option { display:none; }
 .nav-tools { margin-left:auto; display:flex; gap:18px; align-items:center; }
 .nav-button { border:0; background:transparent; color:var(--muted); font-size:11px; padding:8px 0; min-height:36px; }
 .nav-button:hover { color:var(--ink); }

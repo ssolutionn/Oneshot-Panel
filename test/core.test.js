@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {
   decodeGviz, parseTeams, parseSchedule, scheduleDay, defaultLineup, observerText,
   parseSeason3Roster, season3Schedule, season3VdoAccess, validateSeason3VdoAccess,
+  connectMlbbCameras, MLBB_BACKDROP_NAME,
   selectedPlayers, validateMatch, playerText, viewUrl, pushUrl, directorUrl,
   safeFilename, buildObs, cardUrl, personKey, DEFAULT_CARD_BASE, MAP_POOL, VETO_RULES,
   validateVeto, appendVeto, vetoText, photoMatches, playerPhoto, teamLogo, cameraViewUrl
@@ -392,6 +393,42 @@ test('Player card sits under each camera and opens the card page', () => {
   assert.equal(personKey('zs0lt1-'), 'zs0lt1');
   assert.notEqual(personKey('es0r7'), personKey('esor'));
   assert.equal(new URL(cardUrl({ team: 'A&B', nick: 'x#1' })).searchParams.get('nick'), 'x#1');
+});
+
+test('MLBB links are stable across renames and OBS exports a separate background under every scene', async () => {
+  const rows = [
+    ['', 'TEAM 01', '', 'A', '', '', '', '', 'TEAM 02', '', 'B'],
+    ...Array.from({ length: 5 }, (_, i) => [
+      '', String(i + 1), `PlayerA${i}`, '', '', 'Mid', `10000${i} (42)`, '',
+      String(i + 1), `PlayerB${i}`, '', '', 'Roam', `20000${i} (43)`
+    ])
+  ];
+  const seed = 'ef'.repeat(32);
+  const [a, b] = await connectMlbbCameras(parseSeason3Roster(rows, { mlbb: true }), seed);
+  assert.equal(a.players[0].gameRole, 'Mid');
+  assert.equal(new Set([...a.players, ...b.players].map(p => p.id)).size, 10);
+  assert.notEqual(a.room, b.room);
+  rows[0][3] = 'Renamed Team';
+  rows[1][2] = 'Renamed Player';
+  const [after] = await connectMlbbCameras(parseSeason3Roster(rows, { mlbb: true }), seed);
+  assert.equal(pushUrl(after.players[0]), pushUrl(a.players[0]));
+
+  const result = buildObs(template, a, b, defaultLineup(a), defaultLineup(b), uuidFn(), { mlbb: true });
+  const byId = new Map(result.sources.map(source => [source.uuid, source]));
+  const scenes = result.sources.filter(source => source.id === 'scene');
+  assert.equal(scenes.length, 11);
+  for (const scene of scenes) {
+    const [backdrop, portrait, camera] = scene.settings.items;
+    assert.equal(backdrop.name, MLBB_BACKDROP_NAME);
+    assert.deepEqual(backdrop.bounds, { x: 1920, y: 1080 });
+    assert.equal(byId.get(backdrop.source_uuid).muted, true);
+    assert.equal(new URL(byId.get(backdrop.source_uuid).settings.url).pathname, '/assets/mlbb/background.html');
+    if (scene.name !== 'Матрица') {
+      assert.equal(scene.settings.items.length, 3);
+      assert.equal(new URL(byId.get(portrait.source_uuid).settings.url).pathname, '/assets/mlbb/portrait.html');
+      assert.ok(new URL(byId.get(camera.source_uuid).settings.url).searchParams.has('view'));
+    }
+  }
 });
 
 test('Player photo list points at HLTV bodyshots and files that exist', () => {

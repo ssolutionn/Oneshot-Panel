@@ -150,6 +150,9 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 .section-nav { display:flex; flex-wrap:wrap; gap:18px; }
 .section-nav a { color:var(--muted); font-size:11px; text-decoration:none; padding:4px 0; border-bottom:1px solid transparent; }
 .section-nav a:hover { color:var(--ink); border-color:var(--line); }
+:root[data-game=mlbb] .section-nav a[href="#veto"],
+:root[data-game=mlbb] #povExportBtn,
+:root[data-game=mlbb] .export-option { display:none; }
 .nav-tools { margin-left:auto; display:flex; gap:18px; align-items:center; }
 .nav-button { border:0; background:transparent; color:var(--muted); font-size:11px; padding:8px 0; min-height:36px; }
 .nav-button:hover { color:var(--ink); }
@@ -1101,6 +1104,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   <nav class="panel-nav" aria-label="Разделы панели">
 
     <div class="nav-tools">
+
       <button id="refreshBtn" class="nav-button" type="button" title="Обновить данные">↻ Обновить</button>
       <button id="settingsBtn" class="nav-button" type="button">Источник данных</button>
     </div>
@@ -1324,6 +1328,12 @@ const SEASON3_SOURCE = {
   playoffsGid: '1361112809'
 };
 
+const MLBB_SHEET_ID = '1wOd-hUf-CkGYEOmiGcxLoANOg6qTmXLNowYDMBg0L5o';
+const MLBB_SOURCE = {
+  id: MLBB_SHEET_ID, gid: '910001', scheduleId: MLBB_SHEET_ID,
+  scheduleGid: '910004', playoffsGid: '910006'
+};
+
 function scheduleRange(id, gid) {
   return id === SEASON3_SOURCE.scheduleId &&
     [SEASON3_SOURCE.scheduleGid, SEASON3_SOURCE.playoffsGid].includes(gid) ? 'A6:N300' : 'A1:N300';
@@ -1400,7 +1410,7 @@ function parseTeams(rows) {
 }
 
 // Season 3 has two team blocks per row. Room credentials are assigned locally.
-function parseSeason3Roster(rows) {
+function parseSeason3Roster(rows, { mlbb = false } = {}) {
   const heading = /^TEAM \d+$/i;
   const columns = new Set();
   for (const row of rows) {
@@ -1415,20 +1425,42 @@ function parseSeason3Roster(rows) {
       const role = line(row[column]);
       if (heading.test(role)) {
         const name = line(row[column + 2]);
-        team = name ? { name, players: [] } : null;
+        team = name ? { name, players: [], ...(mlbb ? { mlbbTeamId: role.toUpperCase() } : {}) } : null;
         if (team) teams.push(team);
         continue;
       }
       const nick = line(row[column + 1]);
       if (!team || !nick || nick === '-' || !/^[1-5SCС]$/i.test(role)) continue;
+      const mlbbId = mlbb ? line(row[column + 5]).match(/^\d{5,18}(?:\s|$)/)?.[0].trim() : '';
       team.players.push({
-        key: `${personKey(team.name)}:${personKey(nick)}`, nick, slot: role,
-        role: /^[1-5]$/.test(role) ? 'Основной' : role.toUpperCase() === 'S' ? 'Запасной' : 'Тренер'
+        key: mlbbId ? `mlbb:${mlbbId}` : `${personKey(team.name)}:${personKey(nick)}`, nick, slot: role,
+        role: /^[1-5]$/.test(role) ? 'Основной' : role.toUpperCase() === 'S' ? 'Запасной' : 'Тренер',
+        ...(mlbb ? { gameRole: line(row[column + 4]) } : {})
       });
     }
   }
-  if (!teams.some(team => team.players.length)) throw new Error('На листе Team Rosters не найдены составы сезона 3.');
+  if (!teams.some(team => team.players.length)) throw new Error('На листе Team Rosters не найдены составы.');
   return teams.filter(team => team.players.length);
+}
+
+const validMlbbSeed = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+async function connectMlbbCameras(teams, seed) {
+  if (!validMlbbSeed(seed)) throw new Error('Нужна закрытая ссылка оператора MLBB.');
+  const enc = new TextEncoder();
+  const raw = Uint8Array.from(seed.match(/../g), pair => Number.parseInt(pair,16));
+  const key = await crypto.subtle.importKey('raw',raw,{ name:'HMAC', hash:'SHA-256' },false,['sign']);
+  const digest = async value => Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('oneshot-mlbb-v1|'+value))),
+    byte=>byte.toString(16).padStart(2,'0')).join('');
+  for (const team of teams) {
+    const secret = await digest('team:'+(team.mlbbTeamId || personKey(team.name)));
+    const room = 'mlbb_'+secret.slice(0,14), password = secret.slice(14,34);
+    Object.assign(team,{room,password});
+    await Promise.all(team.players.map(async player=>{
+      const id = 'mlbb_'+(await digest('player:'+player.key)).slice(0,24);
+      Object.assign(player,{room,password,id});
+    }));
+  }
+  return teams;
 }
 
 // Roster names can change after camera links have already gone to the players.
@@ -1557,13 +1589,13 @@ function parseSchedule(rows, { includePending = false } = {}) {
   });
 }
 
-function season3Schedule(rows, teams) {
+function season3Schedule(rows, teams, format = 'BO3') {
   const names = new Map(teams.map(team => [personKey(team.name), team.name]));
   return parseSchedule(rows, { includePending: true }).map(match => {
     const a = names.get(personKey(match.team1)) || names.get(personKey(match.team1Was));
     const b = names.get(personKey(match.team2)) || names.get(personKey(match.team2Was));
     return { ...match, team1: a || match.team1, team2: b || match.team2,
-      unavailable: !a || !b || a === b, format: 'BO3' };
+      unavailable: !a || !b || a === b, format };
   });
 }
 
@@ -2076,9 +2108,15 @@ function sceneUuid() {
   const hex = [...bytes].map(n => n.toString(16).padStart(2, '0')).join('');
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
+const MLBB_BACKDROP_NAME = 'MLBB · Фон';
+function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
+  const url = new URL('/assets/mlbb/portrait.html',base);
+  url.searchParams.set('player',cardKey(player.team,player.nick));
+  return url.href;
+}
 function buildObs(template, a, b, ka, kb,
                          uuidFn = sceneUuid,
-                         { cardBase = DEFAULT_CARD_BASE, includeCards = false, cameraFrame: frame = DEFAULT_CAMERA_FRAME, cardDocs = {}, vdoOptions = {}, fullSource = false } = {}) {
+                         { cardBase = DEFAULT_CARD_BASE, includeCards = false, cameraFrame: frame = DEFAULT_CAMERA_FRAME, cardDocs = {}, vdoOptions = {}, fullSource = false, mlbb = false } = {}) {
   const error = validateMatch(a, b, ka, kb);
   if (error) throw new Error(error);
   if (!Array.isArray(template?.sources)) {
@@ -2105,7 +2143,8 @@ function buildObs(template, a, b, ka, kb,
       throw new Error('В сцене игрока должен быть ровно один источник браузера.');
     }
     const item = items[0];
-    const cardSource = includeCards ? structuredClone(byId.get(item.source_uuid)) : null;
+    if (mlbb) scene.settings.items = [item];
+    const cardSource = includeCards || mlbb ? structuredClone(byId.get(item.source_uuid)) : null;
     let browser = byId.get(item.source_uuid);
     if (used.has(browser.uuid)) {
       browser = structuredClone(browser);
@@ -2125,12 +2164,12 @@ function buildObs(template, a, b, ka, kb,
     item.rot=geometry.rotation;
     if (fullSource) item.bounds_type = 1; // OBS_BOUNDS_STRETCH
 
-    if (includeCards) {
+    if (cardSource) {
       // The player card sits right under the camera: it is seen whenever
       // VDO.Ninja has no video (not connected yet, or dropped).
       Object.assign(cardSource, {
         uuid: uuidFn(), name: `CARD ${slot} | ${p.team} | ${p.nick}`,
-        settings: { url: readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width: 1920, height: 1080 },
+        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width: 1920, height: 1080 },
         muted: true
       });
       d.sources.push(cardSource);
@@ -2165,6 +2204,26 @@ function buildObs(template, a, b, ka, kb,
     }
   }
 
+  if (mlbb) {
+    const camera = d.sources.find(source=>used.has(source.uuid));
+    const backdrop = { ...structuredClone(camera), uuid: uuidFn(), name: MLBB_BACKDROP_NAME, muted: true,
+      settings: { url: new URL('/assets/mlbb/background.html',cardBase).href, width:1920, height:1080,
+        shutdown:false, restart_when_active:false } };
+    for (const scene of d.sources.filter(source=>source.id==='scene')) {
+      const {items}=scene.settings;
+      if (!Array.isArray(items) || !items.length) continue;
+      const item = { ...structuredClone(items[0]), source_uuid:backdrop.uuid, name:backdrop.name,
+        id:Math.max(...items.map(row=>Number(row.id)||0))+1, visible:true, locked:true };
+      fitItem(item);
+      items.unshift(item);
+    }
+    d.sources.push(backdrop);
+    const referenced = new Set(d.sources.filter(source=>source.id==='scene')
+      .flatMap(scene=>scene.settings.items.map(item=>item.source_uuid)));
+    d.sources = d.sources.filter(source=>source.id==='scene' || referenced.has(source.uuid));
+    d.name = `MLBB · ${a.name} vs ${b.name}`;
+  }
+
   const uuidMap = new Map(d.sources.map(s => [s.uuid, uuidFn()]));
   function remap(value) {
     if (Array.isArray(value)) return value.map(remap);
@@ -2175,7 +2234,7 @@ function buildObs(template, a, b, ka, kb,
     return typeof value === 'string' ?
       uuidMap.get(value) || names.get(value) || value : value;
   }
-  d.name = `${a.name} vs ${b.name}`;
+  if (!mlbb) d.name = `${a.name} vs ${b.name}`;
   d.resolution = { x: 1920, y: 1080 };
   return remap(d);
 }
@@ -2450,14 +2509,40 @@ if (EVENT_LAN !== state.lan.on) {
   writeStorage(LAN_STORE, state.lan);
 }
 const seasonShortcut = new URL(location.href).searchParams.get('season');
+const mlbbMode = !!$('gameSwitch') && !state.lan.on && new URL(location.href).searchParams.get('game') === 'mlbb';
+const MLBB_ACCESS_KEY = 'oneshot-mlbb-access-v1';
+const MLBB_ACCESS_HASH = '#mlbb-access=';
+let mlbbSeed = readStorage(MLBB_ACCESS_KEY);
+if (mlbbMode) {
+  state.source = { ...MLBB_SOURCE };
+  document.documentElement.dataset.game = 'mlbb';
+  if (location.hash.startsWith(MLBB_ACCESS_HASH)) {
+    const seed = location.hash.slice(MLBB_ACCESS_HASH.length);
+    if (validMlbbSeed(seed)) {
+      mlbbSeed = seed;
+      writeStorage(MLBB_ACCESS_KEY, seed);
+    }
+    history.replaceState(history.state,'',location.pathname+location.search+'#prep');
+  }
+}
+if ($('gameSwitch')) {
+  $('gameSwitch').hidden = state.lan.on;
+  if (mlbbMode) {
+    $('gameSwitch').textContent = 'CS2';
+    $('gameSwitch').href = '/?game=cs2#prep';
+    $('settingsBtn').hidden = true;
+    $('copyMlbbEntry').hidden = !validMlbbSeed(mlbbSeed);
+    $('copyMlbbEntry').addEventListener('click', () => copy(`${location.origin}/?game=mlbb${MLBB_ACCESS_HASH}${mlbbSeed}`));
+  }
+}
 const useSeason3ByDefault = globalThis.oneshotEvent?.slug === 'cyberclash' && savedSource?.selected !== true &&
   ['id', 'gid', 'scheduleId', 'scheduleGid'].every(key => state.source[key] === DEFAULT_SOURCE[key]);
-if (!state.lan.on) {
+if (!state.lan.on && !mlbbMode) {
   if (seasonShortcut === '2') state.source = { ...DEFAULT_SOURCE };
   else if (seasonShortcut === '3' || useSeason3ByDefault) state.source = { ...SEASON3_SOURCE };
 }
 function isSeason3(source = state.source) {
-  return !state.lan.on && source.id === SEASON3_SOURCE.id && source.gid === SEASON3_SOURCE.gid;
+  return !state.lan.on && !mlbbMode && source.id === SEASON3_SOURCE.id && source.gid === SEASON3_SOURCE.gid;
 }
 let season3Access = readStorage(SEASON3_ACCESS_KEY);
 function saveSeason3Access(access) {
@@ -2465,7 +2550,7 @@ function saveSeason3Access(access) {
   return writeStorage(SEASON3_ACCESS_KEY, access);
 }
 function activateSeason3Access() {
-  if (state.lan.on || !location.hash.startsWith(SEASON3_ACCESS_HASH)) return '';
+  if (state.lan.on || mlbbMode || !location.hash.startsWith(SEASON3_ACCESS_HASH)) return '';
   const url = new URL(location.href);
   const token = url.hash.slice(SEASON3_ACCESS_HASH.length);
   // This fragment is a private setup link. Keep it out of the address bar and
@@ -2498,17 +2583,21 @@ const season3LinkError = activateSeason3Access();
 // Pasting the private link into the current panel tab can change only the fragment.
 window.addEventListener('hashchange', () => {
   if (!state.lan.on && location.hash.startsWith(SEASON3_ACCESS_HASH)) location.reload();
+  if (mlbbMode && location.hash.startsWith(MLBB_ACCESS_HASH)) location.reload();
 });
 function matchStorageKey() {
+  if (mlbbMode) return 'oneshot-mlbb-match';
   return isSeason3() ? 'oneshot-season3-match' : 'oneshot-webcam-match-v1';
 }
 function streamStorageKey() {
+  if (mlbbMode) return 'oneshot-mlbb-stream-ids';
   return isSeason3() ? 'oneshot-season3-stream-ids' : 'oneshot-stream-ids';
 }
 // New stream IDs made with ↻ next to a player (core.applyStreamIds).
 state.streamIds = readStorage(streamStorageKey()) || {};
 // A saved match belongs to the data source it was picked from.
 function sourceTag() {
+  if (mlbbMode) return JSON.stringify(['cyberclash','mlbb']);
   if (isSeason3()) return JSON.stringify(['cyberclash', 3]);
   return state.lan.on ? JSON.stringify(['lan', state.lan.prefix]) : JSON.stringify(state.source);
 }
@@ -2558,7 +2647,7 @@ if (savedMatch && savedMatch.source === sourceTag()) {
   } catch { /* Ignore invalid stored progress. */ }
 }
 $('matchTime').value =
-  (isSeason3() && savedMatch?.source === sourceTag() && state.matchKey && savedMatch.time === '') ||
+  ((mlbbMode || isSeason3()) && savedMatch?.source === sourceTag() && state.matchKey && savedMatch.time === '') ||
   !validateMetadata(savedMatch?.time || '', 'Матч') ?
     savedMatch.time :
     new Intl.DateTimeFormat('ru-RU', {
@@ -2592,11 +2681,11 @@ function escapeHtml(value) {
 function applyIds() {
   // A LAN seat's stream is fixed: the new IDs saved for the sheet players stay
   // untouched (pruning them against LAN keys would lose them for good).
-  const applied = state.lan.on ? { teams: state.sheetTeams } : applyStreamIds(state.sheetTeams, state.streamIds);
+  const applied = state.lan.on || mlbbMode ? { teams: state.sheetTeams } : applyStreamIds(state.sheetTeams, state.streamIds);
   state.teams = applied.teams.map(team=>({...team,players:team.players.map(player=>({
     ...player,camera:playerCamera(player)
   }))}));
-  if (state.lan.on) return;
+  if (state.lan.on || mlbbMode) return;
   state.streamIds = applied.saved;
   writeStorage(streamStorageKey(), state.streamIds);
 }
@@ -3008,6 +3097,7 @@ function chosen(side) {
     state[side === 'a' ? 'keysA' : 'keysB']);
 }
 function valid() {
+  if (mlbbMode && !validMlbbSeed(mlbbSeed)) return 'Открой закрытую ссылку оператора MLBB, чтобы получить ссылки игроков и OBS JSON.';
   if (isSeason3() && state.teams.length && !state.teams[0].room) return SEASON3_ACCESS_HINT;
   return validateMatch(getTeam('a'), getTeam('b'),
     state.keysA, state.keysB);
@@ -3023,7 +3113,7 @@ function snapshot() {
     a: getTeam('a'), b: getTeam('b'), playersA: chosen('a'), playersB: chosen('b'),
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
-    includeCards: $('includeCards').checked, season3: isSeason3(), logos: state.logos,
+    includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },
     veto: { ...state.veto, actions: [...state.veto.actions] }, pending: state.pending,
@@ -3047,6 +3137,7 @@ window.oneshotPanel = { snapshot, copy: text => copy(text), toast, showError, se
 let cardDocsProvider = null;
 // Build cards from the same selection that supplies the camera sources.
 async function cardDocsNow(s = snapshot()) {
+  if (s.mlbb) return {};
   if (!s.includeCards || (!s.season3 && (!state.lan.on || !cardDocsProvider))) return {};
   const players = [[s.a, s.playersA], [s.b, s.playersB]].flatMap(([team, lineup]) =>
     lineup.filter(Boolean).map(p => ({ team: team.name, nick: p.nick, teamId: team.teamId, playerId: p.playerId })));
@@ -3102,7 +3193,7 @@ function syncScheduledSelection() {
   if (!Array.isArray(previous) || previous.length !== 6 ||
       !previous.slice(0, 5).every(value => typeof value === 'string')) return;
   const [date, time, team1, team2, stage] = previous;
-  const sameTeam = (a, b) => isSeason3() ? personKey(a) === personKey(b) : a === b;
+  const sameTeam = (a, b) => mlbbMode || isSeason3() ? personKey(a) === personKey(b) : a === b;
   if (!sameTeam(state.a, team1) || !sameTeam(state.b, team2)) return;
   const candidates = state.schedule.filter(match => !match.unavailable && match.date === date &&
     sameTeam(match.team1, team1) && sameTeam(match.team2, team2) && match.stage === stage);
@@ -3326,7 +3417,7 @@ async function loadLogos() {
   } catch { /* No logos: cards keep the A/B badge. */ }
 }
 function renderScheduleDay() {
-  $('scheduleLabel').textContent = isSeason3() ? 'CyberClash Season 3 · все матчи' :
+  $('scheduleLabel').textContent = mlbbMode ? 'MLBB · все матчи' : isSeason3() ? 'CyberClash Season 3 · все матчи' :
     state.lan.on ? 'Матч из вкладки «Матчи»' : 'Матч по расписанию' +
     (state.scheduleDay ? ` · ${state.scheduleDay}` : '');
 }
@@ -3343,7 +3434,7 @@ function render() {
   const focusPlayer = active?.dataset.player;
   const focusSlot = active?.dataset.slot;
   const option = m => `<option value="${escapeHtml(m.key)}"${m.unavailable ? ' disabled' : ''}>${escapeHtml(
-    [m.time || (isSeason3() ? 'Время уточняется' : ''), m.stage,
+    [m.time || (mlbbMode || isSeason3() ? 'Время уточняется' : ''), m.stage,
       `${m.team1 || 'Уточняется'} vs ${m.team2 || 'Уточняется'}`,
       m.unavailable && m.team1 && m.team2 ? 'Составы уточняются' : ''].filter(Boolean).join(' · ')
   )}</option>`;
@@ -3383,7 +3474,7 @@ function render() {
       </div>
       <div class="camera-list">${Array.from({ length: 5 }, (_, i) => {
         const player = team.players.find(p => p.key === keys[i]);
-        const cameraReady = player && (!isSeason3() || player.room && player.id);
+        const cameraReady = player && (!(mlbbMode || isSeason3()) || player.room && player.id);
         return `<div class="player-row" draggable="true" data-drag-side="${side}" data-drag-slot="${i}">
           <span class="slot-number">${String(index * 5 + i + 1).padStart(2, '0')}</span>
           <div class="player-info">
@@ -3397,6 +3488,7 @@ function render() {
             </select>
             <span class="player-subline">${player ?
               (player.seat ? `<b class="seat-id">Место ${player.seat}</b> · ` : '') +
+              (player.gameRole ? `<b>${escapeHtml(player.gameRole)}</b> · ` : '') +
               (player.sheetId ? `<b class="new-id">${player.manualId ? 'Свой ID' : 'Новый ID'}</b> <button type="button" class="link-button"
                 data-unregen="${side}" data-slot="${i}"
                 title="Вернуть ID из таблицы (${escapeHtml(player.sheetId)})">вернуть</button> · ` : '') +
@@ -3404,7 +3496,7 @@ function render() {
               'Место не заполнено'}</span>
             <button class="link-button camera-adjust" type="button" id="camera-${side}-${i}" data-camera="${side}" data-slot="${i}" ${!cameraReady ? 'disabled' : ''}>Кадр${player?.camera?.rotation ? ' · '+player.camera.rotation+'°' : ''}</button>
           </div>
-          ${state.lan.on ? '' : `<button class="copy-icon regen-icon${state.regenAsk === `${side}${i}` ? ' asking' : ''}"
+          ${state.lan.on || mlbbMode ? '' : `<button class="copy-icon regen-icon${state.regenAsk === `${side}${i}` ? ' asking' : ''}"
             id="regen-${side}-${i}" type="button" data-regen="${side}" data-slot="${i}"
             aria-label="${state.regenAsk === `${side}${i}` ?
               `Нажми ещё раз: новая ссылка для ${player ? escapeHtml(player.nick) : ''}` :
@@ -3769,8 +3861,7 @@ $('swapBtn').addEventListener('click', () => {
   render();
   toast('Команды поменялись сторонами');
 });
-$('matchSelect').addEventListener('change', () => {
-  const match = state.schedule.find(m => m.key === $('matchSelect').value && !m.unavailable);
+function selectScheduledMatch(match) {
   if (isSeason3() && match && match.key !== state.matchKey) resetVeto();
   state.matchKey = match?.key || '';
   if (match && (match.team1 !== state.a || match.team2 !== state.b)) resetVeto();
@@ -3784,6 +3875,10 @@ $('matchSelect').addEventListener('change', () => {
     // An event's match says its format; a veto already begun keeps its own.
     if (match.format && VETO_RULES[match.format] && !state.veto.actions.length) state.veto.format = match.format;
   }
+}
+$('matchSelect').addEventListener('change', () => {
+  const match = state.schedule.find(m => m.key === $('matchSelect').value && !m.unavailable);
+  selectScheduledMatch(match);
   render();
 });
 for (const id of ['matchTime', 'matchStage']) {

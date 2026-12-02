@@ -1,7 +1,7 @@
 // obs-websocket v5 (built into OBS 28+) and the steps that point an already
 // imported Oneshot collection at a new match. No DOM: the panel, the OBS dock
 // (obs-bridge.html) and the tests share it.
-import { viewUrl, cameraInput, DEFAULT_CAMERA_FRAME, cardUrl, cardKey, readyCard, DEFAULT_CARD_BASE } from './core.js';
+import { viewUrl, cameraInput, DEFAULT_CAMERA_FRAME, cardUrl, cardKey, readyCard, DEFAULT_CARD_BASE, MLBB_BACKDROP_NAME, mlbbPortraitUrl } from './core.js';
 
 export const OBS_DEFAULT_URL = 'ws://127.0.0.1:4455';
 export const VETO_EVENT = 'oneshot-veto';
@@ -120,9 +120,12 @@ export class ObsClient {
 
 // What one "Игрок N" scene needs. Cameras keep their source; the card (CARD)
 // sits right under the camera when cards are on and is hidden when they are off.
-export function slotPlan(sceneItems, player, { includeCards = false, cardBase = DEFAULT_CARD_BASE, cameraFrame: frame = DEFAULT_CAMERA_FRAME, legacyCamera = false, cardDocs = {}, vdoOptions = {}, fullSource = false } = {}) {
+export function slotPlan(sceneItems, player, { includeCards = false, cardBase = DEFAULT_CARD_BASE, cameraFrame: frame = DEFAULT_CAMERA_FRAME, legacyCamera = false, cardDocs = {}, vdoOptions = {}, fullSource = false, mlbb = false } = {}) {
   const scene = `Игрок ${player.slot}`;
-  const browsers = (sceneItems || []).filter(it => it.inputKind === 'browser_source');
+  if (mlbb && !sceneItems?.some(item=>item.sourceName===MLBB_BACKDROP_NAME && item.sceneItemEnabled!==false)) {
+    throw new Error('В OBS выбрана другая коллекция. Скачай и импортируй коллекцию MLBB из панели.');
+  }
+  const browsers = (sceneItems || []).filter(it => it.inputKind === 'browser_source' && it.sourceName !== MLBB_BACKDROP_NAME);
   const card = browsers.find(it => /^CARD /.test(it.sourceName));
   const camera = browsers.find(it => !/^CARD /.test(it.sourceName));
   if (!camera) throw new Error(`В сцене «${scene}» нет камеры. Импортируй коллекцию из JSON один раз.`);
@@ -139,13 +142,13 @@ export function slotPlan(sceneItems, player, { includeCards = false, cardBase = 
         boundsWidth:geometry.width,boundsHeight:geometry.height,
         ...(fullSource ? { boundsType: 'OBS_BOUNDS_STRETCH' } : {})}
     },
-    card: includeCards ? {
+    card: includeCards || mlbb ? {
       item: card || null, name: `CARD ${slot} | ${player.team} | ${player.nick}`,
-      settings: { url: readyCard(cardDocs, cardKey(player.team, player.nick)) || cardUrl(player, cardBase), width:1920,height:1080 },
+      settings: { url: mlbb ? mlbbPortraitUrl(player,cardBase) : readyCard(cardDocs, cardKey(player.team, player.nick)) || cardUrl(player, cardBase), width:1920,height:1080 },
       // Full HD over the whole scene, whatever the camera's frame (as in the JSON).
       transform:{...FIT,positionX:0,positionY:0,boundsWidth:1920,boundsHeight:1080}
     } : null,
-    hideCard: !includeCards && card ? card : null
+    hideCard: !includeCards && !mlbb && card ? card : null
   };
 }
 

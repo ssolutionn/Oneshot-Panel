@@ -115,7 +115,7 @@ if '<button id="themeToggle"' not in body:
     raise SystemExit("theme toggle missing from index.html")
 
 core = (ROOT / "core.js").read_text(encoding="utf-8")
-core = re.sub(r"^export (const|function) ", r"\1 ", core, flags=re.M)
+core = re.sub(r"^export (const|(?:async )?function) ", r"\1 ", core, flags=re.M)
 if "export " in core:
     raise SystemExit("unexpected export left in core.js")
 

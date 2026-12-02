@@ -1,6 +1,7 @@
 import {
-  DEFAULT_SOURCE, SEASON3_SOURCE, scheduleRange, decodeGviz, parseTeams, parseSchedule, scheduleDay,
+  DEFAULT_SOURCE, SEASON3_SOURCE, MLBB_SOURCE, scheduleRange, decodeGviz, parseTeams, parseSchedule, scheduleDay,
   parseSeason3Roster, season3Schedule, season3VdoAccess, validateSeason3VdoAccess,
+  validMlbbSeed, connectMlbbCameras,
   defaultLineup, lineupCandidates, roleSuffix, selectedPlayers,
   validatePlayers, validateMatch, viewUrl, directorUrl,
   newStreamId, applyStreamIds, playerLine, vdoId, vdoPushId, rosterMatch,
@@ -67,14 +68,40 @@ if (EVENT_LAN !== state.lan.on) {
   writeStorage(LAN_STORE, state.lan);
 }
 const seasonShortcut = new URL(location.href).searchParams.get('season');
+const mlbbMode = !!$('gameSwitch') && !state.lan.on && new URL(location.href).searchParams.get('game') === 'mlbb';
+const MLBB_ACCESS_KEY = 'oneshot-mlbb-access-v1';
+const MLBB_ACCESS_HASH = '#mlbb-access=';
+let mlbbSeed = readStorage(MLBB_ACCESS_KEY);
+if (mlbbMode) {
+  state.source = { ...MLBB_SOURCE };
+  document.documentElement.dataset.game = 'mlbb';
+  if (location.hash.startsWith(MLBB_ACCESS_HASH)) {
+    const seed = location.hash.slice(MLBB_ACCESS_HASH.length);
+    if (validMlbbSeed(seed)) {
+      mlbbSeed = seed;
+      writeStorage(MLBB_ACCESS_KEY, seed);
+    }
+    history.replaceState(history.state,'',location.pathname+location.search+'#prep');
+  }
+}
+if ($('gameSwitch')) {
+  $('gameSwitch').hidden = state.lan.on;
+  if (mlbbMode) {
+    $('gameSwitch').textContent = 'CS2';
+    $('gameSwitch').href = '/?game=cs2#prep';
+    $('settingsBtn').hidden = true;
+    $('copyMlbbEntry').hidden = !validMlbbSeed(mlbbSeed);
+    $('copyMlbbEntry').addEventListener('click', () => copy(`${location.origin}/?game=mlbb${MLBB_ACCESS_HASH}${mlbbSeed}`));
+  }
+}
 const useSeason3ByDefault = globalThis.oneshotEvent?.slug === 'cyberclash' && savedSource?.selected !== true &&
   ['id', 'gid', 'scheduleId', 'scheduleGid'].every(key => state.source[key] === DEFAULT_SOURCE[key]);
-if (!state.lan.on) {
+if (!state.lan.on && !mlbbMode) {
   if (seasonShortcut === '2') state.source = { ...DEFAULT_SOURCE };
   else if (seasonShortcut === '3' || useSeason3ByDefault) state.source = { ...SEASON3_SOURCE };
 }
 function isSeason3(source = state.source) {
-  return !state.lan.on && source.id === SEASON3_SOURCE.id && source.gid === SEASON3_SOURCE.gid;
+  return !state.lan.on && !mlbbMode && source.id === SEASON3_SOURCE.id && source.gid === SEASON3_SOURCE.gid;
 }
 let season3Access = readStorage(SEASON3_ACCESS_KEY);
 function saveSeason3Access(access) {
@@ -82,7 +109,7 @@ function saveSeason3Access(access) {
   return writeStorage(SEASON3_ACCESS_KEY, access);
 }
 function activateSeason3Access() {
-  if (state.lan.on || !location.hash.startsWith(SEASON3_ACCESS_HASH)) return '';
+  if (state.lan.on || mlbbMode || !location.hash.startsWith(SEASON3_ACCESS_HASH)) return '';
   const url = new URL(location.href);
   const token = url.hash.slice(SEASON3_ACCESS_HASH.length);
   // This fragment is a private setup link. Keep it out of the address bar and
@@ -115,17 +142,21 @@ const season3LinkError = activateSeason3Access();
 // Pasting the private link into the current panel tab can change only the fragment.
 window.addEventListener('hashchange', () => {
   if (!state.lan.on && location.hash.startsWith(SEASON3_ACCESS_HASH)) location.reload();
+  if (mlbbMode && location.hash.startsWith(MLBB_ACCESS_HASH)) location.reload();
 });
 function matchStorageKey() {
+  if (mlbbMode) return 'oneshot-mlbb-match';
   return isSeason3() ? 'oneshot-season3-match' : 'oneshot-webcam-match-v1';
 }
 function streamStorageKey() {
+  if (mlbbMode) return 'oneshot-mlbb-stream-ids';
   return isSeason3() ? 'oneshot-season3-stream-ids' : 'oneshot-stream-ids';
 }
 // New stream IDs made with ↻ next to a player (core.applyStreamIds).
 state.streamIds = readStorage(streamStorageKey()) || {};
 // A saved match belongs to the data source it was picked from.
 function sourceTag() {
+  if (mlbbMode) return JSON.stringify(['cyberclash','mlbb']);
   if (isSeason3()) return JSON.stringify(['cyberclash', 3]);
   return state.lan.on ? JSON.stringify(['lan', state.lan.prefix]) : JSON.stringify(state.source);
 }
@@ -175,7 +206,7 @@ if (savedMatch && savedMatch.source === sourceTag()) {
   } catch { /* Ignore invalid stored progress. */ }
 }
 $('matchTime').value =
-  (isSeason3() && savedMatch?.source === sourceTag() && state.matchKey && savedMatch.time === '') ||
+  ((mlbbMode || isSeason3()) && savedMatch?.source === sourceTag() && state.matchKey && savedMatch.time === '') ||
   !validateMetadata(savedMatch?.time || '', 'Матч') ?
     savedMatch.time :
     new Intl.DateTimeFormat('ru-RU', {
@@ -209,11 +240,11 @@ function escapeHtml(value) {
 function applyIds() {
   // A LAN seat's stream is fixed: the new IDs saved for the sheet players stay
   // untouched (pruning them against LAN keys would lose them for good).
-  const applied = state.lan.on ? { teams: state.sheetTeams } : applyStreamIds(state.sheetTeams, state.streamIds);
+  const applied = state.lan.on || mlbbMode ? { teams: state.sheetTeams } : applyStreamIds(state.sheetTeams, state.streamIds);
   state.teams = applied.teams.map(team=>({...team,players:team.players.map(player=>({
     ...player,camera:playerCamera(player)
   }))}));
-  if (state.lan.on) return;
+  if (state.lan.on || mlbbMode) return;
   state.streamIds = applied.saved;
   writeStorage(streamStorageKey(), state.streamIds);
 }
@@ -625,6 +656,7 @@ function chosen(side) {
     state[side === 'a' ? 'keysA' : 'keysB']);
 }
 function valid() {
+  if (mlbbMode && !validMlbbSeed(mlbbSeed)) return 'Открой закрытую ссылку оператора MLBB, чтобы получить ссылки игроков и OBS JSON.';
   if (isSeason3() && state.teams.length && !state.teams[0].room) return SEASON3_ACCESS_HINT;
   return validateMatch(getTeam('a'), getTeam('b'),
     state.keysA, state.keysB);
@@ -640,7 +672,7 @@ function snapshot() {
     a: getTeam('a'), b: getTeam('b'), playersA: chosen('a'), playersB: chosen('b'),
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
-    includeCards: $('includeCards').checked, season3: isSeason3(), logos: state.logos,
+    includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },
     veto: { ...state.veto, actions: [...state.veto.actions] }, pending: state.pending,
@@ -664,6 +696,7 @@ window.oneshotPanel = { snapshot, copy: text => copy(text), toast, showError, se
 let cardDocsProvider = null;
 // Build cards from the same selection that supplies the camera sources.
 async function cardDocsNow(s = snapshot()) {
+  if (s.mlbb) return {};
   if (!s.includeCards || (!s.season3 && (!state.lan.on || !cardDocsProvider))) return {};
   const players = [[s.a, s.playersA], [s.b, s.playersB]].flatMap(([team, lineup]) =>
     lineup.filter(Boolean).map(p => ({ team: team.name, nick: p.nick, teamId: team.teamId, playerId: p.playerId })));
@@ -733,7 +766,7 @@ function syncScheduledSelection() {
   if (!Array.isArray(previous) || previous.length !== 6 ||
       !previous.slice(0, 5).every(value => typeof value === 'string')) return;
   const [date, time, team1, team2, stage] = previous;
-  const sameTeam = (a, b) => isSeason3() ? personKey(a) === personKey(b) : a === b;
+  const sameTeam = (a, b) => mlbbMode || isSeason3() ? personKey(a) === personKey(b) : a === b;
   if (!sameTeam(state.a, team1) || !sameTeam(state.b, team2)) return;
   const candidates = state.schedule.filter(match => !match.unavailable && match.date === date &&
     sameTeam(match.team1, team1) && sameTeam(match.team2, team2) && match.stage === stage);
@@ -787,30 +820,37 @@ async function refresh() {
     // group stage; it may be missing or empty without failing the schedule.
     const season3 = isSeason3(source);
     const scheduleId = source.scheduleId || source.id;
-    const organizer = [DEFAULT_SOURCE, SEASON3_SOURCE].find(event =>
+    const organizer = [DEFAULT_SOURCE, SEASON3_SOURCE, MLBB_SOURCE].find(event =>
       event.scheduleId === scheduleId && event.scheduleGid === source.scheduleGid);
     // LAN: the event's own teams and matches, no sheets.
     const lan = state.lan.on;
     const [roster, schedule, playoffs] = lan ? [
       { status: 'fulfilled', value: null }, { status: 'fulfilled', value: [] }, { status: 'fulfilled', value: [] }
     ] : await Promise.allSettled([
-      sheetRows(source, source.gid, season3 ? 'A7:R2000' : 'A1:L2000', signal),
+      sheetRows(source, source.gid, mlbbMode ? 'A6:R200' : season3 ? 'A7:R2000' : 'A1:L2000', signal),
       source.scheduleGid ?
         // Header row as labels: the organizer's columns are found by name.
-        sheetRows(source, source.scheduleGid, season3 ? scheduleRange(scheduleId, source.scheduleGid) : 'A1:Z300',
+        sheetRows(source, source.scheduleGid, mlbbMode ? 'A6:Z100' : season3 ? scheduleRange(scheduleId, source.scheduleGid) : 'A1:Z300',
           signal, scheduleId, '1') :
         Promise.resolve([]),
-      organizer ? sheetRows(source, organizer.playoffsGid, season3 ? scheduleRange(scheduleId, organizer.playoffsGid) : 'A1:Z100',
+      organizer ? sheetRows(source, organizer.playoffsGid, mlbbMode ? 'A6:Z100' : season3 ? scheduleRange(scheduleId, organizer.playoffsGid) : 'A1:Z100',
         signal, scheduleId, '1') : Promise.resolve([])
     ]);
     const seasonRows = season3 ? [schedule, playoffs].flatMap(tab => tab.value || []) : [];
+    const mlbbRows = mlbbMode ? [schedule.value || [], playoffs.value || []] : [];
     if (schedule.status === 'fulfilled' && playoffs.status === 'fulfilled') {
       schedule.value = [...schedule.value, ...playoffs.value];
     }
     if (request !== refreshId) return;
     if (roster.status !== 'fulfilled') throw roster.reason;
     let accessHint = '';
-    if (season3) {
+    if (mlbbMode) {
+      const teams = parseSeason3Roster(roster.value,{mlbb:true});
+      if (validMlbbSeed(mlbbSeed)) await connectMlbbCameras(teams,mlbbSeed);
+      else accessHint = 'Составы и расписание доступны. Для камер и OBS открой закрытую ссылку оператора MLBB.';
+      if (request !== refreshId) return;
+      state.sheetTeams = teams;
+    } else if (season3) {
       const teams = parseSeason3Roster(roster.value);
       const saved = season3Access;
       if (validateSeason3VdoAccess(saved) && teams.every(team => Object.hasOwn(saved, personKey(team.name)))) {
@@ -827,7 +867,11 @@ async function refresh() {
     applyIds();
     const teams = state.teams;
     const names = teams.map(t => t.name);
-    if (season3) {
+    if (mlbbMode) {
+      if (schedule.status === 'fulfilled' && playoffs.status === 'fulfilled' || !state.schedule.length) {
+        state.schedule = [...season3Schedule(mlbbRows[0],teams),...season3Schedule(mlbbRows[1],teams,'BO5')];
+      }
+    } else if (season3) {
       const complete = schedule.status === 'fulfilled' && playoffs.status === 'fulfilled';
       if (complete || !state.schedule.length) state.schedule = season3Schedule(seasonRows, teams);
     } else {
@@ -835,6 +879,10 @@ async function refresh() {
         parseSchedule(schedule.value) : state.schedule, names);
     }
 
+    if (mlbbMode && !state.a && !state.b) {
+      const firstToday = state.schedule.find(match => !match.unavailable && match.date === mskToday());
+      if (firstToday) selectScheduledMatch(firstToday);
+    }
     const pair = state.a + '\n' + state.b;
     if (!names.includes(state.a)) {
       state.a = names[0];
@@ -853,7 +901,8 @@ async function refresh() {
     render();
     const word = teams.length % 10 === 1 && teams.length % 100 !== 11 ? 'команда' :
       [2, 3, 4].includes(teams.length % 10) && ![12, 13, 14].includes(teams.length % 100) ? 'команды' : 'команд';
-    $('syncTitle').textContent = lan ? `${teams.length} ${word} · ЛАН` : `${teams.length} команд из таблицы`;
+    $('syncTitle').textContent = lan ? `${teams.length} ${word} · ЛАН` :
+      mlbbMode ? `MLBB · ${teams.length} ${word}` : `${teams.length} команд из таблицы`;
     $('syncDot').className = 'good';
     $('syncTime').textContent = lan ? 'команды и матчи — во вкладках «Команды» и «Матчи»' :
       'Обновлено ' + state.lastSync.toLocaleTimeString('ru-RU', {
@@ -863,7 +912,10 @@ async function refresh() {
       state.scheduleDay = scheduleDay(schedule.value);
     }
     renderScheduleDay();
-    if (season3) {
+    if (mlbbMode) {
+      const incomplete=schedule.status==='rejected' || playoffs.status==='rejected';
+      showError([incomplete ? 'Часть расписания MLBB недоступна. Повтори обновление.' : '',accessHint].filter(Boolean).join(' '));
+    } else if (season3) {
       const incomplete = schedule.status === 'rejected' || playoffs.status === 'rejected';
       showError([incomplete ? 'Часть расписания сезона 3 недоступна. Нажми «Обновить», чтобы повторить запрос.' : '', accessHint]
         .filter(Boolean).join(' '));
@@ -932,7 +984,7 @@ async function loadLogos() {
   } catch { /* No logos: cards keep the A/B badge. */ }
 }
 function renderScheduleDay() {
-  $('scheduleLabel').textContent = isSeason3() ? 'CyberClash Season 3 · все матчи' :
+  $('scheduleLabel').textContent = mlbbMode ? 'MLBB · все матчи' : isSeason3() ? 'CyberClash Season 3 · все матчи' :
     state.lan.on ? 'Матч из вкладки «Матчи»' : 'Матч по расписанию' +
     (state.scheduleDay ? ` · ${state.scheduleDay}` : '');
 }
@@ -949,7 +1001,7 @@ function render() {
   const focusPlayer = active?.dataset.player;
   const focusSlot = active?.dataset.slot;
   const option = m => `<option value="${escapeHtml(m.key)}"${m.unavailable ? ' disabled' : ''}>${escapeHtml(
-    [m.time || (isSeason3() ? 'Время уточняется' : ''), m.stage,
+    [m.time || (mlbbMode || isSeason3() ? 'Время уточняется' : ''), m.stage,
       `${m.team1 || 'Уточняется'} vs ${m.team2 || 'Уточняется'}`,
       m.unavailable && m.team1 && m.team2 ? 'Составы уточняются' : ''].filter(Boolean).join(' · ')
   )}</option>`;
@@ -989,7 +1041,7 @@ function render() {
       </div>
       <div class="camera-list">${Array.from({ length: 5 }, (_, i) => {
         const player = team.players.find(p => p.key === keys[i]);
-        const cameraReady = player && (!isSeason3() || player.room && player.id);
+        const cameraReady = player && (!(mlbbMode || isSeason3()) || player.room && player.id);
         return `<div class="player-row" draggable="true" data-drag-side="${side}" data-drag-slot="${i}">
           <span class="slot-number">${String(index * 5 + i + 1).padStart(2, '0')}</span>
           <div class="player-info">
@@ -1003,6 +1055,7 @@ function render() {
             </select>
             <span class="player-subline">${player ?
               (player.seat ? `<b class="seat-id">Место ${player.seat}</b> · ` : '') +
+              (player.gameRole ? `<b>${escapeHtml(player.gameRole)}</b> · ` : '') +
               (player.sheetId ? `<b class="new-id">${player.manualId ? 'Свой ID' : 'Новый ID'}</b> <button type="button" class="link-button"
                 data-unregen="${side}" data-slot="${i}"
                 title="Вернуть ID из таблицы (${escapeHtml(player.sheetId)})">вернуть</button> · ` : '') +
@@ -1010,7 +1063,7 @@ function render() {
               'Место не заполнено'}</span>
             <button class="link-button camera-adjust" type="button" id="camera-${side}-${i}" data-camera="${side}" data-slot="${i}" ${!cameraReady ? 'disabled' : ''}>Кадр${player?.camera?.rotation ? ' · '+player.camera.rotation+'°' : ''}</button>
           </div>
-          ${state.lan.on ? '' : `<button class="copy-icon regen-icon${state.regenAsk === `${side}${i}` ? ' asking' : ''}"
+          ${state.lan.on || mlbbMode ? '' : `<button class="copy-icon regen-icon${state.regenAsk === `${side}${i}` ? ' asking' : ''}"
             id="regen-${side}-${i}" type="button" data-regen="${side}" data-slot="${i}"
             aria-label="${state.regenAsk === `${side}${i}` ?
               `Нажми ещё раз: новая ссылка для ${player ? escapeHtml(player.nick) : ''}` :
@@ -1367,8 +1420,7 @@ $('swapBtn').addEventListener('click', () => {
   render();
   toast('Команды поменялись сторонами');
 });
-$('matchSelect').addEventListener('change', () => {
-  const match = state.schedule.find(m => m.key === $('matchSelect').value && !m.unavailable);
+function selectScheduledMatch(match) {
   if (isSeason3() && match && match.key !== state.matchKey) resetVeto();
   state.matchKey = match?.key || '';
   if (match && (match.team1 !== state.a || match.team2 !== state.b)) resetVeto();
@@ -1382,6 +1434,10 @@ $('matchSelect').addEventListener('change', () => {
     // An event's match says its format; a veto already begun keeps its own.
     if (match.format && VETO_RULES[match.format] && !state.veto.actions.length) state.veto.format = match.format;
   }
+}
+$('matchSelect').addEventListener('change', () => {
+  const match = state.schedule.find(m => m.key === $('matchSelect').value && !m.unavailable);
+  selectScheduledMatch(match);
   render();
 });
 for (const id of ['matchTime', 'matchStage']) {
@@ -1411,7 +1467,7 @@ async function exportObsFile() {
   const s = snapshot();
   const filename = safeFilename(s.a.name, s.b.name, s.time, s.stage);
   const data = buildObs(s.template, s.a, s.b, s.keysA, s.keysB, undefined, {
-    includeCards: s.includeCards, cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, cardDocs: await cardDocsNow(s),
+    includeCards: s.includeCards, cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, cardDocs: await cardDocsNow(s), mlbb:s.mlbb,
     ...(/^https?:$/.test(location.protocol) ? { cardBase: location.origin } : {})
   });
   return { filename, text: JSON.stringify(data, null, 2) + '\n' };

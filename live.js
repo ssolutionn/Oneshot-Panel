@@ -42,12 +42,15 @@ const views = [['teams', 'teamsNavBtn', 'teamsView'], ['matches', 'matchesNavBtn
 const MODULE_TABS = { teams: 'teamsNavBtn', matches: 'matchesNavBtn', cameras: 'viewPrep', veto: 'vetoNavBtn',
   lobby: 'viewLobby', seats: 'seatsNavBtn', obs: 'obsNavBtn', bookmakers: 'bookiesNavBtn', settings: 'eventNavBtn' };
 if (EVENT) for (const [module, tab] of Object.entries(MODULE_TABS)) $(tab).hidden = !EVENT.modules?.[module];
+const mlbbMode = panel.snapshot().mlbb;
+if (mlbbMode) for (const [view, tab] of views) $(tab).hidden = !['prep','obs'].includes(view);
 if (EVENT?.kind === 'manual') $('viewPrep').textContent = 'Эфир';
 document.documentElement.dataset.tabs = 'ready';
 // On the site the panel's veto has a tab of its own, under the captains' room
 // (the Claude artifact keeps it on the one page).
 $('cvLive').after($('veto'));
 export function showView(name, focus = false) {
+  if (mlbbMode && !['prep','obs'].includes(name)) name = 'prep';
   for (const [view, tab, pane] of views) {
     const on = view === name;
     $(tab).classList.toggle('active', on);
@@ -85,14 +88,14 @@ function matchPayload(s) {
     ...s.playersA.map(p => ({ ...p, team: s.a.name })),
     ...s.playersB.map(p => ({ ...p, team: s.b.name }))
   ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', camera:p.camera }));
-  return { title: `${s.a.name} vs ${s.b.name}`, match: { players, includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions } };
+  return { title: `${s.a.name} vs ${s.b.name}`, match: { players, includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, mlbb:s.mlbb } };
 }
 async function obsJson() {
   const s = panel.snapshot();
   if (!s.template) throw new Error(s.templateError || 'Шаблон OBS ещё загружается.');
   return JSON.stringify(buildObs(s.template, s.a, s.b, s.keysA, s.keysB, undefined,
     { includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true,
-      vdoOptions: s.vdoOptions, cardDocs: await panel.cardDocs(s) }), null, 2) + '\n';
+      vdoOptions: s.vdoOptions, cardDocs: await panel.cardDocs(s), mlbb:s.mlbb }), null, 2) + '\n';
 }
 
 // ---------- OBS link ----------
@@ -202,7 +205,7 @@ async function obsCommand(message, timeout = 30000) {
   if (settings.mode === 'direct') {
     const client = await new ObsClient(settings.url, settings.password).connect();
     try {
-      if (['apply-camera-layout','apply-camera-orientation'].includes(message.type)) return { ok: true, summary: await applyMatch(client, message.match) };
+      if (['apply-camera-layout','apply-camera-orientation','apply-camera-mlbb'].includes(message.type)) return { ok: true, summary: await applyMatch(client, message.match) };
       if (message.type === 'veto') { await emitVeto(client, message.state); return { ok: true }; }
       return { ok: true, obs: `OBS подключён${client.version ? ` · WebSocket ${client.version}` : ''}` };
     } finally { client.close(); }
@@ -252,7 +255,7 @@ function bridgeCall(link, message, timeout) {
       clearTimeout(timer);
       clearInterval(resend);
       bridge.waiting.delete(id);
-      reply.ok ? resolve(reply) : reject(Object.assign(new Error(reply.error==='Неизвестная команда.' && ['apply-camera-layout','apply-camera-orientation','cards-have','blob'].includes(message.type) ?
+      reply.ok ? resolve(reply) : reject(Object.assign(new Error(reply.error==='Неизвестная команда.' && ['apply-camera-layout','apply-camera-orientation','apply-camera-mlbb','cards-have','blob'].includes(message.type) ?
         'Окно Oneshot у обсервера устарело. В OBS нажми по нему правой кнопкой → Обновить, затем повтори отправку.' :
         reply.error || 'OBS не принял команду.'), { cards: reply.cards }));
     });
@@ -482,7 +485,7 @@ async function sendMatchToObs(event) {
   obsBadge('Отправляем в OBS…', 'wait');
   try {
     payload.match.cardDocs = await panel.cardDocs(s);
-    const type = payload.match.players.some(({camera})=>camera?.portrait || camera?.rotation%180===90) ? 'apply-camera-orientation' : 'apply-camera-layout';
+    const type = s.mlbb ? 'apply-camera-mlbb' : payload.match.players.some(({camera})=>camera?.portrait || camera?.rotation%180===90) ? 'apply-camera-orientation' : 'apply-camera-layout';
     const { summary } = await obsCommand({ type, ...payload });
     delete button.dataset.attention;
     button.title = '';
@@ -740,6 +743,7 @@ function onChange() {
   syncObsSendButtons(s.matchError);
   $('copyJsonBtn').disabled = !!s.matchError || !s.template;
   syncWatcher();
+  if (mlbbMode) return;
   sendVeto();
   playerVetoLink(s);
   captainVeto(s);

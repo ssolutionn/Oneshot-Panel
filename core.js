@@ -17,6 +17,12 @@ export const SEASON3_SOURCE = {
   playoffsGid: '1361112809'
 };
 
+const MLBB_SHEET_ID = '1wOd-hUf-CkGYEOmiGcxLoANOg6qTmXLNowYDMBg0L5o';
+export const MLBB_SOURCE = {
+  id: MLBB_SHEET_ID, gid: '910001', scheduleId: MLBB_SHEET_ID,
+  scheduleGid: '910004', playoffsGid: '910006'
+};
+
 export function scheduleRange(id, gid) {
   return id === SEASON3_SOURCE.scheduleId &&
     [SEASON3_SOURCE.scheduleGid, SEASON3_SOURCE.playoffsGid].includes(gid) ? 'A6:N300' : 'A1:N300';
@@ -93,7 +99,7 @@ export function parseTeams(rows) {
 }
 
 // Season 3 has two team blocks per row. Room credentials are assigned locally.
-export function parseSeason3Roster(rows) {
+export function parseSeason3Roster(rows, { mlbb = false } = {}) {
   const heading = /^TEAM \d+$/i;
   const columns = new Set();
   for (const row of rows) {
@@ -108,20 +114,42 @@ export function parseSeason3Roster(rows) {
       const role = line(row[column]);
       if (heading.test(role)) {
         const name = line(row[column + 2]);
-        team = name ? { name, players: [] } : null;
+        team = name ? { name, players: [], ...(mlbb ? { mlbbTeamId: role.toUpperCase() } : {}) } : null;
         if (team) teams.push(team);
         continue;
       }
       const nick = line(row[column + 1]);
       if (!team || !nick || nick === '-' || !/^[1-5SCС]$/i.test(role)) continue;
+      const mlbbId = mlbb ? line(row[column + 5]).match(/^\d{5,18}(?:\s|$)/)?.[0].trim() : '';
       team.players.push({
-        key: `${personKey(team.name)}:${personKey(nick)}`, nick, slot: role,
-        role: /^[1-5]$/.test(role) ? 'Основной' : role.toUpperCase() === 'S' ? 'Запасной' : 'Тренер'
+        key: mlbbId ? `mlbb:${mlbbId}` : `${personKey(team.name)}:${personKey(nick)}`, nick, slot: role,
+        role: /^[1-5]$/.test(role) ? 'Основной' : role.toUpperCase() === 'S' ? 'Запасной' : 'Тренер',
+        ...(mlbb ? { gameRole: line(row[column + 4]) } : {})
       });
     }
   }
-  if (!teams.some(team => team.players.length)) throw new Error('На листе Team Rosters не найдены составы сезона 3.');
+  if (!teams.some(team => team.players.length)) throw new Error('На листе Team Rosters не найдены составы.');
   return teams.filter(team => team.players.length);
+}
+
+export const validMlbbSeed = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+export async function connectMlbbCameras(teams, seed) {
+  if (!validMlbbSeed(seed)) throw new Error('Нужна закрытая ссылка оператора MLBB.');
+  const enc = new TextEncoder();
+  const raw = Uint8Array.from(seed.match(/../g), pair => Number.parseInt(pair,16));
+  const key = await crypto.subtle.importKey('raw',raw,{ name:'HMAC', hash:'SHA-256' },false,['sign']);
+  const digest = async value => Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('oneshot-mlbb-v1|'+value))),
+    byte=>byte.toString(16).padStart(2,'0')).join('');
+  for (const team of teams) {
+    const secret = await digest('team:'+(team.mlbbTeamId || personKey(team.name)));
+    const room = 'mlbb_'+secret.slice(0,14), password = secret.slice(14,34);
+    Object.assign(team,{room,password});
+    await Promise.all(team.players.map(async player=>{
+      const id = 'mlbb_'+(await digest('player:'+player.key)).slice(0,24);
+      Object.assign(player,{room,password,id});
+    }));
+  }
+  return teams;
 }
 
 // Roster names can change after camera links have already gone to the players.
@@ -250,13 +278,13 @@ export function parseSchedule(rows, { includePending = false } = {}) {
   });
 }
 
-export function season3Schedule(rows, teams) {
+export function season3Schedule(rows, teams, format = 'BO3') {
   const names = new Map(teams.map(team => [personKey(team.name), team.name]));
   return parseSchedule(rows, { includePending: true }).map(match => {
     const a = names.get(personKey(match.team1)) || names.get(personKey(match.team1Was));
     const b = names.get(personKey(match.team2)) || names.get(personKey(match.team2Was));
     return { ...match, team1: a || match.team1, team2: b || match.team2,
-      unavailable: !a || !b || a === b, format: 'BO3' };
+      unavailable: !a || !b || a === b, format };
   });
 }
 
@@ -769,9 +797,15 @@ function sceneUuid() {
   const hex = [...bytes].map(n => n.toString(16).padStart(2, '0')).join('');
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
+export const MLBB_BACKDROP_NAME = 'MLBB · Фон';
+export function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
+  const url = new URL('/assets/mlbb/portrait.html',base);
+  url.searchParams.set('player',cardKey(player.team,player.nick));
+  return url.href;
+}
 export function buildObs(template, a, b, ka, kb,
                          uuidFn = sceneUuid,
-                         { cardBase = DEFAULT_CARD_BASE, includeCards = false, cameraFrame: frame = DEFAULT_CAMERA_FRAME, cardDocs = {}, vdoOptions = {}, fullSource = false } = {}) {
+                         { cardBase = DEFAULT_CARD_BASE, includeCards = false, cameraFrame: frame = DEFAULT_CAMERA_FRAME, cardDocs = {}, vdoOptions = {}, fullSource = false, mlbb = false } = {}) {
   const error = validateMatch(a, b, ka, kb);
   if (error) throw new Error(error);
   if (!Array.isArray(template?.sources)) {
@@ -798,7 +832,8 @@ export function buildObs(template, a, b, ka, kb,
       throw new Error('В сцене игрока должен быть ровно один источник браузера.');
     }
     const item = items[0];
-    const cardSource = includeCards ? structuredClone(byId.get(item.source_uuid)) : null;
+    if (mlbb) scene.settings.items = [item];
+    const cardSource = includeCards || mlbb ? structuredClone(byId.get(item.source_uuid)) : null;
     let browser = byId.get(item.source_uuid);
     if (used.has(browser.uuid)) {
       browser = structuredClone(browser);
@@ -818,12 +853,12 @@ export function buildObs(template, a, b, ka, kb,
     item.rot=geometry.rotation;
     if (fullSource) item.bounds_type = 1; // OBS_BOUNDS_STRETCH
 
-    if (includeCards) {
+    if (cardSource) {
       // The player card sits right under the camera: it is seen whenever
       // VDO.Ninja has no video (not connected yet, or dropped).
       Object.assign(cardSource, {
         uuid: uuidFn(), name: `CARD ${slot} | ${p.team} | ${p.nick}`,
-        settings: { url: readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width: 1920, height: 1080 },
+        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width: 1920, height: 1080 },
         muted: true
       });
       d.sources.push(cardSource);
@@ -858,6 +893,26 @@ export function buildObs(template, a, b, ka, kb,
     }
   }
 
+  if (mlbb) {
+    const camera = d.sources.find(source=>used.has(source.uuid));
+    const backdrop = { ...structuredClone(camera), uuid: uuidFn(), name: MLBB_BACKDROP_NAME, muted: true,
+      settings: { url: new URL('/assets/mlbb/background.html',cardBase).href, width:1920, height:1080,
+        shutdown:false, restart_when_active:false } };
+    for (const scene of d.sources.filter(source=>source.id==='scene')) {
+      const {items}=scene.settings;
+      if (!Array.isArray(items) || !items.length) continue;
+      const item = { ...structuredClone(items[0]), source_uuid:backdrop.uuid, name:backdrop.name,
+        id:Math.max(...items.map(row=>Number(row.id)||0))+1, visible:true, locked:true };
+      fitItem(item);
+      items.unshift(item);
+    }
+    d.sources.push(backdrop);
+    const referenced = new Set(d.sources.filter(source=>source.id==='scene')
+      .flatMap(scene=>scene.settings.items.map(item=>item.source_uuid)));
+    d.sources = d.sources.filter(source=>source.id==='scene' || referenced.has(source.uuid));
+    d.name = `MLBB · ${a.name} vs ${b.name}`;
+  }
+
   const uuidMap = new Map(d.sources.map(s => [s.uuid, uuidFn()]));
   function remap(value) {
     if (Array.isArray(value)) return value.map(remap);
@@ -868,7 +923,7 @@ export function buildObs(template, a, b, ka, kb,
     return typeof value === 'string' ?
       uuidMap.get(value) || names.get(value) || value : value;
   }
-  d.name = `${a.name} vs ${b.name}`;
+  if (!mlbb) d.name = `${a.name} vs ${b.name}`;
   d.resolution = { x: 1920, y: 1080 };
   return remap(d);
 }
