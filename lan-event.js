@@ -114,16 +114,16 @@ export function normalizeAssets(value) {
   take(value?.logos, logos);
   return { v: 1, photos, logos };
 }
-export function readAssets(storage = globalThis.localStorage) {
-  try { return normalizeAssets(JSON.parse(storage.getItem(ASSETS_STORE))); } catch { return normalizeAssets(null); }
+export function readAssets(storage = globalThis.localStorage, key = ASSETS_STORE) {
+  try { return normalizeAssets(JSON.parse(storage.getItem(key))); } catch { return normalizeAssets(null); }
 }
-export function writeAssets(assets, storage = globalThis.localStorage) {
-  try { storage.setItem(ASSETS_STORE, JSON.stringify(normalizeAssets(assets))); return true; } catch { return false; }
+export function writeAssets(assets, storage = globalThis.localStorage, key = ASSETS_STORE) {
+  try { storage.setItem(key, JSON.stringify(normalizeAssets(assets))); return true; } catch { return false; }
 }
 // The photos of a whole event do not fit localStorage (~5 M characters per
 // site): they live in IndexedDB, and `assets` is the copy the cards read
 // synchronously. The first load moves what older versions kept in localStorage.
-export function indexedAssets(factory = globalThis.indexedDB) {
+export function indexedAssets(factory = globalThis.indexedDB, key = ASSETS_STORE) {
   const open = () => new Promise((resolve, reject) => {
     const request = factory.open('oneshot-lan', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('assets');
@@ -135,15 +135,15 @@ export function indexedAssets(factory = globalThis.indexedDB) {
     transaction.oncomplete = () => { db.close(); resolve(request.result); };
     transaction.onerror = transaction.onabort = () => { db.close(); reject(transaction.error || new Error('IndexedDB')); };
   }));
-  return { get: () => run('readonly', store => store.get(ASSETS_STORE)), put: value => run('readwrite', store => store.put(value, ASSETS_STORE)) };
+  return { get: () => run('readonly', store => store.get(key)), put: value => run('readwrite', store => store.put(value, key)) };
 }
 const anyAssets = assets => Object.keys(assets.photos).length + Object.keys(assets.logos).length > 0;
 export class AssetStore {
-  constructor({ db = null, storage = globalThis.localStorage } = {}) {
-    Object.assign(this, { db, storage, assets: normalizeAssets(null) });
+  constructor({ db = null, storage = globalThis.localStorage, key = ASSETS_STORE } = {}) {
+    Object.assign(this, { db, storage, key, assets: normalizeAssets(null) });
   }
   async load() {
-    const legacy = readAssets(this.storage);
+    const legacy = readAssets(this.storage, this.key);
     try {
       if (!this.db) throw new Error('no IndexedDB');
       const kept = await this.db.get();
@@ -153,7 +153,7 @@ export class AssetStore {
         return this.assets;
       }
       this.assets = normalizeAssets(kept);
-      try { this.storage.removeItem(ASSETS_STORE); } catch { /* fine */ }
+      try { this.storage.removeItem(this.key); } catch { /* fine */ }
     } catch { this.db = null; this.assets = legacy; } // private mode and the like: localStorage as before
     return this.assets;
   }
@@ -162,8 +162,8 @@ export class AssetStore {
     const assets = normalizeAssets(value);
     if (this.db) {
       try { await this.db.put(assets); } catch { return false; }
-      try { this.storage.removeItem(ASSETS_STORE); } catch { /* fine */ }
-    } else if (!writeAssets(assets, this.storage)) return false;
+      try { this.storage.removeItem(this.key); } catch { /* fine */ }
+    } else if (!writeAssets(assets, this.storage, this.key)) return false;
     this.assets = assets;
     return true;
   }

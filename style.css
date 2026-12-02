@@ -58,6 +58,13 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 .logo-day { display:var(--logo-day); }
 .logo-night { display:var(--logo-night); }
 .brand-sub { border-left:1px solid var(--line); padding-left:20px; font-size:14px; font-weight:500; color:var(--muted); white-space:nowrap; }
+.tournament-nav { display:none; align-items:center; gap:3px; padding:3px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+:root[data-game] .tournament-nav { display:flex; }
+.tournament-nav a { display:grid; place-items:center; min-width:56px; min-height:36px; padding:0 12px; border-radius:5px; color:var(--muted); font-size:13px; font-weight:600; text-decoration:none; white-space:nowrap; }
+.tournament-nav a:hover { background:var(--hover); color:var(--ink); }
+:root[data-game=cs2] [data-tournament-game=cs2],
+:root[data-game=mlbb] [data-tournament-game=mlbb],
+:root[data-game=dota2] [data-tournament-game=dota2] { background:var(--accent-soft); color:var(--ink); box-shadow:inset 0 -2px var(--red); }
 .header-actions { display:flex; align-items:center; gap:22px; }
 .source-link { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); text-decoration:none; white-space:nowrap; }
 .source-link:hover { color:var(--ink); }
@@ -81,7 +88,10 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 .section-nav a:hover { color:var(--ink); border-color:var(--line); }
 :root[data-game=mlbb] .section-nav a[href="#veto"],
 :root[data-game=mlbb] #povExportBtn,
-:root[data-game=mlbb] .export-option { display:none; }
+:root[data-game=mlbb] .export-option,
+:root[data-event=dota2] .section-nav a[href="#veto"],
+:root[data-event=dota2] #povExportBtn,
+:root[data-event=dota2] .nav-tools { display:none; }
 .nav-tools { margin-left:auto; display:flex; gap:18px; align-items:center; }
 .nav-button { border:0; background:transparent; color:var(--muted); font-size:11px; padding:8px 0; min-height:36px; }
 .nav-button:hover { color:var(--ink); }
@@ -831,6 +841,11 @@ body.dock { background:var(--bg); font-size:12px; }
   .message-box+.message-box { border-left:0; border-top:1px solid var(--divider); }
   .next-pick { flex-direction:column; align-items:stretch; }
   .templates { padding:0 12px 12px; } .lobby-log { padding:0 12px 12px; }
+}
+@media(max-width:760px) {
+  :root[data-game] .site-header { flex-wrap:wrap; }
+  .tournament-nav { order:1; width:100%; }
+  .tournament-nav a { flex:1; min-height:44px; }
 }
 @media(max-width:680px) and (prefers-color-scheme:dark) { :root:not([data-mode=light]):not([data-theme=light]) .theme-toggle::before { transform:translateX(12px); } }
 @media(prefers-reduced-motion:reduce) {

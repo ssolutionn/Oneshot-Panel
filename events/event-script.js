@@ -3,6 +3,8 @@
 // never shows another event's tabs (CSS and the panel read them). The manifest
 // holds no secrets; the page gets only what it shows.
 import { MODULES, loadEvent } from './schema.js';
+import { MLBB_SOURCE } from '../core.js';
+import dota from './dota2/event.json' with { type: 'json' };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 export const DEFAULT_EVENT = 'cyberclash';
@@ -17,14 +19,42 @@ export function eventSlug({ slug = '', branch = '', exists = () => false } = {})
   return SLUG.test(branch) && exists(branch) ? branch : DEFAULT_EVENT;
 }
 
-export function eventScript(manifest) {
-  const event = loadEvent(manifest);
-  const page = {
+function pageEvent(event) {
+  return {
     slug: event.slug, name: event.name, short: event.short, kind: event.kind,
     modules: Object.fromEntries(MODULES.map(m => [m.id, event.modules[m.id]])),
     colors: event.brand.colors, veto: event.veto, cameras: event.cameras
   };
+}
+
+const mlbb = {
+  slug: 'women-cyberclash-mlbb', name: 'Women’s CyberClash MLBB', kind: 'sheets',
+  modules: { veto: false },
+  source: {
+    type: 'sheets',
+    roster: { id: MLBB_SOURCE.id, gid: MLBB_SOURCE.gid },
+    schedule: { id: MLBB_SOURCE.scheduleId, gid: MLBB_SOURCE.scheduleGid, playoffsGid: MLBB_SOURCE.playoffsGid }
+  },
+  cameras: { frame: 'wide' }
+};
+
+export function eventScript(manifest) {
+  const event = loadEvent(manifest);
   const root = 'document.documentElement.dataset';
-  return `window.oneshotEvent=Object.freeze(${JSON.stringify(page)});` +
+  const script = `window.oneshotEvent=Object.freeze(${JSON.stringify(pageEvent(event))});` +
     `${root}.event=${JSON.stringify(event.slug)};${root}.kind=${JSON.stringify(event.kind)};\n`;
+  if (event.slug !== DEFAULT_EVENT) return script;
+  const profiles = { mlbb: pageEvent(loadEvent(mlbb)), dota2: pageEvent(loadEvent(dota)) };
+  return script + `{
+    const game = new URLSearchParams(location.search).get('game');
+    const profiles = ${JSON.stringify(profiles)};
+    const dataset = ${root};
+    dataset.game = Object.hasOwn(profiles, game) ? game : 'cs2';
+    const profile = profiles[dataset.game];
+    if (profile) {
+      window.oneshotEvent = Object.freeze(profile);
+      dataset.event = profile.slug;
+      dataset.kind = profile.kind;
+    }
+  }\n`;
 }

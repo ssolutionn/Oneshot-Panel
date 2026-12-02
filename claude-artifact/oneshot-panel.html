@@ -129,6 +129,13 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 .logo-day { display:var(--logo-day); }
 .logo-night { display:var(--logo-night); }
 .brand-sub { border-left:1px solid var(--line); padding-left:20px; font-size:14px; font-weight:500; color:var(--muted); white-space:nowrap; }
+.tournament-nav { display:none; align-items:center; gap:3px; padding:3px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+:root[data-game] .tournament-nav { display:flex; }
+.tournament-nav a { display:grid; place-items:center; min-width:56px; min-height:36px; padding:0 12px; border-radius:5px; color:var(--muted); font-size:13px; font-weight:600; text-decoration:none; white-space:nowrap; }
+.tournament-nav a:hover { background:var(--hover); color:var(--ink); }
+:root[data-game=cs2] [data-tournament-game=cs2],
+:root[data-game=mlbb] [data-tournament-game=mlbb],
+:root[data-game=dota2] [data-tournament-game=dota2] { background:var(--accent-soft); color:var(--ink); box-shadow:inset 0 -2px var(--red); }
 .header-actions { display:flex; align-items:center; gap:22px; }
 .source-link { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); text-decoration:none; white-space:nowrap; }
 .source-link:hover { color:var(--ink); }
@@ -152,7 +159,10 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 .section-nav a:hover { color:var(--ink); border-color:var(--line); }
 :root[data-game=mlbb] .section-nav a[href="#veto"],
 :root[data-game=mlbb] #povExportBtn,
-:root[data-game=mlbb] .export-option { display:none; }
+:root[data-game=mlbb] .export-option,
+:root[data-event=dota2] .section-nav a[href="#veto"],
+:root[data-event=dota2] #povExportBtn,
+:root[data-event=dota2] .nav-tools { display:none; }
 .nav-tools { margin-left:auto; display:flex; gap:18px; align-items:center; }
 .nav-button { border:0; background:transparent; color:var(--muted); font-size:11px; padding:8px 0; min-height:36px; }
 .nav-button:hover { color:var(--ink); }
@@ -903,6 +913,11 @@ body.dock { background:var(--bg); font-size:12px; }
   .next-pick { flex-direction:column; align-items:stretch; }
   .templates { padding:0 12px 12px; } .lobby-log { padding:0 12px 12px; }
 }
+@media(max-width:760px) {
+  :root[data-game] .site-header { flex-wrap:wrap; }
+  .tournament-nav { order:1; width:100%; }
+  .tournament-nav a { flex:1; min-height:44px; }
+}
 @media(max-width:680px) and (prefers-color-scheme:dark) { :root:not([data-mode=light]):not([data-theme=light]) .theme-toggle::before { transform:translateX(12px); } }
 @media(prefers-reduced-motion:reduce) {
   .cv-alert { animation:none; }
@@ -1094,6 +1109,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
       <span class="brand-sub">panel</span>
     </a>
     <span id="eventTitle" class="event-title" hidden></span>
+
     <div class="header-actions">
       <a id="sidebarSource" class="source-link" target="_blank" rel="noreferrer" title="Открыть таблицу организатора">
         <i id="syncDot" aria-hidden="true"></i><span>Таблица турнира</span><span class="external-mark" aria-hidden="true">↗</span>
@@ -2456,13 +2472,17 @@ const $ = id => document.getElementById(id);
 const SEASON3_ACCESS_KEY = 'oneshot-season3-vdo-access';
 const SEASON3_ACCESS_HASH = '#vdo-season3=';
 const SEASON3_ACCESS_HINT = 'Открой закрытую ссылку оператора сезона 3. Панель загрузит ключи VDO и откроет камеры и OBS JSON.';
+const game = document.documentElement.dataset.game;
+const mlbbMode = game === 'mlbb';
+const dotaMode = globalThis.oneshotEvent?.slug === 'dota2';
+const dotaStorage = key => dotaMode ? `${key}-dota2` : key;
 const state = {
   teams: [], schedule: [], a: '', b: '', keysA: [], keysB: [],
   matchKey: '', tab: 'observer', lastSync: null, stale: false,
   scheduleDay: '',
   source: { ...DEFAULT_SOURCE }, template: null, templateError: '', logos: {},
   veto: { format: 'BO3', first: 0, actions: [], matchKey: '' },
-  cameras: readStorage('oneshot-camera-settings-v1') || {}, cameraFrame: DEFAULT_CAMERA_LAYOUT_FRAME,
+  cameras: readStorage(dotaStorage('oneshot-camera-settings-v1')) || {}, cameraFrame: DEFAULT_CAMERA_LAYOUT_FRAME,
   pending: null, sheetTeams: [], streamIds: {}, regenAsk: '', exporting: false, cache: null,
   webcamMode: readStorage('oneshot-webcam-mode-v1') || 'online',
   vdoOptions: readStorage('oneshot-vdo-options-v1') || { bitrate: 2500, fps: 30 }
@@ -2500,7 +2520,7 @@ if (savedSource &&
 // LAN mode (lan.js edits it): the event's own teams, cameras fixed per seat.
 // The address decides (event.js, events/<slug>/event.json): an event without
 // sheets (kind manual) is always LAN, any other never is.
-const LAN_STORE = 'oneshot-lan-v1';
+const LAN_STORE = dotaStorage('oneshot-lan-v1');
 const EVENT_LAN = globalThis.oneshotEvent?.kind === 'manual';
 state.lan = lanConfig(readStorage(LAN_STORE));
 if (EVENT_LAN !== state.lan.on) {
@@ -2509,13 +2529,11 @@ if (EVENT_LAN !== state.lan.on) {
   writeStorage(LAN_STORE, state.lan);
 }
 const seasonShortcut = new URL(location.href).searchParams.get('season');
-const mlbbMode = !!$('gameSwitch') && !state.lan.on && new URL(location.href).searchParams.get('game') === 'mlbb';
 const MLBB_ACCESS_KEY = 'oneshot-mlbb-access-v1';
 const MLBB_ACCESS_HASH = '#mlbb-access=';
 let mlbbSeed = readStorage(MLBB_ACCESS_KEY);
 if (mlbbMode) {
   state.source = { ...MLBB_SOURCE };
-  document.documentElement.dataset.game = 'mlbb';
   if (location.hash.startsWith(MLBB_ACCESS_HASH)) {
     const seed = location.hash.slice(MLBB_ACCESS_HASH.length);
     if (validMlbbSeed(seed)) {
@@ -2525,15 +2543,17 @@ if (mlbbMode) {
     history.replaceState(history.state,'',location.pathname+location.search+'#prep');
   }
 }
-if ($('gameSwitch')) {
-  $('gameSwitch').hidden = state.lan.on;
-  if (mlbbMode) {
-    $('gameSwitch').textContent = 'CS2';
-    $('gameSwitch').href = '/?game=cs2#prep';
-    $('settingsBtn').hidden = true;
-    $('copyMlbbEntry').hidden = !validMlbbSeed(mlbbSeed);
-    $('copyMlbbEntry').addEventListener('click', () => copy(`${location.origin}/?game=mlbb${MLBB_ACCESS_HASH}${mlbbSeed}`));
-  }
+if (game) {
+  const active = $('tournamentNav')?.querySelector(`[data-tournament-game="${game}"]`);
+  active?.setAttribute('aria-current', 'page');
+  if (active) document.querySelector('.site-header .brand').href = active.href;
+}
+if (mlbbMode) {
+  document.title = `${globalThis.oneshotEvent.name} · Oneshot`;
+  $('footerNote').textContent = `${globalThis.oneshotEvent.name} · данные из Google Sheets`;
+  $('settingsBtn').hidden = true;
+  $('copyMlbbEntry').hidden = !validMlbbSeed(mlbbSeed);
+  $('copyMlbbEntry').addEventListener('click', () => copy(`${location.origin}/?game=mlbb${MLBB_ACCESS_HASH}${mlbbSeed}`));
 }
 const useSeason3ByDefault = globalThis.oneshotEvent?.slug === 'cyberclash' && savedSource?.selected !== true &&
   ['id', 'gid', 'scheduleId', 'scheduleGid'].every(key => state.source[key] === DEFAULT_SOURCE[key]);
@@ -2587,7 +2607,7 @@ window.addEventListener('hashchange', () => {
 });
 function matchStorageKey() {
   if (mlbbMode) return 'oneshot-mlbb-match';
-  return isSeason3() ? 'oneshot-season3-match' : 'oneshot-webcam-match-v1';
+  return isSeason3() ? 'oneshot-season3-match' : dotaStorage('oneshot-webcam-match-v1');
 }
 function streamStorageKey() {
   if (mlbbMode) return 'oneshot-mlbb-stream-ids';
@@ -2602,11 +2622,12 @@ function sourceTag() {
   return state.lan.on ? JSON.stringify(['lan', state.lan.prefix]) : JSON.stringify(state.source);
 }
 const savedMatch = readStorage(matchStorageKey());
-const savedCameraFrame=readStorage('oneshot-camera-frame-v1');
+const CAMERA_FRAME_STORE = dotaStorage('oneshot-camera-frame-v1');
+const savedCameraFrame=readStorage(CAMERA_FRAME_STORE);
 const validCameraFrame = value => typeof value === 'string' && (value === 'custom' || Object.hasOwn(CAMERA_FRAMES, value));
 if(validCameraFrame(savedCameraFrame))state.cameraFrame=savedCameraFrame;
 else if(Object.hasOwn(CAMERA_FRAMES,globalThis.oneshotEvent?.cameras?.frame))state.cameraFrame=globalThis.oneshotEvent.cameras.frame;
-const CAMERA_LAYOUT_STORE = 'oneshot-camera-layout-v1';
+const CAMERA_LAYOUT_STORE = dotaStorage('oneshot-camera-layout-v1');
 const cameraSizes = {
   custom: { width: 1440, height: 1080 },
   guide: { width: 1350, height: 1080, enabled: true },
@@ -2689,8 +2710,8 @@ function applyIds() {
   state.streamIds = applied.saved;
   writeStorage(streamStorageKey(), state.streamIds);
 }
-const CAMERA_STORE='oneshot-camera-settings-v1';
-const CAMERA_FORMAT_STORE='oneshot-camera-portrait-v1';
+const CAMERA_STORE=dotaStorage('oneshot-camera-settings-v1');
+const CAMERA_FORMAT_STORE=dotaStorage('oneshot-camera-portrait-v1');
 const savedPortraitStreams=readStorage(CAMERA_FORMAT_STORE);
 const portraitStreams=savedPortraitStreams && typeof savedPortraitStreams==='object' && !Array.isArray(savedPortraitStreams) ? savedPortraitStreams : {};
 function cameraKey(player) {
@@ -2929,13 +2950,13 @@ if ($('vdoLowLatency')) $('vdoLowLatency').checked = state.vdoOptions.lowLatency
 $('webcamMode').addEventListener('change', () => {
   state.webcamMode = $('webcamMode').value;
   $('vdoLanSettings').hidden = state.webcamMode !== 'lan';
-  writeStorage('oneshot-webcam-mode-v1', state.webcamMode);
+  writeStorage(dotaStorage('oneshot-webcam-mode-v1'), state.webcamMode);
 });
-for (const id of ['vdoCodec','vdoBitrate','vdoFps','vdoLowLatency']) $(id)?.addEventListener('change', () => { state.vdoOptions = { codec: $('vdoCodec').value, bitrate: Number($('vdoBitrate').value), fps: Number($('vdoFps').value), lowLatency: $('vdoLowLatency').checked }; writeStorage('oneshot-vdo-options-v1', state.vdoOptions); });
+for (const id of ['vdoCodec','vdoBitrate','vdoFps','vdoLowLatency']) $(id)?.addEventListener('change', () => { state.vdoOptions = { codec: $('vdoCodec').value, bitrate: Number($('vdoBitrate').value), fps: Number($('vdoFps').value), lowLatency: $('vdoLowLatency').checked }; writeStorage(dotaStorage('oneshot-vdo-options-v1'), state.vdoOptions); });
 $('cameraFrame').addEventListener('change',()=>{
   state.cameraFrame=validCameraFrame($('cameraFrame').value) ? $('cameraFrame').value : DEFAULT_CAMERA_LAYOUT_FRAME;
   if(state.cameraFrame==='custom')$('cameraPresetSettings').open=true;
-  writeStorage('oneshot-camera-frame-v1',state.cameraFrame);
+  writeStorage(CAMERA_FRAME_STORE,state.cameraFrame);
   renderOutput();
   if(cameraEditor)updateCameraPreview();
 });
@@ -2953,7 +2974,7 @@ function setCameraLayout(layout, frame) {
   cameraLayout=normalizeCameraLayout(layout);
   state.cameraFrame=validCameraFrame(frame) ? frame : DEFAULT_CAMERA_LAYOUT_FRAME;
   const layoutSaved=writeStorage(CAMERA_LAYOUT_STORE,cameraLayout);
-  const frameSaved=writeStorage('oneshot-camera-frame-v1',state.cameraFrame);
+  const frameSaved=writeStorage(CAMERA_FRAME_STORE,state.cameraFrame);
   displayCameraLayout();
   renderOutput();
   if(cameraEditor)updateCameraPreview();
@@ -4082,7 +4103,7 @@ updateSourceLinks();
 renderOutput();
 renderVeto();
 loadTemplate();
-loadLogos();
+if (!dotaMode && !mlbbMode) loadLogos();
 use('downloads');
 connectStore();
 </script>

@@ -7,7 +7,7 @@ import { lanSeatLinks, lanId, newLanPrefix, personKey, cardKey, LAN_LIMITS, LAN_
 import { showView } from './live.js';
 import { DEFAULT_TOURNAMENT } from './assets/veto-short-links.js';
 import {
-  readZip, collectTeams, AssetStore, indexedAssets, normalizeAssets, cardDocs, paletteFrom, DEFAULT_COLORS
+  readZip, collectTeams, AssetStore, indexedAssets, normalizeAssets, cardDocs, paletteFrom, DEFAULT_COLORS, ASSETS_STORE
 } from './lan-event.js';
 import { processImage, drawCardPreview, drawThumb } from './lan-images.js';
 
@@ -50,7 +50,8 @@ const teamOf = id => draft.teams.find(t => t.id === id);
 const eventName = () => draft.event.name || EVENT?.name || 'ЛАН';
 
 // Photos and logos: IndexedDB (lan-event.js AssetStore), by team and player id.
-const store = new AssetStore({ db: globalThis.indexedDB ? indexedAssets() : null });
+const assetKey = EVENT?.slug === 'dota2' ? `${ASSETS_STORE}-dota2` : ASSETS_STORE;
+const store = new AssetStore({ key: assetKey, db: globalThis.indexedDB ? indexedAssets(globalThis.indexedDB, assetKey) : null });
 const loaded = store.load().then(migrateAssets).then(() => { renderTeams(); paintLogos(); paintPreview(); });
 // Photos imported before ids existed were kept by team name and nick.
 async function migrateAssets() {
@@ -77,9 +78,10 @@ let appliedName = '';
 function applyEvent() {
   const name = eventName();
   $('eventTitle').textContent = name;
-  $('eventTitle').hidden = false;
+  $('eventTitle').hidden = EVENT?.slug === 'dota2' && !draft.event.name;
   document.title = `${name} · Oneshot`;
   $('footerNote').textContent = `Веб-панель · ${name} · ЛАН`;
+  if (!EVENT?.modules?.veto) return;
   // Only a name that came from here (or the default) is replaced: one typed by
   // hand in the captains' block survives reloads.
   const tournament = $('cvTournament');
@@ -595,6 +597,7 @@ function start() {
     .observe($('teamGrid'), { subtree: true, attributes: true, attributeFilter: ['data-cam'] });
 
   $('evName').addEventListener('input', () => { draft.event.name = $('evName').value; commit(); });
+  $('evName').addEventListener('change', () => commit(true));
   for (const [key, id] of COLORS) $(id).addEventListener('input', () => {
     draft.event[key] = $(id).value.toLowerCase() === (EVENT?.colors?.[key] || DEFAULT_COLORS[key]) ? '' : $(id).value;
     commit();

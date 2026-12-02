@@ -21,7 +21,10 @@ const tournamentDefault = () => { const lan = window.oneshotPanel.lan(); return 
 
 const $ = id => document.getElementById(id);
 const panel = window.oneshotPanel;
-const OBS_STORE = 'oneshot-obs', VIEW_STORE = 'oneshot-view', CAMS_STORE = 'oneshot-watch-cams';
+const OBS_STORE = 'oneshot-obs', CAMS_STORE = 'oneshot-watch-cams';
+const profile = EVENT?.slug;
+const tournamentMode = profile === 'women-cyberclash-mlbb' || profile === 'dota2';
+const VIEW_STORE = tournamentMode ? `oneshot-view-${profile}` : 'oneshot-view';
 
 function read(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -42,15 +45,17 @@ const views = [['teams', 'teamsNavBtn', 'teamsView'], ['matches', 'matchesNavBtn
 const MODULE_TABS = { teams: 'teamsNavBtn', matches: 'matchesNavBtn', cameras: 'viewPrep', veto: 'vetoNavBtn',
   lobby: 'viewLobby', seats: 'seatsNavBtn', obs: 'obsNavBtn', bookmakers: 'bookiesNavBtn', settings: 'eventNavBtn' };
 if (EVENT) for (const [module, tab] of Object.entries(MODULE_TABS)) $(tab).hidden = !EVENT.modules?.[module];
-const mlbbMode = panel.snapshot().mlbb;
-if (mlbbMode) for (const [view, tab] of views) $(tab).hidden = !['prep','obs'].includes(view);
+if (tournamentMode) {
+  $('qualificationsNavBtn').hidden = true;
+  $('serverNavBtn').hidden = true;
+}
 if (EVENT?.kind === 'manual') $('viewPrep').textContent = 'Эфир';
 document.documentElement.dataset.tabs = 'ready';
 // On the site the panel's veto has a tab of its own, under the captains' room
 // (the Claude artifact keeps it on the one page).
 $('cvLive').after($('veto'));
 export function showView(name, focus = false) {
-  if (mlbbMode && !['prep','obs'].includes(name)) name = 'prep';
+  if (tournamentMode && !views.some(([view, tab]) => view === name && !$(tab).hidden)) name = 'prep';
   for (const [view, tab, pane] of views) {
     const on = view === name;
     $(tab).classList.toggle('active', on);
@@ -679,7 +684,7 @@ function overlaySizeHint() {
 }
 $('vetoLayout').addEventListener('change', overlaySizeHint);
 overlaySizeHint();
-$('vetoLive').checked = !!read('oneshot-veto-live');
+$('vetoLive').checked = !tournamentMode && !!read('oneshot-veto-live');
 $('vetoLive').addEventListener('change', () => {
   write('oneshot-veto-live', $('vetoLive').checked);
   if (!$('vetoLive').checked) {
@@ -732,7 +737,7 @@ function sendVeto() {
 }
 // Replay only the current full snapshot. Late/reloaded sources recover;
 // identical updates preserve ongoing transitions in the renderer.
-setInterval(() => {
+if (!tournamentMode) setInterval(() => {
   paintVetoStatus();
   if ($('vetoLive').checked) flushVeto();
 }, 2500);
@@ -743,7 +748,7 @@ function onChange() {
   syncObsSendButtons(s.matchError);
   $('copyJsonBtn').disabled = !!s.matchError || !s.template;
   syncWatcher();
-  if (mlbbMode) return;
+  if (tournamentMode) return;
   sendVeto();
   playerVetoLink(s);
   captainVeto(s);
@@ -1149,3 +1154,8 @@ window.addEventListener('hashchange', () => {
 ensureBridge().catch(() => {});
 renderObsState();
 onChange();
+if (!tournamentMode) {
+  import('./lobby.js');
+  import('./qualifications-controller.js');
+  import('./bookies.js');
+}

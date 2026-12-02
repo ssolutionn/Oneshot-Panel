@@ -1,0 +1,7 @@
+{
+  "slug": "dota2",
+  "name": "Dota 2",
+  "kind": "manual",
+  "modules": { "teams": true, "matches": true, "veto": false, "seats": true, "settings": true },
+  "cameras": { "frame": "square" }
+}

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { eventScript } from '../events/event-script.js';
 import {
   validateEvent, loadEvent, enabledModules, assetPathValid, contrast, brandWarnings,
   MODULES, COLOR_KEYS, DEFAULT_BRAND, EVENT_VERSION
@@ -11,6 +13,24 @@ import { TIMERS } from '../veto-room.js';
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const json = path => JSON.parse(read(path));
 const cyberclash = () => json('events/cyberclash/event.json');
+
+test('the main panel resolves each game before paint without changing a dedicated event', () => {
+  function open(manifest, game) {
+    const dataset = {}, window = {};
+    runInNewContext(eventScript(manifest), {
+      document: { documentElement: { dataset } }, window, URLSearchParams, location: { search: `?game=${game}` }
+    });
+    return { dataset, event: window.oneshotEvent };
+  }
+  assert.deepEqual(open(cyberclash(), 'unknown').dataset, { game: 'cs2', kind: 'sheets', event: 'cyberclash' });
+  const mlbb = open(cyberclash(), 'mlbb');
+  assert.equal(mlbb.event.kind, 'sheets');
+  assert.equal(mlbb.event.modules.veto, false);
+  const dota = open(cyberclash(), 'dota2');
+  assert.deepEqual(dota.dataset, { game: 'dota2', kind: 'manual', event: 'dota2' });
+  assert.deepEqual(enabledModules(dota.event), ['teams', 'matches', 'cameras', 'seats', 'obs', 'settings']);
+  assert.deepEqual(open(json('events/reu/event.json'), 'dota2').dataset, { kind: 'manual', event: 'reu' });
+});
 
 test('the CyberClash manifest is valid and every default is filled in', () => {
   const { event, errors } = validateEvent(cyberclash());
