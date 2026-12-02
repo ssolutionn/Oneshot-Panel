@@ -80,7 +80,10 @@
       "exit_code": 0,
       "seconds": 10.6,
       "tail": "PASS: firefox full source preview, mouse placement, safe zones, per-player persistence, JSON/live parity and shared presets\n"
+    },
+    "editor_chromium": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-02T12:26:11.547668+00:00"
+  "updated_at": "2026-12-02T12:26:13.041568+00:00"
 }
