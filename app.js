@@ -3,7 +3,7 @@ import {
   parseSeason3Roster, season3Schedule, season3VdoAccess, validateSeason3VdoAccess,
   validMlbbSeed, connectMlbbCameras,
   defaultLineup, lineupCandidates, roleSuffix, selectedPlayers,
-  validatePlayers, validateMatch, viewUrl, directorUrl, pushUrl,
+  validatePlayers, validateMatch, viewUrl, directorUrl,
   newStreamId, applyStreamIds, playerLine, vdoId, vdoPushId, rosterMatch,
   observerText, playerText, buildObs, safeFilename, validateMetadata,
   CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME, cameraPlacement, cameraSourceSize, cameraRect, cameraGeometry, turnCameraPlacement, normalizeCamera, cameraCss, cameraViewUrl,
@@ -253,20 +253,6 @@ function escapeHtml(value) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;',
     '"': '&quot;', "'": '&#39;'
   })[c]);
-}
-const playerLinks = $('tournamentNav') ? import('./assets/vdo-player-links.js').catch(() => null) : Promise.resolve(null);
-async function shortPlayerLink(player) {
-  const full = pushUrl(player);
-  return (await playerLinks)?.preparePlayerLink(full) || full;
-}
-async function shortPlayerText(team, players) {
-  const links = await Promise.all(players.map(shortPlayerLink));
-  const byPlayer = new Map(players.map((player, index) => [player, links[index]]));
-  return playerText(team, players, player => byPlayer.get(player));
-}
-async function shortMatchText() {
-  const sides = await Promise.all(['a','b'].map(side => shortPlayerText(getTeam(side), chosen(side))));
-  return sides.join('\n\n');
 }
 function applyIds() {
   // A LAN seat's stream is fixed: the new IDs saved for the sheet players stay
@@ -641,7 +627,7 @@ function regenerate(side, slot) {
   applyIds();
   render();
   const fresh = chosen(side)[slot];
-  shortPlayerLink(fresh).then(url => copy(playerLine(fresh, url))).then(() => toast(
+  copy(playerLine(fresh)).then(() => toast(
     `Новая ссылка для ${fresh.nick} скопирована — отправь игроку. Старая больше не его. ` +
     'В OBS камеру обновит «Отправить в OBS» (или новый JSON).'));
   document.dispatchEvent(new CustomEvent('oneshot:stream-id', { detail: { team: team.name, nick: fresh.nick } }));
@@ -1211,7 +1197,7 @@ function render() {
     el.addEventListener('click', async () => {
       const player = chosen(el.dataset.give)[Number(el.dataset.slot)];
       if (player) {
-        await copy(playerLine(player, await shortPlayerLink(player)));
+        await copy(playerLine(player));
         toast(`Ссылка для ${player.nick} скопирована — отправь игроку.`);
       }
     }));
@@ -1227,11 +1213,11 @@ function render() {
       if (player) copy(viewUrl(player));
     }));
   $('teamGrid').querySelectorAll('[data-copy-team]').forEach(el =>
-    el.addEventListener('click', async () => {
+    el.addEventListener('click', () => {
       const side = el.dataset.copyTeam, players = chosen(side);
       const error = validatePlayers(players);
       if (error) return toast(error);
-      copy(await shortPlayerText(getTeam(side), players));
+      copy(playerText(getTeam(side), players));
     }));
   $('teamGrid').querySelectorAll('.team-logo img').forEach(dropBrokenImage);
   renderOutput();
@@ -1277,12 +1263,6 @@ function renderOutput() {
     playerText(getTeam('a'), chosen('a')) + '\n\n' +
       playerText(getTeam('b'), chosen('b')) :
     observerText(getTeam('a'), getTeam('b'), chosen('a'), chosen('b'));
-  if (!error && playersTab && $('tournamentNav')) {
-    const preview = $('output').value;
-    shortMatchText().then(text => {
-      if (state.tab === 'players' && $('output').value === preview) $('output').value = text;
-    });
-  }
   $('copyFoot').textContent = playersTab ?
     'Только выбранные игроки. Ссылки директора сюда не попадают.' :
     'Порядок совпадает со сценами «Игрок 1–10» в JSON для OBS.';
@@ -1527,10 +1507,7 @@ for (const [id, tab] of [
     }
   });
 }
-$('copyAllBtn').addEventListener('click', async () => {
-  if (valid()) return;
-  copy(state.tab === 'players' ? await shortMatchText() : $('output').value);
-});
+$('copyAllBtn').addEventListener('click', () => copy($('output').value));
 async function exportObsFile() {
   const s = snapshot();
   const filename = safeFilename(s.a.name, s.b.name, s.time, s.stage);
@@ -1790,13 +1767,6 @@ function setupTournaments() {
     if (!events.some(event => event.id === currentId)) events.push({ id: currentId, name: 'Текущая таблица' });
     picker.replaceChildren(...events.map(event => new Option(event.name, event.id)));
     picker.value = currentId;
-    const active = events.find(event => event.id === currentId);
-    const folder = $('tournamentDrive');
-    folder.hidden = !active?.drive;
-    if (active?.drive) {
-      folder.href = `https://drive.google.com/drive/folders/${active.drive}`;
-      folder.textContent = `${active.driveLabel || 'Папка Drive'} ↗`;
-    } else folder.removeAttribute('href');
     const recent = readStorage('oneshot-recent-tournaments') || {};
     recent[game] = currentId;
     writeStorage('oneshot-recent-tournaments',recent);

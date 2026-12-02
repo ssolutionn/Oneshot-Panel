@@ -2074,12 +2074,12 @@ function markdown(value) {
   return line(value).replace(/[\\[\]*_~`<>#!()]/g, '\\$&');
 }
 // One player's line, the same as in the team text: for a direct message.
-function playerLine(p, url = pushUrl(p)) {
-  return `**${markdown(p.nick)}** ${url}`;
+function playerLine(p) {
+  return `**${markdown(p.nick)}** ${pushUrl(p)}`;
 }
-function playerText(team, players, urlFor = pushUrl) {
+function playerText(team, players) {
   return `## ${markdown(team.name)}\nOpen your link and turn on your camera.\n\n` +
-    players.filter(Boolean).map(player => playerLine(player, urlFor(player))).join('\n');
+    players.filter(Boolean).map(playerLine).join('\n');
 }
 
 function validateMetadata(time, stage) {
@@ -2722,20 +2722,6 @@ function escapeHtml(value) {
     '"': '&quot;', "'": '&#39;'
   })[c]);
 }
-const playerLinks = $('tournamentNav') ? import('./assets/vdo-player-links.js').catch(() => null) : Promise.resolve(null);
-async function shortPlayerLink(player) {
-  const full = pushUrl(player);
-  return (await playerLinks)?.preparePlayerLink(full) || full;
-}
-async function shortPlayerText(team, players) {
-  const links = await Promise.all(players.map(shortPlayerLink));
-  const byPlayer = new Map(players.map((player, index) => [player, links[index]]));
-  return playerText(team, players, player => byPlayer.get(player));
-}
-async function shortMatchText() {
-  const sides = await Promise.all(['a','b'].map(side => shortPlayerText(getTeam(side), chosen(side))));
-  return sides.join('\n\n');
-}
 function applyIds() {
   // A LAN seat's stream is fixed: the new IDs saved for the sheet players stay
   // untouched (pruning them against LAN keys would lose them for good).
@@ -3109,7 +3095,7 @@ function regenerate(side, slot) {
   applyIds();
   render();
   const fresh = chosen(side)[slot];
-  shortPlayerLink(fresh).then(url => copy(playerLine(fresh, url))).then(() => toast(
+  copy(playerLine(fresh)).then(() => toast(
     `Новая ссылка для ${fresh.nick} скопирована — отправь игроку. Старая больше не его. ` +
     'В OBS камеру обновит «Отправить в OBS» (или новый JSON).'));
   document.dispatchEvent(new CustomEvent('oneshot:stream-id', { detail: { team: team.name, nick: fresh.nick } }));
@@ -3649,7 +3635,7 @@ function render() {
     el.addEventListener('click', async () => {
       const player = chosen(el.dataset.give)[Number(el.dataset.slot)];
       if (player) {
-        await copy(playerLine(player, await shortPlayerLink(player)));
+        await copy(playerLine(player));
         toast(`Ссылка для ${player.nick} скопирована — отправь игроку.`);
       }
     }));
@@ -3665,11 +3651,11 @@ function render() {
       if (player) copy(viewUrl(player));
     }));
   $('teamGrid').querySelectorAll('[data-copy-team]').forEach(el =>
-    el.addEventListener('click', async () => {
+    el.addEventListener('click', () => {
       const side = el.dataset.copyTeam, players = chosen(side);
       const error = validatePlayers(players);
       if (error) return toast(error);
-      copy(await shortPlayerText(getTeam(side), players));
+      copy(playerText(getTeam(side), players));
     }));
   $('teamGrid').querySelectorAll('.team-logo img').forEach(dropBrokenImage);
   renderOutput();
@@ -3713,12 +3699,6 @@ function renderOutput() {
     playerText(getTeam('a'), chosen('a')) + '\n\n' +
       playerText(getTeam('b'), chosen('b')) :
     observerText(getTeam('a'), getTeam('b'), chosen('a'), chosen('b'));
-  if (!error && playersTab && $('tournamentNav')) {
-    const preview = $('output').value;
-    shortMatchText().then(text => {
-      if (state.tab === 'players' && $('output').value === preview) $('output').value = text;
-    });
-  }
   $('copyFoot').textContent = playersTab ?
     'Только выбранные игроки. Ссылки директора сюда не попадают.' :
     'Порядок совпадает со сценами «Игрок 1–10» в JSON для OBS.';
@@ -3973,10 +3953,7 @@ for (const [id, tab] of [
     }
   });
 }
-$('copyAllBtn').addEventListener('click', async () => {
-  if (valid()) return;
-  copy(state.tab === 'players' ? await shortMatchText() : $('output').value);
-});
+$('copyAllBtn').addEventListener('click', () => copy($('output').value));
 function obsFile() {
   const filename = safeFilename(state.a, state.b,
     $('matchTime').value, $('matchStage').value);

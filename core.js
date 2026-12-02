@@ -740,12 +740,12 @@ function markdown(value) {
   return line(value).replace(/[\\[\]*_~`<>#!()]/g, '\\$&');
 }
 // One player's line, the same as in the team text: for a direct message.
-export function playerLine(p, url = pushUrl(p)) {
-  return `**${markdown(p.nick)}** ${url}`;
+export function playerLine(p) {
+  return `**${markdown(p.nick)}** ${pushUrl(p)}`;
 }
-export function playerText(team, players, urlFor = pushUrl) {
+export function playerText(team, players) {
   return `## ${markdown(team.name)}\nOpen your link and turn on your camera.\n\n` +
-    players.filter(Boolean).map(player => playerLine(player, urlFor(player))).join('\n');
+    players.filter(Boolean).map(playerLine).join('\n');
 }
 
 export function validateMetadata(time, stage) {

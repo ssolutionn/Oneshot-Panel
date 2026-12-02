@@ -6,12 +6,10 @@ const GAMES = ['cs2', 'mlbb', 'dota2'];
 const CATALOG = 'oneshot-tournaments-v1';
 export const BUILTIN_TOURNAMENTS = {
   cs2: [
-    { name: WOMENS_CS2_NAME, season: '1', id: SEASON3_SOURCE.id,
-      drive: '183VBZzlxJtNdn0HXFTS-MYe9mvf6SOmx', driveLabel: 'Логотипы Drive' },
-    { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id,
-      drive: '1stlACktfbNEIS89KgJKXe1jkISrN-DLf', driveLabel: 'OBS-архив Drive' }
+    { name: WOMENS_CS2_NAME, season: '1', id: SEASON3_SOURCE.id },
+    { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id }
   ],
-  mlbb: [{ name: 'Women’s CyberClash MLBB', id: MLBB_SOURCE.id, drive: '1uYuKFg66ix0_C9p_pK3z1DqMoYL48wmw' }],
+  mlbb: [{ name: 'Women’s CyberClash MLBB', id: MLBB_SOURCE.id }],
   dota2: [{ name: 'Dota 2 · ручной турнир', id: 'manual' }]
 };
 
