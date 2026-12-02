@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {
   decodeGviz, parseTeams, parseSchedule, scheduleDay, defaultLineup, observerText,
   parseSeason3Roster, season3Schedule, season3VdoAccess, validateSeason3VdoAccess,
-  connectMlbbCameras, MLBB_BACKDROP_NAME,
+  connectMlbbCameras, MLBB_BACKDROP_NAME, MLBB_PORTRAIT_RECT,
   selectedPlayers, validateMatch, playerText, viewUrl, pushUrl, directorUrl,
   safeFilename, buildObs, cardUrl, personKey, DEFAULT_CARD_BASE, MAP_POOL, VETO_RULES,
   validateVeto, appendVeto, vetoText, photoMatches, playerPhoto, teamLogo, cameraViewUrl
@@ -420,11 +420,15 @@ test('MLBB links are stable across renames and OBS exports a separate background
   for (const scene of scenes) {
     const [backdrop, portrait, camera] = scene.settings.items;
     assert.equal(backdrop.name, MLBB_BACKDROP_NAME);
+    assert.equal(backdrop.locked, false);
     assert.deepEqual(backdrop.bounds, { x: 1920, y: 1080 });
     assert.equal(byId.get(backdrop.source_uuid).muted, true);
     assert.equal(new URL(byId.get(backdrop.source_uuid).settings.url).pathname, '/assets/mlbb/background.html');
     if (scene.name !== 'Матрица') {
       assert.equal(scene.settings.items.length, 3);
+      assert.equal(portrait.locked, false);
+      assert.deepEqual(portrait.pos, { x: MLBB_PORTRAIT_RECT.x, y: MLBB_PORTRAIT_RECT.y });
+      assert.deepEqual(portrait.bounds, { x: MLBB_PORTRAIT_RECT.width, y: MLBB_PORTRAIT_RECT.height });
       assert.equal(new URL(byId.get(portrait.source_uuid).settings.url).pathname, '/assets/mlbb/portrait.html');
       assert.ok(new URL(byId.get(camera.source_uuid).settings.url).searchParams.has('view'));
     }

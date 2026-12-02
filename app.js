@@ -976,15 +976,15 @@ function dayLabel(date) {
   return date === mskToday() ? `${date} · сегодня` :
     date === mskToday(1) ? `${date} · завтра` : date;
 }
-// Logos: assets/teams/teams.json maps a team name to a file next to it.
+// Each tournament's catalog maps team names to files in the same folder.
 async function loadLogos() {
   try {
-    const response = await fetch('/assets/teams/teams.json');
+    const response = await (mlbbMode ? fetch('/assets/mlbb/logos/logos.json') : fetch('/assets/teams/teams.json'));
     if (!response.ok) return;
     const logos = await response.json();
     state.logos = Object.fromEntries(Object.entries(logos).filter(([, file]) =>
       typeof file === 'string' && /^[\w.-]+\.(png|jpe?g|webp|svg)$/i.test(file))
-      .map(([name, file]) => [name, `/assets/teams/${file}`]));
+      .map(([name, file]) => mlbbMode ? [personKey(name), `/assets/mlbb/logos/${file}`] : [name, `/assets/teams/${file}`]));
     if (state.teams.length) render();
   } catch { /* No logos: cards keep the A/B badge. */ }
 }
@@ -1028,10 +1028,11 @@ function render() {
     if (!team) return '<div class="empty-panel">Команда не выбрана</div>';
     const keys = state[side === 'a' ? 'keysA' : 'keysB'];
     const eligible = lineupCandidates(team);
+    const logo = state.logos[mlbbMode ? personKey(team.name) : team.name];
     return `<article class="team-card">
       <div class="card-top">
-        ${state.lan.on ? `<div class="team-letter" data-lan-logo="${escapeHtml(team.teamId)}">${index ? 'B' : 'A'}</div>` : state.logos[team.name] ?
-          `<span class="team-logo"><img src="${escapeHtml(state.logos[team.name])}"
+        ${state.lan.on ? `<div class="team-letter" data-lan-logo="${escapeHtml(team.teamId)}">${index ? 'B' : 'A'}</div>` : logo ?
+          `<span class="team-logo"><img src="${escapeHtml(logo)}"
             alt="" width="34" height="34"></span>` :
           `<div class="team-letter">${index ? 'B' : 'A'}</div>`}
         <div class="team-heading">
@@ -1719,5 +1720,5 @@ updateSourceLinks();
 renderOutput();
 renderVeto();
 loadTemplate();
-if (!dotaMode && !mlbbMode) loadLogos();
+if (!dotaMode) loadLogos();
 refresh();

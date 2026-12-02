@@ -798,9 +798,11 @@ function sceneUuid() {
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
 export const MLBB_BACKDROP_NAME = 'MLBB · Фон';
+export const MLBB_PORTRAIT_RECT = Object.freeze({ x: 400, y: 0, width: 1120, height: 1080 });
 export function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
   const url = new URL('/assets/mlbb/portrait.html',base);
   url.searchParams.set('player',cardKey(player.team,player.nick));
+  url.searchParams.set('v', '2');
   return url.href;
 }
 export function buildObs(template, a, b, ka, kb,
@@ -856,9 +858,10 @@ export function buildObs(template, a, b, ka, kb,
     if (cardSource) {
       // The player card sits right under the camera: it is seen whenever
       // VDO.Ninja has no video (not connected yet, or dropped).
+      const { x, y, width, height } = mlbb ? MLBB_PORTRAIT_RECT : { x: 0, y: 0, width: 1920, height: 1080 };
       Object.assign(cardSource, {
         uuid: uuidFn(), name: `CARD ${slot} | ${p.team} | ${p.nick}`,
-        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width: 1920, height: 1080 },
+        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width, height },
         muted: true
       });
       d.sources.push(cardSource);
@@ -868,9 +871,8 @@ export function buildObs(template, a, b, ka, kb,
         source_uuid: cardSource.uuid, visible: true,
         id: Math.max(...scene.settings.items.map(it => Number(it.id) || 0)) + 1
       };
-      // The card is the placeholder while the webcam is away: Full HD over the
-      // whole scene, whatever the camera's frame.
-      fitItem(cardItem,0,0,1920,1080);
+      if (mlbb) cardItem.locked = false;
+      fitItem(cardItem,x,y,width,height);
       scene.settings.items.splice(scene.settings.items.indexOf(item), 0, cardItem);
     }
   });
@@ -902,7 +904,7 @@ export function buildObs(template, a, b, ka, kb,
       const {items}=scene.settings;
       if (!Array.isArray(items) || !items.length) continue;
       const item = { ...structuredClone(items[0]), source_uuid:backdrop.uuid, name:backdrop.name,
-        id:Math.max(...items.map(row=>Number(row.id)||0))+1, visible:true, locked:true };
+        id:Math.max(...items.map(row=>Number(row.id)||0))+1, visible:true, locked:false };
       fitItem(item);
       items.unshift(item);
     }

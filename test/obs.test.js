@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { ObsClient, obsAuth, applyMatch, slotPlan, cardIndex, emitVeto, VETO_EVENT, loopbackObsUrl } from '../obs.js';
-import { cameraViewUrl as viewUrl, cardUrl } from '../core.js';
+import { cameraViewUrl as viewUrl, cardUrl, MLBB_BACKDROP_NAME } from '../core.js';
 
 // A small obs-websocket v5 server: enough of the protocol and of OBS scenes
 // to run applyMatch end to end over a real WebSocket.
@@ -198,6 +198,22 @@ test('Card placement keeps the card directly under the camera', () => {
   ], players()[0], { includeCards: false });
   assert.equal(plan.camera.item.sourceName, 'CAM 01 | A | old');
   assert.equal(plan.hideCard.sourceName, 'CARD 01 | A | old');
+});
+
+test('Sending an MLBB match keeps existing portrait transforms and centers newly created portraits', () => {
+  const backdrop = { inputKind: 'browser_source', sourceName: MLBB_BACKDROP_NAME };
+  const camera = { inputKind: 'browser_source', sourceName: 'CAM 01 | A | old', sceneItemIndex: 2 };
+  const card = { inputKind: 'browser_source', sourceName: 'CARD 01 | A | old', sceneItemIndex: 1 };
+  const [player] = players();
+  const existing = slotPlan([backdrop, card, camera], player, { mlbb: true });
+  assert.equal(existing.camera.item, camera);
+  assert.equal(existing.card.item, card);
+  assert.equal(existing.card.transform, null);
+  assert.deepEqual(Object.keys(existing.card.settings), ['url']);
+  const created = slotPlan([backdrop, camera], player, { mlbb: true }).card;
+  assert.equal(created.settings.width, 1120);
+  assert.equal(created.settings.height, 1080);
+  assert.equal(created.transform.positionX, 400);
 });
 
 test('The dock takes OBS settings from a panel only for its own computer', () => {

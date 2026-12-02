@@ -18,7 +18,7 @@
      on Android. Set on body too, so a host page's body font cannot replace it. */
   --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   /* Same in both modes: several team logos are white on transparent. */
-  --logo-plate:#141416; --logo-plate-line:#ffffff14;
+  --logo-plate:#141416; --logo-plate-line:#ffffff14; --mlbb-logo-plate:#fff;
 }
 @media(prefers-color-scheme:dark) {
   :root:not([data-mode=light]):not([data-theme=light]) {
@@ -130,6 +130,7 @@ h2 { font-size:17px; line-height:1.4; letter-spacing:-.3px; margin-bottom:0; }
 .team-card:nth-child(2) .team-letter { color:var(--red); background:var(--accent-soft); }
 .team-logo { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:10px; background:var(--logo-plate); box-shadow:inset 0 0 0 1px var(--logo-plate-line); }
 .team-logo img { display:block; width:34px; height:34px; object-fit:contain; }
+:root[data-game=mlbb] .team-logo { background:var(--mlbb-logo-plate); box-shadow:inset 0 0 0 1px var(--line); }
 .team-logo:empty { display:none; }
 .team-heading { flex:1; min-width:0; }
 .team-heading label { display:block; font-size:8px; letter-spacing:1.2px; color:var(--muted); margin-bottom:4px; }

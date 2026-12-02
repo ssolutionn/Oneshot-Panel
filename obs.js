@@ -1,7 +1,7 @@
 // obs-websocket v5 (built into OBS 28+) and the steps that point an already
 // imported Oneshot collection at a new match. No DOM: the panel, the OBS dock
 // (obs-bridge.html) and the tests share it.
-import { viewUrl, cameraInput, DEFAULT_CAMERA_FRAME, cardUrl, cardKey, readyCard, DEFAULT_CARD_BASE, MLBB_BACKDROP_NAME, mlbbPortraitUrl } from './core.js';
+import { viewUrl, cameraInput, DEFAULT_CAMERA_FRAME, cardUrl, cardKey, readyCard, DEFAULT_CARD_BASE, MLBB_BACKDROP_NAME, MLBB_PORTRAIT_RECT, mlbbPortraitUrl } from './core.js';
 
 export const OBS_DEFAULT_URL = 'ws://127.0.0.1:4455';
 export const VETO_EVENT = 'oneshot-veto';
@@ -133,6 +133,10 @@ export function slotPlan(sceneItems, player, { includeCards = false, cardBase = 
   if(legacyCamera){frame='wide';player={...player,camera:null};fullSource=false;}
   const { geometry, settings } = cameraInput(player, frame, vdoOptions, fullSource);
   if (legacyCamera) settings.url = viewUrl(player);
+  const portrait = mlbb ? MLBB_PORTRAIT_RECT : { x: 0, y: 0, width: 1920, height: 1080 };
+  const needsCard = includeCards || mlbb;
+  const cardUrlForPlayer = needsCard ? (mlbb ? mlbbPortraitUrl(player,cardBase) :
+    readyCard(cardDocs, cardKey(player.team, player.nick)) || cardUrl(player, cardBase)) : '';
   return {
     scene,
     camera: {
@@ -142,11 +146,13 @@ export function slotPlan(sceneItems, player, { includeCards = false, cardBase = 
         boundsWidth:geometry.width,boundsHeight:geometry.height,
         ...(fullSource ? { boundsType: 'OBS_BOUNDS_STRETCH' } : {})}
     },
-    card: includeCards || mlbb ? {
+    card: needsCard ? {
       item: card || null, name: `CARD ${slot} | ${player.team} | ${player.nick}`,
-      settings: { url: mlbb ? mlbbPortraitUrl(player,cardBase) : readyCard(cardDocs, cardKey(player.team, player.nick)) || cardUrl(player, cardBase), width:1920,height:1080 },
-      // Full HD over the whole scene, whatever the camera's frame (as in the JSON).
-      transform:{...FIT,positionX:0,positionY:0,boundsWidth:1920,boundsHeight:1080}
+      // Keep the viewport and transform of an existing MLBB portrait.
+      settings: mlbb && card ? { url: cardUrlForPlayer } :
+        { url: cardUrlForPlayer, width: portrait.width, height: portrait.height },
+      transform: mlbb && card ? null : { ...FIT, positionX: portrait.x, positionY: portrait.y,
+        boundsWidth: portrait.width, boundsHeight: portrait.height }
     } : null,
     hideCard: !includeCards && !mlbb && card ? card : null
   };
@@ -202,7 +208,9 @@ async function applySlot(obs, plan) {
       sceneName: scene, sceneItemId: cardId, sceneItemIndex: camera.item.sceneItemIndex
     });
   }
-  await obs.request('SetSceneItemTransform', { sceneName: scene, sceneItemId: cardId, sceneItemTransform: card.transform });
+  if (card.transform) {
+    await obs.request('SetSceneItemTransform', { sceneName: scene, sceneItemId: cardId, sceneItemTransform: card.transform });
+  }
 }
 
 // match: { players: [{ slot, team, nick, id, room }], includeCards, cardBase }.

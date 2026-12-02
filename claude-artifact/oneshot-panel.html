@@ -89,7 +89,7 @@
      on Android. Set on body too, so a host page's body font cannot replace it. */
   --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   /* Same in both modes: several team logos are white on transparent. */
-  --logo-plate:#141416; --logo-plate-line:#ffffff14;
+  --logo-plate:#141416; --logo-plate-line:#ffffff14; --mlbb-logo-plate:#fff;
 }
 @media(prefers-color-scheme:dark) {
   :root:not([data-mode=light]):not([data-theme=light]) {
@@ -201,6 +201,7 @@ h2 { font-size:17px; line-height:1.4; letter-spacing:-.3px; margin-bottom:0; }
 .team-card:nth-child(2) .team-letter { color:var(--red); background:var(--accent-soft); }
 .team-logo { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:10px; background:var(--logo-plate); box-shadow:inset 0 0 0 1px var(--logo-plate-line); }
 .team-logo img { display:block; width:34px; height:34px; object-fit:contain; }
+:root[data-game=mlbb] .team-logo { background:var(--mlbb-logo-plate); box-shadow:inset 0 0 0 1px var(--line); }
 .team-logo:empty { display:none; }
 .team-heading { flex:1; min-width:0; }
 .team-heading label { display:block; font-size:8px; letter-spacing:1.2px; color:var(--muted); margin-bottom:4px; }
@@ -2125,9 +2126,11 @@ function sceneUuid() {
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
 const MLBB_BACKDROP_NAME = 'MLBB · Фон';
+const MLBB_PORTRAIT_RECT = Object.freeze({ x: 400, y: 0, width: 1120, height: 1080 });
 function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
   const url = new URL('/assets/mlbb/portrait.html',base);
   url.searchParams.set('player',cardKey(player.team,player.nick));
+  url.searchParams.set('v', '2');
   return url.href;
 }
 function buildObs(template, a, b, ka, kb,
@@ -2183,9 +2186,10 @@ function buildObs(template, a, b, ka, kb,
     if (cardSource) {
       // The player card sits right under the camera: it is seen whenever
       // VDO.Ninja has no video (not connected yet, or dropped).
+      const { x, y, width, height } = mlbb ? MLBB_PORTRAIT_RECT : { x: 0, y: 0, width: 1920, height: 1080 };
       Object.assign(cardSource, {
         uuid: uuidFn(), name: `CARD ${slot} | ${p.team} | ${p.nick}`,
-        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width: 1920, height: 1080 },
+        settings: { url: mlbb ? mlbbPortraitUrl(p,cardBase) : readyCard(cardDocs, cardKey(p.team, p.nick)) || cardUrl(p, cardBase), width, height },
         muted: true
       });
       d.sources.push(cardSource);
@@ -2195,9 +2199,8 @@ function buildObs(template, a, b, ka, kb,
         source_uuid: cardSource.uuid, visible: true,
         id: Math.max(...scene.settings.items.map(it => Number(it.id) || 0)) + 1
       };
-      // The card is the placeholder while the webcam is away: Full HD over the
-      // whole scene, whatever the camera's frame.
-      fitItem(cardItem,0,0,1920,1080);
+      if (mlbb) cardItem.locked = false;
+      fitItem(cardItem,x,y,width,height);
       scene.settings.items.splice(scene.settings.items.indexOf(item), 0, cardItem);
     }
   });
@@ -2229,7 +2232,7 @@ function buildObs(template, a, b, ka, kb,
       const {items}=scene.settings;
       if (!Array.isArray(items) || !items.length) continue;
       const item = { ...structuredClone(items[0]), source_uuid:backdrop.uuid, name:backdrop.name,
-        id:Math.max(...items.map(row=>Number(row.id)||0))+1, visible:true, locked:true };
+        id:Math.max(...items.map(row=>Number(row.id)||0))+1, visible:true, locked:false };
       fitItem(item);
       items.unshift(item);
     }
@@ -3425,15 +3428,15 @@ function dayLabel(date) {
   return date === mskToday() ? `${date} · сегодня` :
     date === mskToday(1) ? `${date} · завтра` : date;
 }
-// Logos: assets/teams/teams.json maps a team name to a file next to it.
+// Each tournament's catalog maps team names to files in the same folder.
 async function loadLogos() {
   try {
-    const response = await Promise.resolve({ok:true,json:async()=>({"6yuBoJlbl": "6yubojlbl.png", "Aces": "aces.png", "Black Phoenix": "aces.png", "Bushido Wildcats": "bushido-wildcats.png", "Fire Flux": "fire-flux.png", "HYPERSPIRIT": "hyperspirit.png", "Honvéd": "honved.png", "Johnny Speeds": "johnny-speeds.png", "LPH": "lph.png", "Lavked": "lavked.png", "NOVAQ": "6yubojlbl.png", "Nuclear TigeRES": "nuclear-tigeres.png", "Omega": "omega.png", "PCIFIC": "pcific.png", "PRIVATE": "private.png", "RUBY": "private.png", "Rune Eaters": "rune-eaters.png", "UPGRADE": "upgrade.png", "Walczaki": "walczaki.png", "DesperateGirls": "desperategirls.png", "EC2-DW": "ec2-dw.png", "El macaron": "el-macaron.png", "idk": "idk.png", "K27 fe": "k27-fe.png", "Needachance": "needachance.png", "OVERPEEK": "overpeek.png", "OzemPEEK": "ozempeek.png"})});
+    const response = await (mlbbMode ? fetch('/assets/mlbb/logos/logos.json') : Promise.resolve({ok:true,json:async()=>({"6yuBoJlbl": "6yubojlbl.png", "Aces": "aces.png", "Black Phoenix": "aces.png", "Bushido Wildcats": "bushido-wildcats.png", "Fire Flux": "fire-flux.png", "HYPERSPIRIT": "hyperspirit.png", "Honvéd": "honved.png", "Johnny Speeds": "johnny-speeds.png", "LPH": "lph.png", "Lavked": "lavked.png", "NOVAQ": "6yubojlbl.png", "Nuclear TigeRES": "nuclear-tigeres.png", "Omega": "omega.png", "PCIFIC": "pcific.png", "PRIVATE": "private.png", "RUBY": "private.png", "Rune Eaters": "rune-eaters.png", "UPGRADE": "upgrade.png", "Walczaki": "walczaki.png", "DesperateGirls": "desperategirls.png", "EC2-DW": "ec2-dw.png", "El macaron": "el-macaron.png", "idk": "idk.png", "K27 fe": "k27-fe.png", "Needachance": "needachance.png", "OVERPEEK": "overpeek.png", "OzemPEEK": "ozempeek.png"})}));
     if (!response.ok) return;
     const logos = await response.json();
     state.logos = Object.fromEntries(Object.entries(logos).filter(([, file]) =>
       typeof file === 'string' && /^[\w.-]+\.(png|jpe?g|webp|svg)$/i.test(file))
-      .map(([name, file]) => [name, ARTIFACT_LOGOS[file]]));
+      .map(([name, file]) => mlbbMode ? [personKey(name), `/assets/mlbb/logos/${file}`] : [name, ARTIFACT_LOGOS[file]]));
     if (state.teams.length) render();
   } catch { /* No logos: cards keep the A/B badge. */ }
 }
@@ -3477,10 +3480,11 @@ function render() {
     if (!team) return '<div class="empty-panel">Команда не выбрана</div>';
     const keys = state[side === 'a' ? 'keysA' : 'keysB'];
     const eligible = lineupCandidates(team);
+    const logo = state.logos[mlbbMode ? personKey(team.name) : team.name];
     return `<article class="team-card">
       <div class="card-top">
-        ${state.lan.on ? `<div class="team-letter" data-lan-logo="${escapeHtml(team.teamId)}">${index ? 'B' : 'A'}</div>` : state.logos[team.name] ?
-          `<span class="team-logo"><img src="${escapeHtml(state.logos[team.name])}"
+        ${state.lan.on ? `<div class="team-letter" data-lan-logo="${escapeHtml(team.teamId)}">${index ? 'B' : 'A'}</div>` : logo ?
+          `<span class="team-logo"><img src="${escapeHtml(logo)}"
             alt="" width="34" height="34"></span>` :
           `<div class="team-letter">${index ? 'B' : 'A'}</div>`}
         <div class="team-heading">
@@ -4103,7 +4107,7 @@ updateSourceLinks();
 renderOutput();
 renderVeto();
 loadTemplate();
-if (!dotaMode && !mlbbMode) loadLogos();
+if (!dotaMode) loadLogos();
 use('downloads');
 connectStore();
 </script>
