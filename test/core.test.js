@@ -422,8 +422,25 @@ test('MLBB links are stable across renames and OBS exports a separate background
   const result = buildObs(template, a, b, defaultLineup(a), defaultLineup(b), uuidFn(), { mlbb: true });
   const byId = new Map(result.sources.map(source => [source.uuid, source]));
   const scenes = result.sources.filter(source => source.id === 'scene');
-  assert.equal(scenes.length, 11);
-  for (const scene of scenes) {
+  const operatorScenes = scenes.filter(scene => ['ATM', 'REPLAY'].includes(scene.name));
+  assert.deepEqual(operatorScenes.map(scene => scene.name), ['ATM', 'REPLAY']);
+  assert.deepEqual(result.scene_order.map(scene => scene.name), [...template.scene_order.map(scene => scene.name), 'ATM', 'REPLAY']);
+  const matrix = scenes.find(scene => scene.name === 'Матрица');
+  const playerItems = matrix.settings.items.slice(1);
+  assert.equal(playerItems.length, 10);
+  for (const scene of operatorScenes) {
+    assert.deepEqual(scene.settings.items.map(item => item.name), playerItems.map(item => item.name));
+    assert.deepEqual(scene.settings.items.map(item => item.source_uuid), playerItems.map(item => item.source_uuid));
+    assert.deepEqual(scene.settings.items.filter(item => item.visible).map(item => item.name), ['Игрок 1']);
+    for (const item of scene.settings.items) {
+      assert.equal(byId.get(item.source_uuid).id, 'scene');
+      assert.deepEqual(item.pos, { x: 0, y: 0 });
+      assert.deepEqual(item.bounds, { x: 1920, y: 1080 });
+      assert.equal(item.rot, 0);
+      assert.equal(item.bounds_crop, false);
+    }
+  }
+  for (const scene of scenes.filter(scene => !operatorScenes.includes(scene))) {
     const [backdrop, portrait, camera] = scene.settings.items;
     assert.equal(backdrop.name, MLBB_BACKDROP_NAME);
     assert.equal(backdrop.locked, false);

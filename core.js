@@ -921,6 +921,22 @@ export function buildObs(template, a, b, ka, kb,
       .flatMap(scene=>scene.settings.items.map(item=>item.source_uuid)));
     d.sources = d.sources.filter(source=>source.id==='scene' || referenced.has(source.uuid));
     d.name = `MLBB · ${a.name} vs ${b.name}`;
+
+    // Both operators switch visibility on their own copy of the scene items.
+    // Use the same player scenes as the matrix, with fullscreen transforms.
+    for (const name of ['ATM', 'REPLAY']) {
+      const scene = structuredClone(matrix);
+      scene.name = name;
+      scene.uuid = uuidFn();
+      scene.settings.items = scene.settings.items.filter(item =>
+        /^Игрок (?:[1-9]|10)$/.test(byId.get(item.source_uuid)?.name));
+      for (const item of scene.settings.items) {
+        fitItem(item);
+        item.visible = item.name === 'Игрок 1';
+      }
+      d.sources.push(scene);
+      d.scene_order.push({ name });
+    }
   }
 
   const uuidMap = new Map(d.sources.map(s => [s.uuid, uuidFn()]));
