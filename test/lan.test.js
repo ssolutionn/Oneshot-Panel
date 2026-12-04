@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   lanConfig, eventProfile, parseLanRoster, lanSeatId, seatTeam, lanSeatLinks, LAN_SEATS,
-  lanTeams, lanSchedule, lanId, newLanPrefix, LAN_LIMITS,
+  lanTeams, lanSchedule, mergeLanSchedule, lanId, newLanPrefix, LAN_LIMITS,
   defaultLineup, validateMatch, selectedPlayers, buildObs, observerText, directorUrl
 } from '../core.js';
 
@@ -153,6 +153,30 @@ test('event matches: teams by id, a match waits for both teams, its format and t
     { id: 'm3', time: '', stage: '', a: '', b: 't2', format: 'BO3' }]);
   assert.deepEqual(lanSchedule(lan), [{ date: '', time: '12:00', team1: 'Alpha', team2: 'Bravo', stage: 'Полуфинал 1',
     format: 'BO1', matchId: 'm1', key: '["lan-match","m1"]' }]);
+});
+
+test('LAN schedule adds both days, matching existing teams and keeping incomplete matches', () => {
+  const { schedule } = JSON.parse(fs.readFileSync(new URL('../events/trudovye-rezervy/event.json', import.meta.url), 'utf8'));
+  const lan = lanConfig({ on: true, prefix: 'k7qz', password: 'local', teams: [
+    { id: 'myteam', name: 'Qlab', players: [{ id: 'myplayer', nick: 'local nick' }] },
+    { id: 'winner', name: 'Winner', players: [] }
+  ], matches: [
+    { id: 'm1', time: '11:00', stage: 'Эфир 1 · Titan · Гранд-финал · приезд 10:00', a: 'myteam', b: 'winner', format: 'BO5' }
+  ] });
+  const merged = mergeLanSchedule(lan, schedule, 'BO3');
+  assert.deepEqual(merged.teams.slice(0, 2), lan.teams);
+  assert.equal(merged.prefix, lan.prefix);
+  assert.equal(merged.password, lan.password);
+  assert.deepEqual(merged.matches[0], lan.matches[0]);
+  assert.equal(merged.matches.length, 21);
+  assert.equal(lanSchedule(merged).length, 13);
+  assert.equal(merged.matches.find(m => m.id === 'tr0509').a, '');
+  assert.deepEqual(mergeLanSchedule(merged, schedule, 'BO3'), merged);
+  const fresh = lanConfig(mergeLanSchedule(LAN, schedule, 'BO3'));
+  assert.equal(fresh.teams.length, 33);
+  assert.equal(fresh.matches.length, 21);
+  assert.equal(fresh.teams.filter(t => t.name.startsWith('TOAZ · ')).length, 2);
+  assert.ok(fresh.teams.every(t => !t.players.length));
 });
 
 test('new ids and prefixes: short, from the given bytes, never taken', () => {

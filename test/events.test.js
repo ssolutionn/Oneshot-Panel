@@ -46,6 +46,19 @@ test('the CyberClash manifest is valid and every default is filled in', () => {
   assert.deepEqual(bare.source, { type: 'manual' });
 });
 
+test('only the event with a LAN schedule sends the match metadata to the browser', () => {
+  const manifest = json('events/trudovye-rezervy/event.json');
+  const window = {}, document = { documentElement: { dataset: {} } };
+  runInNewContext(eventScript(manifest), { window, document });
+  const published = JSON.parse(JSON.stringify(window.oneshotEvent.schedule));
+  assert.deepEqual(published, manifest.schedule);
+  assert.equal(published.filter(match => match.stage.startsWith('05.12')).length, 9);
+  assert.equal(published.filter(match => match.stage.startsWith('06.12')).length, 12);
+  assert.ok(published.every(match => Object.keys(match).length === 5));
+  assert.doesNotMatch(eventScript(json('events/reu/event.json')), /"schedule":/);
+  assert.throws(() => loadEvent({ ...manifest, schedule: [{ ...manifest.schedule[0], players: [] }] }), /schedule\.1\.players/);
+});
+
 // --- contracts: the manifest says what the code does today -----------------
 test('contract: the sheets in the manifest are the ones the panel reads', () => {
   const { source } = cyberclash();

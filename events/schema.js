@@ -6,7 +6,7 @@
 // that leaves the event's folder is an error in words, found when the event is
 // loaded, not a broken broadcast. The manifest holds NO secrets (FACEIT key,
 // RCON password, tokens): those stay in the server's environment.
-import { MAP_POOL } from '../core.js';
+import { LAN_LIMITS, MAP_POOL, personKey } from '../core.js';
 import { TIMERS } from '../veto-room.js';
 
 export const EVENT_VERSION = 1;
@@ -38,7 +38,7 @@ export const DEFAULT_BRAND = Object.freeze({
   ban: '#ed1637', pick: '#2fbf71', decider: '#f2c14e', ct: '#7fb2f0', t: '#f0a95e'
 });
 
-const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
+const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHEET_ID = /^[\w-]{20,100}$/;
@@ -120,6 +120,34 @@ export function validateEvent(value) {
     if (source !== undefined && !(isObject(source) && source.type === 'faceit' && Object.keys(source).length === 1)) bad('source', 'для kind=faceit источник не нужен (или {type:"faceit"})');
   }
 
+  const schedule = value.schedule ?? [];
+  if (value.schedule !== undefined) {
+    if (value.kind !== 'manual' || !Array.isArray(schedule) || schedule.length > LAN_LIMITS.matches) {
+      bad('schedule', `список до ${LAN_LIMITS.matches} матчей для kind=manual`);
+    } else {
+      const ids = new Set(), teams = new Set();
+      schedule.forEach((match, index) => {
+        const where = `schedule.${index + 1}`;
+        if (!isObject(match)) return bad(where, 'нужен объект матча');
+        for (const key of Object.keys(match)) {
+          if (!['id', 'time', 'stage', 'team1', 'team2'].includes(key)) bad(`${where}.${key}`, 'неизвестное поле');
+        }
+        if (typeof match.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(match.id) || ids.has(match.id)) bad(`${where}.id`, 'уникальный ID из 1–16 строчных букв или цифр');
+        ids.add(match.id);
+        if (typeof match.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(match.time)) bad(`${where}.time`, 'время в формате ЧЧ:ММ');
+        if (!text(match.stage, 100)) bad(`${where}.stage`, 'подпись матча до 100 символов');
+        const names = [match.team1, match.team2];
+        if (!names.every(name => name === '' || text(name, 60)) ||
+            (match.team1 && personKey(match.team1) === personKey(match.team2))) {
+          bad(`${where}.teams`, 'разные команды до 60 символов или пустые строки для неопределённых участников');
+        } else {
+          names.filter(Boolean).forEach(name => teams.add(personKey(name)));
+        }
+      });
+      if (teams.size > LAN_LIMITS.teams) bad('schedule', `не больше ${LAN_LIMITS.teams} команд`);
+    }
+  }
+
   const veto = value.veto ?? {};
   if (!isObject(veto)) bad('veto', 'должен быть объектом');
   else {
@@ -164,6 +192,7 @@ export function validateEvent(value) {
       },
       modules: Object.fromEntries(MODULES.map(m => [m.id, modules[m.id] ?? m.default])),
       source: value.kind === 'sheets' ? source : { type: value.kind },
+      schedule,
       veto: { pool: veto.pool ?? [...MAP_POOL], format: veto.format ?? 'BO3', timerMinutes: veto.timerMinutes ?? 5, tournament: veto.tournament ?? value.name },
       cameras: { frame: cameras.frame ?? 'inner43' },
       lobby: { faceit: value.lobby?.faceit ?? false },

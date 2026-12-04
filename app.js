@@ -8,7 +8,7 @@ import {
   observerText, playerText, buildObs, safeFilename, validateMetadata,
   CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME, cameraPlacement, cameraSourceSize, cameraRect, cameraGeometry, turnCameraPlacement, normalizeCamera, cameraCss, cameraViewUrl,
   MAP_POOL, VETO_RULES, validateVeto, appendVeto, vetoText,
-  lanConfig, lanTeams, lanSchedule, newLanPrefix, seatTeam, personKey, cardKey
+  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, personKey, cardKey
 } from './core.js';
 import { BUILTIN_TOURNAMENTS, driveFolderId, savedTournaments, saveTournament, sheetTab,
   tournamentAssets, tournamentProfile, tournamentUrl } from './assets/tournament-profiles.js';
@@ -74,6 +74,15 @@ if (EVENT_LAN !== state.lan.on) {
   state.lan = lanConfig({ ...state.lan, on: EVENT_LAN,
     prefix: state.lan.prefix || newLanPrefix(crypto.getRandomValues(new Uint8Array(4))) });
   writeStorage(LAN_STORE, state.lan);
+}
+const initialLanSchedule = globalThis.oneshotEvent?.schedule;
+const LAN_SCHEDULE_SEEN = `${LAN_STORE}-initial-schedule`;
+if (EVENT_LAN && initialLanSchedule?.length && !readStorage(LAN_SCHEDULE_SEEN)) {
+  if (!state.lan.matches.length) {
+    state.lan = mergeLanSchedule(state.lan, initialLanSchedule, globalThis.oneshotEvent.veto.format);
+    writeStorage(LAN_STORE, state.lan);
+  }
+  writeStorage(LAN_SCHEDULE_SEEN, true);
 }
 const seasonShortcut = new URL(location.href).searchParams.get('season');
 const MLBB_ACCESS_KEY = eventStorage('oneshot-mlbb-access-v1');

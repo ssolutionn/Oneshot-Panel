@@ -528,7 +528,7 @@ export function eventProfile(value) {
 // a renamed team keeps its logo, photos and lineups. Older versions kept the
 // teams as text («Команда: ник1, ник2, …»); that text becomes teams once.
 const LAN_ID = /^[a-z0-9]{1,16}$/;
-export const LAN_LIMITS = Object.freeze({ teams: 32, players: 12, matches: 40 });
+export const LAN_LIMITS = Object.freeze({ teams: 40, players: 12, matches: 40 });
 export const MATCH_FORMATS = ['BO1', 'BO2', 'BO3', 'BO5'];
 function lanTeamsOf(value) {
   const ids = new Set();
@@ -566,6 +566,40 @@ export function lanConfig(value) {
   const password = typeof v.password === 'string' ? line(v.password).slice(0, 40) : '';
   const teams = Array.isArray(v.teams) ? lanTeamsOf(v.teams) : lanTeamsOf(teamsFromText(typeof v.text === 'string' ? v.text.slice(0, 20000) : ''));
   return { on: v.on === true && Boolean(prefix), prefix, password, teams, matches: lanMatchesOf(v.matches, teams), event: eventProfile(v.event) };
+}
+
+export function mergeLanSchedule(lan, schedule, format) {
+  const teams = [...lan.teams], matches = [...lan.matches];
+  const byName = new Map(teams.map(team => [personKey(team.name), team.id]));
+  const ids = new Set(teams.flatMap(team => [team.id, ...team.players.map(player => player.id)]));
+  const matchIds = new Set(matches.map(match => match.id));
+  // The earlier event files omitted the date. Their time + broadcast
+  // still identifies the same slot, even after the operator fills in a finalist.
+  const slot = match => {
+    const channel = match.stage.match(/^(?:\d{2}\.\d{2} · )?(?:CS2 )?Эфир (\d+) ·/)?.[1];
+    return channel && `${match.time}/${channel}`;
+  };
+  const occupied = new Set(matches.map(slot).filter(Boolean));
+  let teamNumber = 0;
+  for (const match of schedule) {
+    if (matches.length >= LAN_LIMITS.matches) break;
+    if (matchIds.has(match.id) || occupied.has(slot(match))) continue;
+    const names = [match.team1, match.team2].filter(Boolean);
+    const missing = names.filter(name => !byName.has(personKey(name)));
+    if (teams.length + missing.length > LAN_LIMITS.teams) continue;
+    for (const name of missing) {
+      let id;
+      do { id = `schedulet${++teamNumber}`; } while (ids.has(id));
+      ids.add(id);
+      byName.set(personKey(name), id);
+      teams.push({ id, name, players: [] });
+    }
+    matches.push({ id: match.id, time: match.time, stage: match.stage,
+      a: byName.get(personKey(match.team1)) || '', b: byName.get(personKey(match.team2)) || '', format });
+    matchIds.add(match.id);
+    if (slot(match)) occupied.add(slot(match));
+  }
+  return { ...lan, teams, matches };
 }
 // A new id for a team, player or match; random bytes from the caller.
 export function lanId(bytes, taken = []) {

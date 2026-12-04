@@ -23,7 +23,8 @@ function pageEvent(event) {
   return {
     slug: event.slug, name: event.name, short: event.short, kind: event.kind,
     modules: Object.fromEntries(MODULES.map(m => [m.id, event.modules[m.id]])),
-    colors: event.brand.colors, veto: event.veto, cameras: event.cameras
+    colors: event.brand.colors, veto: event.veto, cameras: event.cameras,
+    ...(event.schedule.length ? { schedule: event.schedule } : {})
   };
 }
 

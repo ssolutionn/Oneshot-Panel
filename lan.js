@@ -3,7 +3,7 @@
 // «Матчи», «Компы» and «Событие». app.js keeps the data (window.oneshotPanel
 // .lan / setLan); here it is edited right where it is shown. Names and nicks
 // from people go into the page as text only.
-import { lanSeatLinks, lanId, newLanPrefix, personKey, cardKey, LAN_LIMITS, LAN_SEATS, MATCH_FORMATS } from './core.js';
+import { lanSeatLinks, lanId, newLanPrefix, personKey, cardKey, mergeLanSchedule, LAN_LIMITS, LAN_SEATS, MATCH_FORMATS } from './core.js';
 import { showView } from './live.js';
 import { DEFAULT_TOURNAMENT } from './assets/veto-short-links.js';
 import {
@@ -403,8 +403,8 @@ function renderMatches() {
     const ready = Boolean(teamOf(match.a)?.name && teamOf(match.b)?.name);
     const time = el('input', { type: 'time', class: 'em-time', value: match.time, 'aria-label': 'Время',
       onchange: () => { match.time = time.value; commit(true); } });
-    const stage = el('input', { class: 'em-stage', value: match.stage, maxLength: 100, placeholder: 'Стадия', 'aria-label': 'Стадия',
-      oninput: () => { match.stage = stage.value; commit(); }, onchange: () => commit(true) });
+    const stage = el('input', { class: 'em-stage', value: match.stage, title: match.stage, maxLength: 100, placeholder: 'Стадия', 'aria-label': 'Стадия',
+      oninput: () => { match.stage = stage.title = stage.value; commit(); }, onchange: () => commit(true) });
     const format = el('select', { class: 'em-format', 'aria-label': 'Формат',
       onchange: () => { match.format = format.value; commit(true); } },
     ...MATCH_FORMATS.map(f => el('option', { value: f, text: f, selected: match.format === f })));
@@ -576,6 +576,19 @@ function start() {
   });
 
   $('lmAdd').addEventListener('click', () => { addMatch(); commit(true); renderMatches(); });
+  if (EVENT?.schedule?.length) {
+    $('lmAddSchedule').hidden = false;
+    $('lmAddSchedule').addEventListener('click', () => {
+      const next = mergeLanSchedule(draft, EVENT.schedule, EVENT.veto.format);
+      const added = next.matches.length - draft.matches.length;
+      if (!added) return panel().toast('Нет новых матчей для добавления.');
+      draft = next;
+      commit(true);
+      renderTeams();
+      renderMatches();
+      panel().toast(`Добавлено матчей: ${added}.`);
+    });
+  }
   $('lmTemplate').addEventListener('click', () => {
     if (draft.matches.length && !window.confirm('Добавить полуфиналы и финал к уже записанным матчам?')) return;
     const named = draft.teams.filter(t => t.name);
