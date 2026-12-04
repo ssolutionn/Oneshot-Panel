@@ -38,7 +38,7 @@ export const DEFAULT_BRAND = Object.freeze({
   ban: '#ed1637', pick: '#2fbf71', decider: '#f2c14e', ct: '#7fb2f0', t: '#f0a95e'
 });
 
-const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
+const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'rosterAsset', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHEET_ID = /^[\w-]{20,100}$/;
@@ -148,6 +148,14 @@ export function validateEvent(value) {
     }
   }
 
+  if (value.rosterAsset !== undefined) {
+    const root = `assets/events/${value.slug}/`;
+    if (value.kind !== 'manual' || typeof value.rosterAsset !== 'string' || !value.rosterAsset.startsWith(root) ||
+        !/^[a-z0-9-]{1,60}\.json$/.test(value.rosterAsset.slice(root.length))) {
+      bad('rosterAsset', `файл JSON внутри ${root} для kind=manual`);
+    }
+  }
+
   const veto = value.veto ?? {};
   if (!isObject(veto)) bad('veto', 'должен быть объектом');
   else {
@@ -193,6 +201,7 @@ export function validateEvent(value) {
       modules: Object.fromEntries(MODULES.map(m => [m.id, modules[m.id] ?? m.default])),
       source: value.kind === 'sheets' ? source : { type: value.kind },
       schedule,
+      ...(value.rosterAsset ? { rosterAsset: value.rosterAsset } : {}),
       veto: { pool: veto.pool ?? [...MAP_POOL], format: veto.format ?? 'BO3', timerMinutes: veto.timerMinutes ?? 5, tournament: veto.tournament ?? value.name },
       cameras: { frame: cameras.frame ?? 'inner43' },
       lobby: { faceit: value.lobby?.faceit ?? false },

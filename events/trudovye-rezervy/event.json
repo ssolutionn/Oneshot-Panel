@@ -25,6 +25,7 @@
   "cameras": {
     "frame": "wide"
   },
+  "rosterAsset": "assets/events/trudovye-rezervy/rosters-2026.json",
   "schedule": [
     {"id": "tr0501", "time": "11:00", "stage": "05.12 · Эфир 1 · Titan · Гранд-финал · приезд 10:00", "team1": "Qlab", "team2": "Aesthetics team"},
     {"id": "tr0502", "time": "11:00", "stage": "05.12 · Эфир 2 · Golden Divine · Финал НС · приезд 10:00", "team1": "Russian Helicopters", "team2": "SunBeams"},

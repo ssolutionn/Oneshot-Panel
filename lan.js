@@ -540,6 +540,16 @@ function exportEvent() {
   setStatus('evStatus', `Файл скачан: ${lan.teams.length} команд, ${Object.keys(store.assets.photos).length} фото, ${lan.matches.length} матчей.`);
 }
 let importingEvent = false;
+async function applyRosterFile(data) {
+  const merged = mergeEventRosters(draft, data, store.assets);
+  if (!await store.save(merged.assets)) throw new Error('браузеру не хватило места для фото');
+  draft = merged.lan;
+  commit(true);
+  draft = structuredClone(panel().lan());
+  renderAll();
+  return merged;
+}
+
 async function importEvent(file, rostersOnly = false) {
   if (importingEvent) return;
   importingEvent = $('evImport').disabled = $('evImportRosters').disabled = true;
@@ -550,12 +560,7 @@ async function importEvent(file, rostersOnly = false) {
     if (data?.format !== 'oneshot-event' || data.v !== 1 || !data.lan || typeof data.lan !== 'object') throw new Error('это не файл события Oneshot');
     await loaded;
     if (rostersOnly) {
-      const merged = mergeEventRosters(draft, data, store.assets);
-      if (!await store.save(merged.assets)) throw new Error('браузеру не хватило места для фото');
-      draft = merged.lan;
-      commit(true);
-      draft = structuredClone(panel().lan());
-      renderAll();
+      const merged = await applyRosterFile(data);
       const count = merged.added ? `Добавлено игроков: ${merged.added}.` : 'Составы обновлены.';
       const warning = merged.warnings.length ? ` Не поместились: ${merged.warnings.join(', ')}.` : '';
       setStatus('evStatus', count + warning, Boolean(warning));
@@ -575,6 +580,29 @@ async function importEvent(file, rostersOnly = false) {
     setStatus('evStatus', `Событие загружено: ${draft.teams.length} команд, ${Object.keys(store.assets.photos).length} фото.`);
   } catch (error) { setStatus('evStatus', `Не загрузилось: ${error.message}.`, true); }
   finally { importingEvent = $('evImport').disabled = $('evImportRosters').disabled = false; }
+}
+
+async function loadDefaultRosters() {
+  if (!EVENT?.rosterAsset) return;
+  const marker = `oneshot-lan-rosters-${EVENT.slug}`;
+  try { if (localStorage.getItem(marker) === EVENT.rosterAsset) return; }
+  catch { /* The merge can still run when storage is disabled. */ }
+  try {
+    const response = await fetch('/' + EVENT.rosterAsset, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error('файл составов недоступен');
+    const data = await response.json();
+    if (data?.format !== 'oneshot-event' || data.v !== 1 || !Array.isArray(data.lan?.teams)) throw new Error('повреждён файл составов');
+    await loaded;
+    if (importingEvent) return;
+    importingEvent = $('evImport').disabled = $('evImportRosters').disabled = true;
+    try {
+      const merged = await applyRosterFile(data);
+      if (merged.warnings.length) setStatus('evStatus', `Не поместились: ${merged.warnings.join(', ')}.`, true);
+      else localStorage.setItem(marker, EVENT.rosterAsset);
+    } finally { importingEvent = $('evImport').disabled = $('evImportRosters').disabled = false; }
+  } catch (error) {
+    setStatus('evStatus', `Автозагрузка составов: ${error.message}. Можно обновить страницу или добавить составы из файла.`, true);
+  }
 }
 async function clearEvent() {
   if (!window.confirm('Очистить событие в этом браузере: все команды, фото, лого и матчи? Ссылки компов останутся.')) return;
@@ -690,5 +718,6 @@ function start() {
   });
   applyEvent();
   renderAll();
+  loadDefaultRosters();
 }
 if (panel().lan().on) start();

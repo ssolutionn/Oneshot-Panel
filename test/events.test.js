@@ -59,6 +59,18 @@ test('only the event with a LAN schedule sends the match metadata to the browser
   assert.throws(() => loadEvent({ ...manifest, schedule: [{ ...manifest.schedule[0], players: [] }] }), /schedule\.1\.players/);
 });
 
+test('a bundled roster is a same-event JSON asset and is opt-in', () => {
+  const manifest = json('events/trudovye-rezervy/event.json');
+  const asset = 'assets/events/trudovye-rezervy/rosters-2026.json';
+  const window = {}, document = { documentElement: { dataset: {} } };
+  runInNewContext(eventScript({ ...manifest, rosterAsset: asset }), { window, document });
+  assert.equal(window.oneshotEvent.rosterAsset, asset);
+  assert.doesNotMatch(eventScript(json('events/reu/event.json')), /rosterAsset/);
+  for (const unsafe of ['https://example.com/rosters.json', 'assets/events/reu/rosters.json', 'assets/events/trudovye-rezervy/../rosters.json']) {
+    assert.throws(() => loadEvent({ ...manifest, rosterAsset: unsafe }), /rosterAsset/);
+  }
+});
+
 // --- contracts: the manifest says what the code does today -----------------
 test('contract: the sheets in the manifest are the ones the panel reads', () => {
   const { source } = cyberclash();
