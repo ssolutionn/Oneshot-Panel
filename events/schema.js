@@ -6,7 +6,7 @@
 // that leaves the event's folder is an error in words, found when the event is
 // loaded, not a broken broadcast. The manifest holds NO secrets (FACEIT key,
 // RCON password, tokens): those stay in the server's environment.
-import { LAN_LIMITS, MAP_POOL, personKey } from '../core.js';
+import { LAN_LIMITS, LAN_SEATS, MAP_POOL, personKey } from '../core.js';
 import { TIMERS } from '../veto-room.js';
 
 export const EVENT_VERSION = 1;
@@ -38,7 +38,7 @@ export const DEFAULT_BRAND = Object.freeze({
   ban: '#ed1637', pick: '#2fbf71', decider: '#f2c14e', ct: '#7fb2f0', t: '#f0a95e'
 });
 
-const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'rosterAsset', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
+const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'rosterAsset', 'seating', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHEET_ID = /^[\w-]{20,100}$/;
@@ -156,6 +156,44 @@ export function validateEvent(value) {
     }
   }
 
+  if (value.seating !== undefined) {
+    if (value.kind !== 'manual' || !Array.isArray(value.seating) || !value.seating.length) {
+      bad('seating', 'список залов для kind=manual');
+    } else {
+      const groups = new Set(), pcs = new Set();
+      for (const [i, hall] of value.seating.entries()) {
+        const path = `seating.${i + 1}`;
+        if (!isObject(hall) || !text(hall.name, 60) || !Array.isArray(hall.groups) || !hall.groups.length ||
+            Object.keys(hall).some(key => !['name', 'groups'].includes(key))) {
+          bad(path, 'название зала и список рядов');
+          continue;
+        }
+        for (const [j, group] of hall.groups.entries()) {
+          const field = `${path}.groups.${j + 1}`;
+          if (!isObject(group) || !Number.isSafeInteger(group.broadcast) || group.broadcast < 1 ||
+              !['A', 'B'].includes(group.side) || !Number.isSafeInteger(group.firstPc) || group.firstPc < 1 ||
+              !Number.isSafeInteger(group.firstPc + LAN_SEATS - 1) ||
+              Object.keys(group).some(key => !['broadcast', 'side', 'firstPc'].includes(key))) {
+            bad(field, 'номер эфира, сторона A или B и номер первого ПК');
+            continue;
+          }
+          const key = `${group.broadcast}/${group.side}`;
+          if (groups.has(key)) bad(field, 'этот ряд эфира уже задан');
+          groups.add(key);
+          for (let n = 0; n < LAN_SEATS; n++) {
+            const pc = group.firstPc + n;
+            if (pcs.has(pc)) bad(field, `ПК ${pc} указан дважды`);
+            pcs.add(pc);
+          }
+        }
+      }
+      for (const row of groups) {
+        const [broadcast, side] = row.split('/');
+        if (!groups.has(`${broadcast}/${side === 'A' ? 'B' : 'A'}`)) bad('seating', `для эфира ${broadcast} нужны обе стороны`);
+      }
+    }
+  }
+
   const veto = value.veto ?? {};
   if (!isObject(veto)) bad('veto', 'должен быть объектом');
   else {
@@ -202,6 +240,7 @@ export function validateEvent(value) {
       source: value.kind === 'sheets' ? source : { type: value.kind },
       schedule,
       ...(value.rosterAsset ? { rosterAsset: value.rosterAsset } : {}),
+      ...(value.seating ? { seating: value.seating } : {}),
       veto: { pool: veto.pool ?? [...MAP_POOL], format: veto.format ?? 'BO3', timerMinutes: veto.timerMinutes ?? 5, tournament: veto.tournament ?? value.name },
       cameras: { frame: cameras.frame ?? 'inner43' },
       lobby: { faceit: value.lobby?.faceit ?? false },

@@ -8,7 +8,7 @@ import {
   observerText, playerText, buildObs, safeFilename, validateMetadata,
   CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME, cameraPlacement, cameraSourceSize, cameraRect, cameraGeometry, turnCameraPlacement, normalizeCamera, cameraCss, cameraViewUrl,
   MAP_POOL, VETO_RULES, validateVeto, appendVeto, vetoText,
-  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, personKey, cardKey
+  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, personKey, cardKey, LAN_SEATS
 } from './core.js';
 import { BUILTIN_TOURNAMENTS, driveFolderId, savedTournaments, saveTournament, sheetTab,
   tournamentAssets, tournamentProfile, tournamentUrl } from './assets/tournament-profiles.js';
@@ -681,6 +681,16 @@ function chosen(side) {
   return selectedPlayers(getTeam(side),
     state[side === 'a' ? 'keysA' : 'keysB']);
 }
+function assignPlayer(side, slot, key) {
+  if (!['a', 'b'].includes(side) || !Number.isInteger(slot) || slot < 0 || slot >= LAN_SEATS) return;
+  const team = getTeam(side);
+  if (!team || (key && !team.players.some(player => player.key === key))) return;
+  const keys = state[side === 'a' ? 'keysA' : 'keysB'];
+  const previous = key ? keys.indexOf(key) : -1;
+  if (previous >= 0 && previous !== slot) keys[previous] = keys[slot] || '';
+  keys[slot] = key;
+  render();
+}
 function valid() {
   if ((mlbbMode || customTournament) && !validMlbbSeed(mlbbSeed)) return 'Открой закрытую ссылку оператора турнира, чтобы получить ссылки игроков и OBS JSON.';
   if (isSeason3() && state.teams.length && !state.teams[0].room) return SEASON3_ACCESS_HINT;
@@ -713,7 +723,7 @@ function notify() {
   document.dispatchEvent(new CustomEvent('oneshot:change'));
 }
 window.oneshotPanel = { snapshot, copy: text => copy(text), toast, showError, setVeto: next => setVeto(next),
-  lan: () => ({ ...state.lan }), setLan,
+  lan: () => ({ ...state.lan }), setLan, assignPlayer,
   // The «Квалификации» tab matches FACEIT rooms to every sheet team, not only
   // the two picked for air. Read-only; stream IDs and rooms already applied.
   teams: () => state.teams.map(team => ({ name: team.name, players: team.players.map(player => ({
@@ -1190,11 +1200,7 @@ function render() {
     });
   });
   $('teamGrid').querySelectorAll('[data-player]').forEach(el =>
-    el.addEventListener('change', () => {
-      state[el.dataset.player === 'a' ? 'keysA' : 'keysB']
-        [Number(el.dataset.slot)] = el.value;
-      render();
-    }));
+    el.addEventListener('change', () => assignPlayer(el.dataset.player, Number(el.dataset.slot), el.value)));
   $('teamGrid').querySelectorAll('[data-reset]').forEach(el =>
     el.addEventListener('click', () => {
       const side = el.dataset.reset;

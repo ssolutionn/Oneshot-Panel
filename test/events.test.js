@@ -71,6 +71,23 @@ test('a bundled roster is a same-event JSON asset and is opt-in', () => {
   }
 });
 
+test('Labor Reserves seating maps every PC to a single hall, broadcast and side', () => {
+  const manifest = json('events/trudovye-rezervy/event.json');
+  const event = loadEvent(manifest);
+  assert.deepEqual(event.seating.map(hall => hall.groups.map(row => [row.firstPc, row.broadcast, row.side])),
+    [[[1, 1, 'A'], [6, 2, 'A'], [11, 3, 'A'], [16, 1, 'B']], [[21, 3, 'B'], [26, 2, 'B']]]);
+  const window = {}, document = { documentElement: { dataset: {} } };
+  runInNewContext(eventScript(manifest), { window, document });
+  assert.deepEqual(JSON.parse(JSON.stringify(window.oneshotEvent.seating)), event.seating);
+  assert.doesNotMatch(eventScript(json('events/reu/event.json')), /"seating":/);
+  const overlapping = structuredClone(manifest);
+  overlapping.seating[1].groups[0].firstPc = 20;
+  assert.throws(() => loadEvent(overlapping), /ПК 20 указан дважды/);
+  const missingSide = structuredClone(manifest);
+  missingSide.seating[1].groups.pop();
+  assert.throws(() => loadEvent(missingSide), /для эфира 2 нужны обе стороны/);
+});
+
 // --- contracts: the manifest says what the code does today -----------------
 test('contract: the sheets in the manifest are the ones the panel reads', () => {
   const { source } = cyberclash();

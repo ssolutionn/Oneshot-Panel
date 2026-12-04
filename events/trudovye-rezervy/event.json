@@ -26,6 +26,18 @@
     "frame": "wide"
   },
   "rosterAsset": "assets/events/trudovye-rezervy/rosters-2026.json",
+  "seating": [
+    { "name": "Зал 1", "groups": [
+      { "broadcast": 1, "side": "A", "firstPc": 1 },
+      { "broadcast": 2, "side": "A", "firstPc": 6 },
+      { "broadcast": 3, "side": "A", "firstPc": 11 },
+      { "broadcast": 1, "side": "B", "firstPc": 16 }
+    ] },
+    { "name": "Зал 2", "groups": [
+      { "broadcast": 3, "side": "B", "firstPc": 21 },
+      { "broadcast": 2, "side": "B", "firstPc": 26 }
+    ] }
+  ],
   "schedule": [
     {"id": "tr0501", "time": "11:00", "stage": "05.12 · Эфир 1 · Titan · Гранд-финал · приезд 10:00", "team1": "Qlab", "team2": "Aesthetics team"},
     {"id": "tr0502", "time": "11:00", "stage": "05.12 · Эфир 2 · Golden Divine · Финал НС · приезд 10:00", "team1": "Russian Helicopters", "team2": "SunBeams"},

@@ -460,21 +460,126 @@ function goLive(matchId) {
   panel().toast('Матч в эфире: рассади игроков по компам и отправь в OBS.');
 }
 // ---------- «Компы» ----------
+const venuePcs = new Map();
+const venueBroadcasts = [...new Set(EVENT?.seating?.flatMap(hall => hall.groups.map(group => group.broadcast)))].sort((a, b) => a - b);
+const venueStorage = `oneshot-venue-broadcast-${EVENT?.slug}`;
+let venuePc, venueAssignment, venueCopyLink;
+let venueBrowserBroadcast = venueBroadcasts[0];
+
+function setupVenueSeating() {
+  if (!venueBroadcasts.length) return;
+  try {
+    const saved = Number(localStorage.getItem(venueStorage));
+    if (venueBroadcasts.includes(saved)) venueBrowserBroadcast = saved;
+  } catch { /* The browser can still use the selection in this session. */ }
+  const broadcast = $('venueBroadcast');
+  broadcast.replaceChildren(...venueBroadcasts.map(n => el('option', { value: String(n), text: `Эфир ${n}` })));
+  broadcast.addEventListener('change', () => {
+    venueBrowserBroadcast = Number(broadcast.value);
+    try { localStorage.setItem(venueStorage, String(venueBrowserBroadcast)); }
+    catch { /* The browser can still use the selection in this session. */ }
+    venuePc = undefined;
+    renderSeats();
+  });
+  const halls = EVENT.seating.map(hall => {
+    const groups = hall.groups.map(group => {
+      const pcs = Array.from({ length: LAN_SEATS }, (_, index) => {
+        const pc = group.firstPc + index, seat = group.side + (index + 1);
+        const player = el('span', { class: 'venue-player-name' });
+        const button = el('button', { type: 'button', class: 'venue-pc', 'data-pc': pc,
+          'aria-label': `ПК ${pc}, эфир ${group.broadcast}, место ${seat}`, 'aria-pressed': 'false',
+          onclick: () => { venuePc = pc; renderSeats(); }
+        }, el('span', { class: 'venue-pc-number', text: String(pc) }),
+        el('i', { class: 'seat-dot', 'aria-hidden': 'true' }), player);
+        venuePcs.set(pc, { pc, index, seat, side: group.side.toLowerCase(), broadcast: group.broadcast, hall: hall.name, button, player });
+        return button;
+      });
+      return el('div', { class: 'venue-row', 'data-broadcast': group.broadcast },
+        el('span', { class: 'venue-row-label', text: `Эфир ${group.broadcast} · ${group.side}` }),
+        el('div', { class: 'venue-pcs' }, ...pcs));
+    });
+    return el('div', { class: 'venue-hall' }, el('h4', { text: hall.name }), ...groups);
+  });
+  $('venueHalls').append(...halls);
+  $('venuePlayer').addEventListener('change', event => {
+    if (venueAssignment) panel().assignPlayer(venueAssignment.side, venueAssignment.index, event.target.value);
+  });
+  $('venueCopy').addEventListener('click', () => { if (venueCopyLink) panel().copy(venueCopyLink); });
+  $('venueSeating').hidden = false;
+}
+
+function venueBroadcastFromPrefix(prefix) {
+  // The event's distributed prefixes are tr + six characters + broadcast.
+  const broadcast = Number(/^tr[a-z2-9]{6}([1-9])$/.exec(prefix)?.[1]);
+  return venueBroadcasts.includes(broadcast) ? broadcast : null;
+}
+
+function renderVenueSeating(lan, snapshot, cameras, links) {
+  if (!venuePcs.size) return;
+  const fromPrefix = venueBroadcastFromPrefix(lan.prefix);
+  const broadcast = fromPrefix ?? venueBrowserBroadcast;
+  $('venueBroadcast').value = String(broadcast);
+  $('venueBroadcast').disabled = fromPrefix !== null;
+  const matchBroadcast = Number(snapshot.stage.match(/Эфир\s+(\d+)/iu)?.[1]);
+  const differentMatch = Boolean(matchBroadcast && matchBroadcast !== broadcast);
+  const currentPlayers = { a: snapshot.playersA, b: snapshot.playersB };
+  const bySeat = new Map(links.map(link => [link.seat, link]));
+  venuePc ??= [...venuePcs.values()].find(position => position.broadcast === broadcast).pc;
+  for (const position of venuePcs.values()) {
+    const connected = position.broadcast === broadcast;
+    position.button.classList.toggle('is-connected', connected);
+    position.button.setAttribute('aria-pressed', String(position.pc === venuePc));
+    position.button.dataset.camera = connected ? cameras.get(position.seat) || 'none' : 'none';
+    const nick = connected && !differentMatch ? currentPlayers[position.side][position.index]?.nick : '';
+    const label = connected ? bySeat.get(position.seat)?.label : '';
+    position.player.textContent = nick || label || position.seat;
+    position.button.title = [`ПК ${position.pc}`, label, nick].filter(Boolean).join(' · ');
+  }
+  const selected = venuePcs.get(venuePc);
+  const connected = selected.broadcast === broadcast;
+  const team = connected && !differentMatch ? snapshot[selected.side] : null;
+  const link = connected ? bySeat.get(selected.seat) : null;
+  $('venuePc').textContent = [`ПК ${selected.pc}`, link?.label].filter(Boolean).join(' · ');
+  const context = [selected.hall, `Эфир ${selected.broadcast}`, selected.seat, team?.name];
+  if (!connected) context.push(`В этом браузере подключён эфир ${broadcast}`);
+  else if (differentMatch) context.push(`Выбран матч эфира ${matchBroadcast}`);
+  else context.push(({ live: 'Вебка в эфире', wait: 'Проверяем вебку', off: 'Вебка вне эфира' })[cameras.get(selected.seat)]);
+  $('venueContext').textContent = context.filter(Boolean).join(' · ');
+  venueAssignment = team?.players.length ? selected : null;
+  venueCopyLink = link?.push || '';
+  $('venueCopy').disabled = !venueCopyLink;
+  const player = $('venuePlayer');
+  player.disabled = !venueAssignment;
+  const options = team?.players || [];
+  const signature = JSON.stringify(options.map(p => [p.key, p.nick]));
+  if (player.dataset.options !== signature) {
+    player.replaceChildren(el('option', { value: '', text: 'Свободно' }),
+      ...options.map(p => el('option', { value: p.key, text: p.nick })));
+    player.dataset.options = signature;
+  }
+  player.value = team ? currentPlayers[selected.side][selected.index]?.key || '' : '';
+}
+
 function renderSeats() {
   const lan = panel().lan();
   if (document.activeElement !== $('seatsPrefix')) $('seatsPrefix').value = lan.prefix;
   if (document.activeElement !== $('seatsPassword')) $('seatsPassword').value = lan.password;
   if (document.activeElement?.classList.contains('seat-label')) return;
   const snapshot = panel().snapshot();
-  const rows = [...document.querySelectorAll('#teamGrid .player-row')];
   const links = lan.prefix ? lanSeatLinks(lan) : [];
+  const cameras = venuePcs.size ?
+    new Map(links.map(link => [link.seat, panel().cameraStatus?.(link.id)])) :
+    new Map([...document.querySelectorAll('#teamGrid .player-row')].map(row => [
+      row.dataset.dragSide.toUpperCase() + (Number(row.dataset.dragSlot) + 1), row.dataset.cam
+    ]));
+  renderVenueSeating(lan, snapshot, cameras, links);
   let live = 0;
   const columns = ['a', 'b'].map((side, s) => el('div', { class: 'seat-column' },
     el('h3', { text: `${side.toUpperCase()} · ${(s ? snapshot.b : snapshot.a)?.name || (s ? 'вторая команда' : 'первая команда')}` }),
     ...Array.from({ length: LAN_SEATS }, (_, i) => {
       const link = links[s * LAN_SEATS + i];
       const seat = link?.seat || `${side.toUpperCase()}${i + 1}`;
-      const cam = rows[s * LAN_SEATS + i]?.dataset.cam || 'none';
+      const cam = cameras.get(seat) || 'none';
       if (cam === 'live') live++;
       const who = (s ? snapshot.playersB : snapshot.playersA)?.[i]?.nick || '';
       const label = el('input', { class: 'seat-label', value: link?.label || '', placeholder: 'Подпись ПК',
@@ -678,17 +783,29 @@ function start() {
     renderMatches();
   });
 
+  setupVenueSeating();
   $('seatsWatch').addEventListener('click', () => { $('watchCams').click(); renderSeats(); });
   $('seatsCopyAll').addEventListener('click', () => {
     const lan = panel().lan();
-    if (lan.prefix) panel().copy(lanSeatLinks(lan).map(link => `${link.seat}${link.label ? ` (${link.label})` : ''}: ${link.push}`).join('\n'));
+    if (!lan.prefix) return;
+    const broadcast = venueBroadcastFromPrefix(lan.prefix) ?? venueBrowserBroadcast;
+    const pcs = new Map([...venuePcs.values()]
+      .filter(position => position.broadcast === broadcast)
+      .map(position => [position.seat, position.pc]));
+    panel().copy(lanSeatLinks(lan).map(link => {
+      const place = pcs.has(link.seat) ? `ПК ${pcs.get(link.seat)} · ${link.seat}` : link.seat;
+      return `${place}${link.label ? ` (${link.label})` : ''}: ${link.push}`;
+    }).join('\n'));
   });
   $('seatsPrefix').addEventListener('change', () => changeSeats($('seatsPrefix').value.trim().toLowerCase(), panel().lan().password));
   $('seatsPassword').addEventListener('change', () => changeSeats(panel().lan().prefix, $('seatsPassword').value));
   $('seatsNewPrefix').addEventListener('click', () => changeSeats(newLanPrefix(random(4)), panel().lan().password));
-  // Webcam dots in «Эфир» (live.js) are the seats' too.
-  new MutationObserver(() => { if (!$('seatsView').hidden) renderSeats(); })
-    .observe($('teamGrid'), { subtree: true, attributes: true, attributeFilter: ['data-cam'] });
+  const updateSeatsWhenVisible = () => { if (!$('seatsView').hidden) renderSeats(); };
+  if (venuePcs.size) document.addEventListener('oneshot:seat-cameras', updateSeatsWhenVisible);
+  else {
+    new MutationObserver(updateSeatsWhenVisible)
+      .observe($('teamGrid'), { subtree: true, attributes: true, attributeFilter: ['data-cam'] });
+  }
 
   $('evName').addEventListener('input', () => { draft.event.name = $('evName').value; commit(); });
   $('evName').addEventListener('change', () => commit(true));

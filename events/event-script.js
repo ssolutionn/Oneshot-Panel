@@ -25,7 +25,8 @@ function pageEvent(event) {
     modules: Object.fromEntries(MODULES.map(m => [m.id, event.modules[m.id]])),
     colors: event.brand.colors, veto: event.veto, cameras: event.cameras,
     ...(event.schedule.length ? { schedule: event.schedule } : {}),
-    ...(event.rosterAsset ? { rosterAsset: event.rosterAsset } : {})
+    ...(event.rosterAsset ? { rosterAsset: event.rosterAsset } : {}),
+    ...(event.seating ? { seating: event.seating } : {})
   };
 }
 

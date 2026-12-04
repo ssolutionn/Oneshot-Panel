@@ -554,7 +554,22 @@
             <button id="seatsCopyAll" class="button small" type="button"><span aria-hidden="true">⧉</span> Все ссылки</button>
           </div>
         </div>
-        <p class="muted">Вебка принадлежит компу, а не игроку: у каждого места своя постоянная ссылка на весь день. Открой её один раз в браузере на компе и не закрывай. Кто где сидит в текущем матче — выбираешь во вкладке «Эфир». A — места первой команды эфира, B — второй.</p>
+        <p class="muted">На каждом ПК один раз открой его постоянную ссылку вебки. A — места первой команды, B — второй. Выбранные игроки появятся во вкладке «Эфир».</p>
+        <section id="venueSeating" class="venue-seating" aria-labelledby="venueHeading" hidden>
+          <div class="venue-heading">
+            <h3 id="venueHeading">Рассадка по залам</h3>
+            <label>Эфир этого браузера <select id="venueBroadcast"></select></label>
+          </div>
+          <div id="venueHalls" class="venue-halls"></div>
+          <div class="venue-details">
+            <div class="venue-pc-details">
+              <h4 id="venuePc"></h4>
+              <p id="venueContext"></p>
+            </div>
+            <label>Игрок <select id="venuePlayer" disabled></select></label>
+            <button type="button" class="button small" id="venueCopy" disabled>Скопировать ссылку вебки</button>
+          </div>
+        </section>
         <div id="seatGrid" class="seat-grid"></div>
         <div class="seat-settings">
           <label>Префикс вебок<input id="seatsPrefix" autocomplete="off" spellcheck="false" maxlength="12" pattern="[a-z0-9]{2,12}" required></label>
