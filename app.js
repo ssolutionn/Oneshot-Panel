@@ -89,6 +89,17 @@ if (EVENT_LAN && initialLanSchedule?.length && !readStorage(LAN_SCHEDULE_SEEN)) 
   }
   writeStorage(LAN_SCHEDULE_SEEN, true);
 }
+// Repair the first Labor Reserves match in browsers that already seeded the
+// schedule and could remove a row. Keep the rest of the operator's schedule.
+const firstFinal = venue?.slug === 'trudovye-rezervy' && initialLanSchedule?.find(match => match.id === 'tr0501');
+const firstFinalRepair = `${LAN_STORE}-restore-tr0501`;
+if (firstFinal && !readStorage(firstFinalRepair)) {
+  const recovered = mergeLanSchedule(state.lan, [firstFinal], venue.veto.format);
+  if (recovered.matches.length > state.lan.matches.length) {
+    state.lan = { ...recovered, matches: [recovered.matches.at(-1), ...state.lan.matches] };
+    if (writeStorage(LAN_STORE, state.lan)) writeStorage(firstFinalRepair, true);
+  }
+}
 const seasonShortcut = new URL(location.href).searchParams.get('season');
 const MLBB_ACCESS_KEY = eventStorage('oneshot-mlbb-access-v1');
 const MLBB_ACCESS_HASH = '#mlbb-access=';

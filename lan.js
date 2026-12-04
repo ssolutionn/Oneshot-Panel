@@ -467,9 +467,7 @@ function renderMatches() {
       format,
       isLive ? el('span', { class: 'em-live', text: '● В эфире' }) :
         el('button', { type: 'button', class: 'button small primary', text: '▶ В эфир', disabled: !ready,
-          title: ready ? 'Сделать текущим матчем во вкладке «Эфир»' : 'Выбери обе команды', onclick: () => goLive(match.id) }),
-      el('button', { type: 'button', class: 'icon-button lt-remove', text: '×', 'aria-label': `Удалить матч ${index + 1}`,
-        onclick: () => { draft.matches = draft.matches.filter(m => m.id !== match.id); commit(true); renderMatches(); } }));
+          title: ready ? 'Сделать текущим матчем во вкладке «Эфир»' : 'Выбери обе команды', onclick: () => goLive(match.id) }));
   });
   $('lmList').replaceChildren(...(rows.length ? rows : [el('li', { class: 'lt-empty' },
     el('p', { text: 'Матчей пока нет.' }),

@@ -955,7 +955,7 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .team-letter.has-logo canvas { width:40px; height:40px; }
 /* «Матчи» */
 .em-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
-.em-row { display:grid; grid-template-columns:24px 104px minmax(120px,1fr) minmax(0,2fr) 80px auto auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-left:4px solid var(--btn-line); border-radius:8px; background:var(--surface-2); }
+.em-row { display:grid; grid-template-columns:24px 104px minmax(120px,1fr) minmax(0,2fr) 80px auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-left:4px solid var(--btn-line); border-radius:8px; background:var(--surface-2); }
 .em-row.live { border-left-color:var(--success); }
 .em-index { font-size:12px; font-weight:700; color:var(--muted); }
 .em-row input,.em-row select { min-width:0; width:100%; padding:8px 9px; border:1px solid var(--field-line); border-radius:5px; background:var(--field); color:var(--ink); font-size:12px; }
@@ -1016,7 +1016,6 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
   .em-row { grid-template-columns:24px 96px minmax(0,1fr) 76px; }
   .em-teams { grid-column:2/-1; grid-row:2; }
   .em-row > .button,.em-row > .em-live { grid-column:2/4; grid-row:3; justify-self:start; }
-  .em-row > .lt-remove { grid-column:4; grid-row:3; justify-self:end; }
 }
 @media(max-width:680px) {
   .event-title { display:none; }
@@ -1032,7 +1031,6 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
   .em-row .em-stage { grid-column:2/-1; grid-row:2; }
   .em-teams { grid-column:1/-1; grid-row:3; }
   .em-row > .button,.em-row > .em-live { grid-column:1/3; grid-row:4; }
-  .em-row > .lt-remove { grid-column:3; grid-row:4; }
 }
 #serverGuide { margin:0 16px 16px; }
 .event-look .lan-colors label { display:flex; align-items:center; gap:8px; font-size:12px; }
