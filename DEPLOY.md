@@ -167,6 +167,7 @@ HTTPS Netlify выпустит сам после того, как записи �
 | --- | --- | --- |
 | `oneshot-panel.pages.dev` | `claude/gracious-sagan-apztcc` | CyberClash (таблицы) |
 | `reu.oneshot-panel.pages.dev` | `reu` | ЛАН РЭУ им. Плеханова (`events/reu/`) |
+| `trudovye-rezervy.oneshot-panel.pages.dev` | `trudovye-rezervy` | Трудовые резервы (`events/trudovye-rezervy/`) |
 
 Новое событие: скопируй `events/_templates/lan.json` в `events/<slug>/event.json`
 (slug — латиница, цифры и дефис, он же имя ветки), впиши название, проверь `npm test`

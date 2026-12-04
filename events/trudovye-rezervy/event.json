@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "slug": "trudovye-rezervy",
+  "name": "Трудовые резервы",
+  "short": "Резервы",
+  "kind": "manual",
+  "language": "ru",
+  "modules": {
+    "teams": true, "matches": true, "cameras": true, "veto": true,
+    "seats": true, "server": true, "obs": true, "settings": true,
+    "lobby": false, "bookmakers": false
+  },
+  "veto": { "format": "BO3", "timerMinutes": 5, "tournament": "Трудовые резервы" },
+  "cameras": { "frame": "wide" }
+}

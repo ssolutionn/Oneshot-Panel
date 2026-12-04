@@ -690,6 +690,7 @@ function snapshot() {
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
     includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
+    operatorScenes: game === 'cs2' || !globalThis.oneshotEvent || globalThis.oneshotEvent.slug === 'trudovye-rezervy',
     tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || (isSeason3() ? WOMENS_CS2_NAME : ''),
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },
@@ -1523,6 +1524,7 @@ async function exportObsFile() {
   const filename = safeFilename(s.a.name, s.b.name, s.time, s.stage);
   const data = buildObs(s.template, s.a, s.b, s.keysA, s.keysB, undefined, {
     includeCards: s.includeCards, cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, cardDocs: await cardDocsNow(s), mlbb:s.mlbb,
+    operatorScenes: s.operatorScenes,
     ...(/^https?:$/.test(location.protocol) ? { cardBase: location.origin } : {})
   });
   return { filename, text: JSON.stringify(data, null, 2) + '\n' };

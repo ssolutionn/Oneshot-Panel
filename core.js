@@ -814,7 +814,7 @@ export function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
 }
 export function buildObs(template, a, b, ka, kb,
                          uuidFn = sceneUuid,
-                         { cardBase = DEFAULT_CARD_BASE, includeCards = false, cameraFrame: frame = DEFAULT_CAMERA_FRAME, cardDocs = {}, vdoOptions = {}, fullSource = false, mlbb = false } = {}) {
+                         { cardBase = DEFAULT_CARD_BASE, includeCards = false, cameraFrame: frame = DEFAULT_CAMERA_FRAME, cardDocs = {}, vdoOptions = {}, fullSource = false, mlbb = false, operatorScenes = false } = {}) {
   const error = validateMatch(a, b, ka, kb);
   if (error) throw new Error(error);
   if (!Array.isArray(template?.sources)) {
@@ -921,10 +921,12 @@ export function buildObs(template, a, b, ka, kb,
       .flatMap(scene=>scene.settings.items.map(item=>item.source_uuid)));
     d.sources = d.sources.filter(source=>source.id==='scene' || referenced.has(source.uuid));
     d.name = `MLBB · ${a.name} vs ${b.name}`;
+  }
 
+  if (operatorScenes && !mlbb) {
     // Both operators switch visibility on their own copy of the scene items.
     // Use the same player scenes as the matrix, with fullscreen transforms.
-    for (const name of ['ATM', 'REPLAY']) {
+    for (const name of ['ATEM', 'REPLAY']) {
       const scene = structuredClone(matrix);
       scene.name = name;
       scene.uuid = uuidFn();

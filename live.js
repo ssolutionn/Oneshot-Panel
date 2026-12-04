@@ -108,7 +108,7 @@ async function obsJson() {
   if (!s.template) throw new Error(s.templateError || 'Шаблон OBS ещё загружается.');
   return JSON.stringify(buildObs(s.template, s.a, s.b, s.keysA, s.keysB, undefined,
     { includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true,
-      vdoOptions: s.vdoOptions, cardDocs: await panel.cardDocs(s), mlbb:s.mlbb }), null, 2) + '\n';
+      vdoOptions: s.vdoOptions, cardDocs: await panel.cardDocs(s), mlbb:s.mlbb, operatorScenes: s.operatorScenes }), null, 2) + '\n';
 }
 
 // ---------- OBS link ----------
