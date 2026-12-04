@@ -11,10 +11,34 @@
 </head>
 <body>
   <main class="venue-launcher">
-    <h1>Вебка ПК</h1>
-    <p id="cameraLaunchStatus" role="status">Выбери номер этого компьютера.</p>
-    <a id="openLastPc" class="button primary" hidden></a>
-    <div id="venueCameraHalls"></div>
+    <header class="venue-launcher-heading">
+      <div>
+        <h1>Залы и вебки</h1>
+        <p id="cameraLaunchStatus" role="status">Выбери ПК на схеме.</p>
+      </div>
+      <a id="openLastPc" class="button" target="_blank" rel="noopener" hidden></a>
+    </header>
+    <div id="venueCameraMap" hidden>
+      <div class="venue-launcher-tools">
+        <label>Эфир <select id="cameraBroadcast"><option value="">Все эфиры</option></select></label>
+        <p id="venueCameraCount" role="status"></p>
+      </div>
+      <div class="venue-launcher-layout">
+        <div id="venueCameraHalls" class="venue-halls"></div>
+        <section class="venue-hall venue-launcher-inspector" aria-labelledby="cameraPc">
+          <div>
+            <h2 id="cameraPc"></h2>
+            <p id="cameraPcLocation"></p>
+            <p id="cameraPcStatus" role="status"></p>
+          </div>
+          <label>Матч по расписанию <select id="cameraMatch"></select></label>
+          <p id="cameraTeam"></p>
+          <a id="cameraStart" class="button primary" target="_blank" rel="noopener">Открыть вебку</a>
+          <button id="cameraCopy" class="button" type="button">Скопировать ссылку ПК</button>
+          <p id="cameraCopyStatus" role="status"></p>
+        </section>
+      </div>
+    </div>
   </main>
 </body>
 </html>

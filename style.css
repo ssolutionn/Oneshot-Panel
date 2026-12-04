@@ -988,11 +988,26 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .venue-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,200px) auto; align-items:end; gap:10px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
 .venue-pc-details { min-width:0; }
 .venue-pc-details p { margin:3px 0 0; color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
-.venue-launcher { width:min(600px,100%); margin:0 auto; padding:24px 16px; }
-.venue-launcher h1 { margin:0 0 8px; }
-.venue-launcher h2 { margin:20px 0 8px; font-size:17px; }
-.venue-launcher-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
-.venue-launcher-grid .button { display:grid; place-items:center; min-height:48px; font-weight:700; font-size:17px; }
+.venue-launcher { width:min(1160px,100%); margin:0 auto; padding:24px 16px; }
+.venue-launcher-heading,.venue-launcher-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.venue-launcher-heading h1 { margin:0; }
+.venue-launcher-heading p,.venue-launcher-tools p { margin:4px 0; color:var(--muted); }
+.venue-launcher-tools { margin:16px 0 12px; }
+.venue-launcher select { min-width:0; max-width:100%; min-height:34px; padding:4px 8px; border:1px solid var(--field-line); border-radius:5px; background:var(--field); color:var(--ink); }
+.venue-launcher-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,300px); gap:12px; align-items:start; }
+.venue-launcher h2 { margin:0; font-size:18px; }
+.venue-launcher .venue-pc { min-height:52px; }
+.venue-launcher .venue-pc .seat-dot { width:7px; height:7px; }
+.venue-launcher-inspector { padding:14px; }
+.venue-launcher-inspector label { display:grid; gap:5px; min-width:0; font-size:12px; }
+.venue-launcher-inspector p { margin:0; overflow-wrap:anywhere; }
+#cameraPcLocation,#cameraCopyStatus { color:var(--muted); }
+#cameraCopyStatus:empty { display:none; }
+#cameraPcStatus[data-camera="live"] { color:var(--success-ink); }
+#cameraPcStatus[data-camera="off"] { color:var(--red); }
+@media(max-width:760px) {
+  .venue-launcher-layout { grid-template-columns:minmax(0,1fr); }
+}
 @media(max-width:800px) {
   .venue-halls { grid-template-columns:minmax(0,1fr); }
 }
