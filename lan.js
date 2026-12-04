@@ -442,6 +442,8 @@ async function paintLogos() {
 
 // ---------- «Матчи» ----------
 const TEMPLATE = ['Полуфинал 1', 'Полуфинал 2', 'Финал'];
+const expandedMatches = new Set();
+let initialRosterShown = false;
 function teamSelect(match, side) {
   const select = el('select', { class: 'em-team', 'aria-label': side === 'a' ? 'Первая команда' : 'Вторая команда',
     onchange: () => { match[side] = select.value; commit(true); renderMatches(); } },
@@ -449,11 +451,69 @@ function teamSelect(match, side) {
   ...draft.teams.filter(t => t.name).map(t => el('option', { value: t.id, text: t.name, selected: match[side] === t.id, disabled: match[side === 'a' ? 'b' : 'a'] === t.id })));
   return select;
 }
+
+function matchRoster(team, side, lineup) {
+  const players = team?.players.filter(player => player.nick) || [];
+  const explicit = team?.players.some(player => Object.hasOwn(player, 'slot'));
+  const assigned = new Map((lineup || []).map((player, index) => [player?.playerId, index + 1]));
+  const seats = new Map(players.map((player, index) => {
+    const planned = lanPlayerSlot(explicit ? player.slot : index + 1);
+    const duplicate = explicit && players.some(other => other !== player && other.slot === planned);
+    return [player.id, lineup ? assigned.get(player.id) : duplicate ? 0 : planned];
+  }));
+  const order = player => seats.get(player.id) || LAN_SEATS + 1;
+  return el('section', { class: 'em-roster' },
+    el('h4', { text: team?.name || 'Команда уточняется' }),
+    players.length ? el('ul', { class: 'em-roster-players' },
+      ...[...players].sort((a, b) => order(a) - order(b)).map(player => {
+        const seat = seats.get(player.id);
+        const initials = [...player.nick].slice(0, 2).join('').toUpperCase();
+        return el('li', { class: 'em-roster-player' },
+          el('span', { class: 'em-avatar', 'aria-hidden': 'true' },
+            el('span', { text: initials }),
+            el('canvas', { width: 64, height: 64, 'data-roster-photo': player.id, hidden: true })),
+          el('span', { class: 'em-roster-name', text: player.nick }),
+          el('small', { class: 'em-roster-seat', text: seat ? `${side.toUpperCase()}${seat}` : 'Без места' }));
+      })) : el('p', { class: 'muted', text: 'Состав уточняется' }));
+}
+
+async function paintMatchRosterPhotos(details) {
+  await loaded;
+  if (!details.isConnected || !details.open) return;
+  await Promise.all([...details.querySelectorAll('[data-roster-photo]')].map(async canvas => {
+    const url = store.assets.photos[canvas.dataset.rosterPhoto];
+    if (url) canvas.hidden = !await drawThumb(canvas, url, 'head');
+  }));
+}
+
 function renderMatches() {
-  const live = panel().snapshot().matchKey;
+  const snapshot = panel().snapshot();
+  const live = snapshot.matchKey;
+  if (!initialRosterShown) {
+    const first = draft.matches.find(match => live === JSON.stringify(['lan-match', match.id])) ||
+      draft.matches.find(match => teamOf(match.a)?.players.some(player => player.nick) && teamOf(match.b)?.players.some(player => player.nick));
+    if (first) {
+      expandedMatches.add(first.id);
+      initialRosterShown = true;
+    }
+  }
   const rows = draft.matches.map((match, index) => {
     const isLive = live === JSON.stringify(['lan-match', match.id]);
-    const ready = Boolean(teamOf(match.a)?.name && teamOf(match.b)?.name);
+    const teamA = teamOf(match.a), teamB = teamOf(match.b);
+    const ready = Boolean(teamA?.name && teamB?.name);
+    const count = team => team?.players.filter(player => player.nick).length || 0;
+    const rosters = el('details', {
+      class: 'em-rosters', open: expandedMatches.has(match.id),
+      ontoggle: () => {
+        if (rosters.open) {
+          expandedMatches.add(match.id);
+          paintMatchRosterPhotos(rosters);
+        } else expandedMatches.delete(match.id);
+      }
+    }, el('summary', { text: `Составы · ${count(teamA)} + ${count(teamB)}` }),
+    el('div', { class: 'em-roster-grid' },
+      matchRoster(teamA, 'a', isLive ? snapshot.playersA : null),
+      matchRoster(teamB, 'b', isLive ? snapshot.playersB : null)));
     const time = el('input', { type: 'time', class: 'em-time', value: match.time, 'aria-label': 'Время',
       onchange: () => { match.time = time.value; commit(true); } });
     const stage = el('input', { class: 'em-stage', value: match.stage, title: match.stage, maxLength: 100, placeholder: 'Стадия', 'aria-label': 'Стадия',
@@ -467,7 +527,8 @@ function renderMatches() {
       format,
       isLive ? el('span', { class: 'em-live', text: '● В эфире' }) :
         el('button', { type: 'button', class: 'button small primary', text: '▶ В эфир', disabled: !ready,
-          title: ready ? 'Сделать текущим матчем во вкладке «Эфир»' : 'Выбери обе команды', onclick: () => goLive(match.id) }));
+          title: ready ? 'Сделать текущим матчем во вкладке «Эфир»' : 'Выбери обе команды', onclick: () => goLive(match.id) }),
+      rosters);
   });
   $('lmList').replaceChildren(...(rows.length ? rows : [el('li', { class: 'lt-empty' },
     el('p', { text: 'Матчей пока нет.' }),

@@ -1132,6 +1132,7 @@ function render() {
     if (!team) return '<div class="empty-panel">Команда не выбрана</div>';
     const keys = state[side === 'a' ? 'keysA' : 'keysB'];
     const eligible = lineupCandidates(team);
+    const unseated = state.lan.on ? eligible.filter(player => !keys.includes(player.key)) : [];
     const logo = state.logos[mlbbMode || customTournament ? personKey(team.name) : team.name];
     return `<article class="team-card">
       <div class="card-top">
@@ -1192,6 +1193,10 @@ function render() {
             title="Копировать VIEW" ${!cameraReady ? 'disabled' : ''}>⧉</button>
         </div>`;
       }).join('')}</div>
+      ${unseated.length ? `<div class="lan-unseated">
+        <h3>Игроки без места</h3>
+        <ul>${unseated.map(player => `<li>${escapeHtml(player.nick)}</li>`).join('')}</ul>
+      </div>` : ''}
       <div class="card-actions">
         <button class="text-button team-copy" data-copy-team="${side}"
           ${validatePlayers(chosen(side)) ? 'disabled' : ''}><span aria-hidden="true">⧉</span> Копировать ссылки команды</button>
