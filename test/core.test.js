@@ -419,6 +419,7 @@ test('MLBB links are stable across renames and OBS exports a separate background
   const [after] = await connectMlbbCameras(parseSeason3Roster(rows, { mlbb: true }), seed);
   assert.equal(pushUrl(after.players[0]), pushUrl(a.players[0]));
 
+  a.players[0].portraitFile = 'abcdef0123456789.webp';
   const result = buildObs(template, a, b, defaultLineup(a), defaultLineup(b), uuidFn(), { mlbb: true });
   const byId = new Map(result.sources.map(source => [source.uuid, source]));
   const scenes = result.sources.filter(source => source.id === 'scene');
@@ -438,7 +439,13 @@ test('MLBB links are stable across renames and OBS exports a separate background
       assert.deepEqual(portrait.bounds, { x: MLBB_PORTRAIT_RECT.width, y: MLBB_PORTRAIT_RECT.height });
       const portraitUrl = new URL(byId.get(portrait.source_uuid).settings.url);
       assert.equal(portraitUrl.pathname, '/assets/mlbb/portrait.html');
-      assert.equal(portraitUrl.searchParams.get('v'), '4');
+      assert.equal(portraitUrl.searchParams.get('v'), '5');
+      if (scene.name === 'Игрок 1') {
+        assert.equal(portraitUrl.searchParams.get('asset'), a.players[0].portraitFile);
+        assert.equal(portraitUrl.searchParams.has('player'), false);
+      } else {
+        assert.ok(portraitUrl.searchParams.has('player'));
+      }
       assert.ok(new URL(byId.get(camera.source_uuid).settings.url).searchParams.has('view'));
     }
   }

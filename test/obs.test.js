@@ -205,6 +205,7 @@ test('Sending an MLBB match keeps existing portrait transforms and centers newly
   const camera = { inputKind: 'browser_source', sourceName: 'CAM 01 | A | old', sceneItemIndex: 2 };
   const card = { inputKind: 'browser_source', sourceName: 'CARD 01 | A | old', sceneItemIndex: 1 };
   const [player] = players();
+  player.portraitFile = 'abcdef0123456789.webp';
   const existing = slotPlan([backdrop, card, camera], player, { mlbb: true });
   assert.equal(existing.camera.item, camera);
   assert.equal(existing.card.item, card);
@@ -212,7 +213,9 @@ test('Sending an MLBB match keeps existing portrait transforms and centers newly
   assert.deepEqual(Object.keys(existing.card.settings), ['url']);
   const updatedUrl = new URL(existing.card.settings.url);
   assert.equal(updatedUrl.pathname, '/assets/mlbb/portrait.html');
-  assert.equal(updatedUrl.searchParams.get('v'), '4');
+  assert.equal(updatedUrl.searchParams.get('v'), '5');
+  assert.equal(updatedUrl.searchParams.get('asset'), player.portraitFile);
+  assert.equal(updatedUrl.searchParams.has('player'), false);
   const created = slotPlan([backdrop, camera], player, { mlbb: true }).card;
   assert.equal(created.settings.width, 1120);
   assert.equal(created.settings.height, 1080);

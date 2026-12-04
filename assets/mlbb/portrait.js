@@ -1,5 +1,5 @@
 const params = new URLSearchParams(location.search);
-const key = params.get('player'), fileId = params.get('file');
+const key = params.get('player'), fileId = params.get('file'), asset = params.get('asset');
 const portrait = document.getElementById('portrait');
 function showPortrait(url) {
   portrait.addEventListener('load', () => { portrait.hidden = false; }, { once:true });
@@ -7,6 +7,8 @@ function showPortrait(url) {
 }
 if (/^[\w-]{20,100}$/.test(fileId || '')) {
   showPortrait('https://lh3.googleusercontent.com/d/' + fileId);
+} else if (/^[a-f0-9]{16}\.webp$/.test(asset || '')) {
+  showPortrait('./portraits/' + asset);
 } else if (key) {
   try {
     const response = await fetch('./portraits.json', { cache: 'no-store' });

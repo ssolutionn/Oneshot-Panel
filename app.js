@@ -844,6 +844,7 @@ async function refresh() {
       event.scheduleId === scheduleId && event.scheduleGid === source.scheduleGid);
     // LAN: the event's own teams and matches, no sheets.
     const lan = state.lan.on;
+    const useMlbbCatalog = mlbbMode && !customTournament;
     const rosterRange = customTournament ? 'A1:Z2000' : mlbbMode ? 'A6:R200' : season3 ? 'A7:R2000' : 'A1:L2000';
     const scheduleSlice = gid => (customTournament?.blocks || (mlbbMode && !customTournament)) ? 'A6:Z500' :
       season3 ? scheduleRange(scheduleId, gid) : 'A1:Z500';
@@ -859,7 +860,11 @@ async function refresh() {
         Promise.resolve([]),
       playoffsGid ? sheetRows(source, playoffsGid, scheduleSlice(playoffsGid),
         signal, scheduleId, '1') : Promise.resolve([]),
-      source.assetsGid ? sheetRows(source, source.assetsGid, 'A1:C1000', signal) : Promise.resolve([])
+      source.assetsGid ? sheetRows(source, source.assetsGid, 'A1:C1000', signal) :
+        useMlbbCatalog ? fetch('/assets/mlbb/portraits.json', { cache: 'no-store', signal }).then(response => {
+          if (!response.ok) throw new Error('Каталог фото недоступен.');
+          return response.json();
+        }) : Promise.resolve([])
     ]);
     const seasonRows = season3 ? [schedule, playoffs].flatMap(tab => tab.value || []) : [];
     const tournamentRows = [schedule.value || [], playoffs.value || []];
@@ -886,9 +891,10 @@ async function refresh() {
         state.logos = logos;
         state.portraitFiles = portraits;
       }
-      if (customTournament) for (const team of teams) for (const player of team.players) {
+      if (useMlbbCatalog && assets.status === 'fulfilled') state.portraitFiles = assets.value;
+      for (const team of teams) for (const player of team.players) {
         player.portraitFile = state.portraitFiles?.[cardKey(team.name,player.nick)] || '';
-        player.customPortrait = true;
+        if (customTournament) player.customPortrait = true;
       }
       state.sheetTeams = teams;
     } else if (season3) {
