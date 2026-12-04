@@ -38,7 +38,10 @@
       "exit_code": 0,
       "seconds": 0.2,
       "tail": "wrote claude-artifact/oneshot-panel.html (3059278 bytes)\n"
+    },
+    "real_obs": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-04T15:22:07.261255+00:00"
+  "updated_at": "2026-12-04T15:22:09.257696+00:00"
 }
