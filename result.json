@@ -68,7 +68,10 @@
       "exit_code": 0,
       "seconds": 4.0,
       "tail": "PASS: chromium white document after load, delayed API, zero decoded frames, video readiness, disconnect/reconnect and cleanup\n"
+    },
+    "loading_webkit": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-04T14:15:50.441061+00:00"
+  "updated_at": "2026-12-04T14:15:51.891327+00:00"
 }
