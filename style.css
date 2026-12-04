@@ -988,6 +988,11 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .venue-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,200px) auto; align-items:end; gap:10px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
 .venue-pc-details { min-width:0; }
 .venue-pc-details p { margin:3px 0 0; color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+.venue-launcher { width:min(600px,100%); margin:0 auto; padding:24px 16px; }
+.venue-launcher h1 { margin:0 0 8px; }
+.venue-launcher h2 { margin:20px 0 8px; font-size:17px; }
+.venue-launcher-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.venue-launcher-grid .button { display:grid; place-items:center; min-height:48px; font-weight:700; font-size:17px; }
 @media(max-width:800px) {
   .venue-halls { grid-template-columns:minmax(0,1fr); }
 }

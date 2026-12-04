@@ -24,7 +24,7 @@ const publicFiles = new Set([
   'card.html', 'card.js', 'card.css', 'live.js', 'obs.js', 'vdo.js',
   'lobby.js', 'faceit.js', 'qualifications-controller.js', 'qualifications-data.js', 'notifications.js', 'notification-worker.js', 'obs-bridge.html', 'obs-bridge.js',
   'veto.html', 'veto.js', 'veto.css', 'veto-room.js', 'veto-watch.js', 'bookmakers.js', 'bookies.js', 'lan.js', 'lan-event.js', 'lan-images.js', 'cs2.js',
-  'oneshot-webcams.js', 'veto-mobile.html', 'v.html'
+  'oneshot-webcams.js', 'veto-mobile.html', 'v.html', 'pc.html'
 ]);
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -130,7 +130,8 @@ export function createServer({cs2 = null, event = eventFile(process.env.EVENT ||
         response.end(request.method === 'HEAD' ? undefined : event);
         return;
       }
-      const relative = pathname === '/' ? 'index.html' : pathname === '/v' ? 'v.html' : shortPathValid(pathname)?'veto.html':pathname.slice(1);
+      const pc = /^\/(?:pc|[1-9]\d?)\/?$/.test(pathname);
+      const relative = pc ? 'pc.html' : pathname === '/' ? 'index.html' : pathname === '/v' ? 'v.html' : shortPathValid(pathname)?'veto.html':pathname.slice(1);
       const target = path.resolve(root, relative);
       const asset =
         /^assets\/[\w./-]+$/.test(relative) &&

@@ -544,6 +544,11 @@ function venueBroadcastFromPrefix(prefix) {
   return venueBroadcasts.includes(broadcast) ? broadcast : null;
 }
 
+function webcamSetupUrl(link, lan) {
+  if (link?.pc && panel().sharedVenue() && !lan.password) return new URL(`/${link.pc}`, location.origin).href;
+  return link?.push || '';
+}
+
 function renderVenueSeating(lan, snapshot, cameras, links) {
   if (!venuePcs.size) return;
   const shared = panel().sharedVenue();
@@ -580,7 +585,7 @@ function renderVenueSeating(lan, snapshot, cameras, links) {
   }
   $('venueContext').textContent = context.filter(Boolean).join(' · ');
   venueAssignment = team?.players.length ? selected : null;
-  venueCopyLink = link?.push || '';
+  venueCopyLink = webcamSetupUrl(link, lan);
   $('venueCopy').disabled = !venueCopyLink;
   const player = $('venuePlayer');
   player.disabled = !venueAssignment;
@@ -599,6 +604,7 @@ function renderSeats() {
   if (document.activeElement !== $('seatsPrefix')) $('seatsPrefix').value = lan.prefix;
   if (document.activeElement !== $('seatsPassword')) $('seatsPassword').value = lan.password;
   $('seatsVenueRoom').hidden = !EVENT?.cameras?.room || panel().sharedVenue();
+  $('seatsLauncher').hidden = !panel().sharedVenue() || Boolean(lan.password);
   if (document.activeElement?.classList.contains('seat-label')) return;
   const snapshot = panel().snapshot();
   const links = lan.prefix ? panel().seatLinks() : [];
@@ -616,6 +622,7 @@ function renderSeats() {
     ...Array.from({ length: LAN_SEATS }, (_, i) => {
       const seat = `${side.toUpperCase()}${i + 1}`;
       const link = bySeat.get(seat);
+      const setupUrl = webcamSetupUrl(link, lan);
       const cam = cameras.get(link?.pc ?? seat) || 'none';
       const seatLabel = link?.pc ? `PC${link.pc}` : seat;
       if (cam === 'live') live++;
@@ -635,9 +642,9 @@ function renderSeats() {
         el('i', { class: 'seat-dot', 'aria-hidden': 'true' }),
         label,
         el('span', { class: 'seat-who', text: who || 'место свободно' }),
-        el('code', { class: 'seat-link', text: link?.push || '' }),
+        el('code', { class: 'seat-link', text: setupUrl }),
         el('button', { type: 'button', class: 'copy-icon', text: '⧉', title: `Копировать ссылку места ${link?.seat || ''}`,
-          'aria-label': `Копировать ссылку места ${link?.seat || ''}`, disabled: !link, onclick: () => panel().copy(link.push) }));
+          'aria-label': `Копировать ссылку места ${link?.seat || ''}`, disabled: !link, onclick: () => panel().copy(setupUrl) }));
     })));
   $('seatGrid').replaceChildren(...columns);
   const watching = $('watchCams')?.checked;
@@ -835,7 +842,7 @@ function start() {
     panel().copy(links.map(link => {
       const pc = link.pc ?? pcs.get(link.seat);
       const place = pc ? `ПК ${pc} · ${link.seat}` : link.seat;
-      return `${place}${link.label ? ` (${link.label})` : ''}: ${link.push}`;
+      return `${place}${link.label ? ` (${link.label})` : ''}: ${webcamSetupUrl(link, lan)}`;
     }).join('\n'));
   });
   $('seatsPrefix').addEventListener('change', () => changeSeats($('seatsPrefix').value.trim().toLowerCase(), panel().lan().password));
