@@ -690,7 +690,7 @@ function snapshot() {
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
     includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
-    operatorScenes: game === 'cs2' || !globalThis.oneshotEvent || globalThis.oneshotEvent.slug === 'trudovye-rezervy',
+    operatorScenes: mlbbMode || game === 'cs2' || !globalThis.oneshotEvent || globalThis.oneshotEvent.slug === 'trudovye-rezervy',
     tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || (isSeason3() ? WOMENS_CS2_NAME : ''),
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },

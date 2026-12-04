@@ -2258,7 +2258,7 @@ function buildObs(template, a, b, ka, kb,
     d.name = `MLBB · ${a.name} vs ${b.name}`;
   }
 
-  if (operatorScenes && !mlbb) {
+  if (operatorScenes) {
     // Both operators switch visibility on their own copy of the scene items.
     // Use the same player scenes as the matrix, with fullscreen transforms.
     for (const name of ['ATEM', 'REPLAY']) {
@@ -3181,7 +3181,7 @@ function snapshot() {
     keysA: [...state.keysA], keysB: [...state.keysB],
     matchError: valid(), template: state.template, templateError: state.templateError,
     includeCards: $('includeCards').checked, season3: isSeason3(), mlbb: mlbbMode, logos: state.logos,
-    operatorScenes: game === 'cs2' || !globalThis.oneshotEvent || globalThis.oneshotEvent.slug === 'trudovye-rezervy',
+    operatorScenes: mlbbMode || game === 'cs2' || !globalThis.oneshotEvent || globalThis.oneshotEvent.slug === 'trudovye-rezervy',
     tournamentId: customTournament?.id || '', tournamentName: customTournament?.name || (isSeason3() ? WOMENS_CS2_NAME : ''),
     cameraFrame:selectedCameraFrame(),
     vdoOptions:state.webcamMode==='lan' ? { enabled:true, ...state.vdoOptions } : { enabled:false },

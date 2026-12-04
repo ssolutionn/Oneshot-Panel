@@ -923,7 +923,7 @@ export function buildObs(template, a, b, ka, kb,
     d.name = `MLBB · ${a.name} vs ${b.name}`;
   }
 
-  if (operatorScenes && !mlbb) {
+  if (operatorScenes) {
     // Both operators switch visibility on their own copy of the scene items.
     // Use the same player scenes as the matrix, with fullscreen transforms.
     for (const name of ['ATEM', 'REPLAY']) {

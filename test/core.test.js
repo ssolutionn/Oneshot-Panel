@@ -419,7 +419,7 @@ test('MLBB links are stable across renames and OBS exports a separate background
   const [after] = await connectMlbbCameras(parseSeason3Roster(rows, { mlbb: true }), seed);
   assert.equal(pushUrl(after.players[0]), pushUrl(a.players[0]));
 
-  const result = buildObs(template, a, b, defaultLineup(a), defaultLineup(b), uuidFn(), { mlbb: true, operatorScenes: true });
+  const result = buildObs(template, a, b, defaultLineup(a), defaultLineup(b), uuidFn(), { mlbb: true });
   const byId = new Map(result.sources.map(source => [source.uuid, source]));
   const scenes = result.sources.filter(source => source.id === 'scene');
   assert.equal(scenes.length, 11);
@@ -442,12 +442,13 @@ test('MLBB links are stable across renames and OBS exports a separate background
   }
 });
 
-test('CS2 OBS operator scenes reuse the matrix player scenes at fullscreen size', () => {
-  const result = buildObs(template, ...fixture(), uuidFn(), { operatorScenes: true });
+for (const mlbb of [false, true]) test(`${mlbb ? 'MLBB' : 'CS2'} OBS operator scenes reuse the matrix player scenes at fullscreen size`, () => {
+  const result = buildObs(template, ...fixture(), uuidFn(), { mlbb, operatorScenes: true });
   const byId = new Map(result.sources.map(source => [source.uuid, source]));
   const byName = new Map(result.sources.map(source => [source.name, source]));
   assert.deepEqual(result.scene_order, [...template.scene_order, { name: 'ATEM' }, { name: 'REPLAY' }]);
-  const playerItems = byName.get('Матрица').settings.items;
+  const playerItems = byName.get('Матрица').settings.items
+    .filter(item => byId.get(item.source_uuid).id === 'scene');
   assert.equal(playerItems.length, 10);
   assert.ok(playerItems.every(item => item.visible && item.bounds.x < 1920));
   for (const name of ['ATEM', 'REPLAY']) {
