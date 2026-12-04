@@ -23,9 +23,11 @@
     "tournament": "Трудовые резервы"
   },
   "cameras": {
-    "frame": "wide"
+    "frame": "wide",
+    "room": "trurez"
   },
-  "rosterAsset": "assets/events/trudovye-rezervy/rosters-2026.json",
+  "rosterAsset": "assets/events/trudovye-rezervy/rosters-2026-portraits.json",
+  "portraitCatalog": "assets/events/trudovye-rezervy/trurez-portraits.json",
   "seating": [
     { "name": "Зал 1", "groups": [
       { "broadcast": 1, "side": "A", "firstPc": 1 },

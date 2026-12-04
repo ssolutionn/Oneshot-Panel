@@ -8,7 +8,7 @@ import {
   observerText, playerText, buildObs, safeFilename, validateMetadata,
   CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME, cameraPlacement, cameraSourceSize, cameraRect, cameraGeometry, turnCameraPlacement, normalizeCamera, cameraCss, cameraViewUrl,
   MAP_POOL, VETO_RULES, validateVeto, appendVeto, vetoText,
-  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, personKey, cardKey, LAN_SEATS
+  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, lanSeatLinks, lanStageBroadcast, personKey, cardKey, LAN_SEATS
 } from './core.js';
 import { BUILTIN_TOURNAMENTS, driveFolderId, savedTournaments, saveTournament, sheetTab,
   tournamentAssets, tournamentProfile, tournamentUrl } from './assets/tournament-profiles.js';
@@ -68,11 +68,16 @@ if (savedSource &&
 // sheets (kind manual) is always LAN, any other never is.
 const LAN_STORE = eventStorage('oneshot-lan-v1');
 const EVENT_LAN = !customTournament && globalThis.oneshotEvent?.kind === 'manual';
+const venue = EVENT_LAN ? globalThis.oneshotEvent : null;
+const venueRows = venue?.seating?.flatMap(hall => hall.groups) || [];
+const venueBroadcasts = [...new Set(venueRows.map(row => row.broadcast))].sort((a, b) => a - b);
+const venueBroadcastStore = `oneshot-venue-broadcast-${venue?.slug}`;
+let preferredBroadcast = readStorage(venueBroadcastStore);
 if (dotaMode && customTournament) document.documentElement.dataset.kind = 'sheets';
 state.lan = lanConfig(readStorage(LAN_STORE));
 if (EVENT_LAN !== state.lan.on) {
   state.lan = lanConfig({ ...state.lan, on: EVENT_LAN,
-    prefix: state.lan.prefix || newLanPrefix(crypto.getRandomValues(new Uint8Array(4))) });
+    prefix: state.lan.prefix || venue?.cameras?.room || newLanPrefix(crypto.getRandomValues(new Uint8Array(4))) });
   writeStorage(LAN_STORE, state.lan);
 }
 const initialLanSchedule = globalThis.oneshotEvent?.schedule;
@@ -670,10 +675,25 @@ function unregenerate(side, slot) {
   toast(`У ${player.nick} снова ссылка из таблицы.`);
   document.dispatchEvent(new CustomEvent('oneshot:stream-id', { detail: { nick: player.nick } }));
 }
+function sharedVenue() {
+  return Boolean(venue?.cameras?.room && state.lan.prefix === venue.cameras.room);
+}
+function matchVenueBroadcast() {
+  const broadcast = lanStageBroadcast($('matchStage').value);
+  return venueBroadcasts.includes(broadcast) ? broadcast : 0;
+}
+function activeVenueBroadcast() {
+  return matchVenueBroadcast() || (venueBroadcasts.includes(preferredBroadcast) ? preferredBroadcast : venueBroadcasts[0]);
+}
+function seatLinks(all = false) {
+  const rows = sharedVenue() ? (all ? venueRows : venueRows.filter(row => row.broadcast === activeVenueBroadcast())) : [];
+  return lanSeatLinks(state.lan, rows);
+}
 function getTeam(side) {
   const team = state.teams.find(t => t.name === state[side]);
   if (!state.lan.on || !team) return team;
-  const seated = seatTeam(team, side, state[side === 'a' ? 'keysA' : 'keysB'], state.lan);
+  const rows = sharedVenue() ? venueRows.filter(row => row.broadcast === activeVenueBroadcast()) : [];
+  const seated = seatTeam(team, side, state[side === 'a' ? 'keysA' : 'keysB'], state.lan, rows);
   return { ...seated, players: seated.players.map(p => p.id ?
     { ...p, camera: playerCamera(p) } : p) };
 }
@@ -723,7 +743,13 @@ function notify() {
   document.dispatchEvent(new CustomEvent('oneshot:change'));
 }
 window.oneshotPanel = { snapshot, copy: text => copy(text), toast, showError, setVeto: next => setVeto(next),
-  lan: () => ({ ...state.lan }), setLan, assignPlayer,
+  lan: () => ({ ...state.lan }), setLan, assignPlayer, seatLinks, sharedVenue, matchVenueBroadcast, activeVenueBroadcast,
+  setVenueBroadcast: broadcast => {
+    if (!venueBroadcasts.includes(broadcast)) return;
+    preferredBroadcast = broadcast;
+    writeStorage(venueBroadcastStore, broadcast);
+    if (sharedVenue()) render();
+  },
   // The «Квалификации» tab matches FACEIT rooms to every sheet team, not only
   // the two picked for air. Read-only; stream IDs and rooms already applied.
   teams: () => state.teams.map(team => ({ name: team.name, players: team.players.map(player => ({

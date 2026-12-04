@@ -26,6 +26,7 @@ function pageEvent(event) {
     colors: event.brand.colors, veto: event.veto, cameras: event.cameras,
     ...(event.schedule.length ? { schedule: event.schedule } : {}),
     ...(event.rosterAsset ? { rosterAsset: event.rosterAsset } : {}),
+    ...(event.portraitCatalog ? { portraitCatalog: event.portraitCatalog } : {}),
     ...(event.seating ? { seating: event.seating } : {})
   };
 }

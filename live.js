@@ -2,7 +2,7 @@
 // match to OBS (directly or through the OBS dock), copying the JSON, webcam
 // status from VDO.Ninja and the live veto overlay. app.js keeps working
 // without this file (the Claude artifact has none of it).
-import { buildObs, DEFAULT_CARD_BASE, WOMENS_CS2_NAME, lanSeatLinks } from './core.js';
+import { buildObs, DEFAULT_CARD_BASE, WOMENS_CS2_NAME } from './core.js';
 import { ObsClient, OBS_DEFAULT_URL, applyMatch, emitVeto } from './obs.js';
 import { VdoLink, CamWatch, bridgeSecrets, newBridgeCode, normalizeCode, VDO_CONNECT_TIMEOUT, VDO_CONNECT_MAX_TIMEOUT, VDO_IDLE_TIMEOUT } from './vdo.js';
 import { mountQrReader, parseObsQr, parsePairingQr } from './assets/obs-qr.js';
@@ -535,7 +535,7 @@ let watcher = null, live = new Set(), checking = new Set();
 function camGroups(s) {
   const lan = panel.lan();
   if (EVENT?.seating?.length && lan.on && lan.prefix) {
-    return [{ room: lan.prefix, password: lan.password || '', ids: lanSeatLinks(lan).map(link => link.id) }];
+    return [{ room: lan.prefix, password: lan.password || '', ids: panel.seatLinks(true).map(link => link.id) }];
   }
   const groups = new Map();
   for (const p of [...s.playersA, ...s.playersB]) {

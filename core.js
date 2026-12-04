@@ -577,7 +577,7 @@ export function lanConfig(value) {
   const teams = Array.isArray(v.teams) ? lanTeamsOf(v.teams) : lanTeamsOf(teamsFromText(typeof v.text === 'string' ? v.text.slice(0, 20000) : ''));
   const seatMap = {};
   for (const [seat, position] of Object.entries(v.seatMap ?? {})) {
-    if (!/^[AB][1-5]$/.test(seat) || !position || typeof position !== 'object') continue;
+    if (!/^(?:[AB][1-5]|PC[1-9]\d{0,15})$/.test(seat) || !position || typeof position !== 'object') continue;
     const label = typeof position.label === 'string' ? line(position.label).slice(0, 24) : '';
     const { x, y } = position;
     const hasPoint = [x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1);
@@ -705,27 +705,33 @@ export function parseLanRoster(text) {
 export function lanSeatId(prefix, side, index) {
   return vdoId(`${prefix}${side}${index + 1}`);
 }
+export function lanStageBroadcast(stage) {
+  return Number(String(stage ?? '').match(/(?:Эфир|Трансляция)\s+(\d+)/iu)?.[1]) || 0;
+}
 // The team as it sits this match: players picked for its seats get that
 // seat's stream; everyone else has none.
-export function seatTeam(team, side, keys, lan) {
+export function seatTeam(team, side, keys, lan, groups = []) {
   if (!team) return team;
   const room = lan.prefix, password = lan.password || '';
+  const firstPc = groups.find(group => group.side.toLowerCase() === side)?.firstPc ?? 1;
   return {
     ...team, room, password,
     players: team.players.map(p => {
       const i = keys.indexOf(p.key);
       return i >= 0 && i < LAN_SEATS ?
-        { ...p, id: lanSeatId(room, side, i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
+        { ...p, id: lanSeatId(room, side, firstPc + i - 1), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
         { ...p, id: '', room, password, seat: '' };
     })
   };
 }
 // The ten links to open once on the seats' PCs.
-export function lanSeatLinks(lan) {
-  return ['a', 'b'].flatMap(side => Array.from({ length: LAN_SEATS }, (_, i) => {
-    const seat = { room: lan.prefix, password: lan.password || '', id: lanSeatId(lan.prefix, side, i) };
-    const key = `${side.toUpperCase()}${i + 1}`;
-    return { ...lan.seatMap?.[key], seat: key, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
+export function lanSeatLinks(lan, groups = []) {
+  const rows = groups.length ? groups : [{ side: 'A' }, { side: 'B' }];
+  return rows.flatMap(({ side, firstPc }) => Array.from({ length: LAN_SEATS }, (_, i) => {
+    const pc = firstPc && firstPc + i;
+    const seat = { room: lan.prefix, password: lan.password || '', id: lanSeatId(lan.prefix, side.toLowerCase(), pc ? pc - 1 : i) };
+    const key = `${side}${i + 1}`;
+    return { ...lan.seatMap?.[pc ? `PC${pc}` : key], ...(pc ? { pc } : {}), seat: key, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
   }));
 }
 

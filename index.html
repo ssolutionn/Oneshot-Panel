@@ -516,6 +516,13 @@
         <p class="muted">Всё правится прямо в карточке: название — в шапке, ник — в строке игрока. Лого и фото — нажми на квадрат или перетащи туда картинку (PNG с прозрачным фоном, как «Скопировать объект» на iPhone; фон обрежется сам). Первые пять — основной состав, дальше запасные.</p>
         <p id="ltStatus" class="event-status" role="status" aria-live="polite"></p>
         <ul id="ltLog" class="lan-import-log"></ul>
+        <details id="portraitCatalog" class="event-guide" hidden>
+          <summary>Игроки и аватарки из trurez</summary>
+          <label for="portraitSearch">Команда или ник</label>
+          <input id="portraitSearch" type="search" autocomplete="off">
+          <p id="portraitStatus" role="status"></p>
+          <ul id="portraitList" class="portrait-list"></ul>
+        </details>
         <div id="ltGrid" class="lt-grid"></div>
         <details class="event-guide">
           <summary>Как подготовить папку на Drive</summary>
@@ -575,8 +582,9 @@
           <label>Префикс вебок<input id="seatsPrefix" autocomplete="off" spellcheck="false" maxlength="12" pattern="[a-z0-9]{2,12}" required></label>
           <label>Пароль комнаты <span class="muted">(необязательно)</span><input id="seatsPassword" autocomplete="off" spellcheck="false" maxlength="40"></label>
           <button id="seatsNewPrefix" class="text-button" type="button">Новый префикс</button>
+          <button id="seatsVenueRoom" class="text-button" type="button" hidden>Подключить комнату trurez</button>
         </div>
-        <p id="seatsNote" class="muted">Префикс и пароль меняют ссылки всех десяти компов: после смены открой новые ссылки на местах.</p>
+        <p id="seatsNote" class="muted">При смене префикса или пароля открой новые ссылки на местах.</p>
         <details class="event-guide">
           <summary>Как поставить вебку на комп</summary>
           <ol>

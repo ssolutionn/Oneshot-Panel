@@ -936,6 +936,12 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .lt-slot .lt-slot-empty { position:absolute; inset:0; display:grid; place-items:center; font-size:10px; font-weight:600; pointer-events:none; }
 .lt-slot.filled { border-style:solid; background:var(--logo-plate); }
 .lt-slot.filled .lt-slot-empty { display:none; }
+#portraitCatalog { margin-bottom:14px; }
+#portraitSearch { max-width:100%; margin-left:6px; padding:6px 8px; border:1px solid var(--field-line); border-radius:5px; background:var(--field); color:var(--ink); }
+.portrait-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:6px; max-height:420px; overflow:auto; list-style:none; padding:0; }
+.portrait-list li { display:flex; align-items:center; gap:8px; min-width:0; padding:5px; border:1px solid var(--line); border-radius:5px; overflow-wrap:anywhere; }
+.portrait-list img { width:46px; height:46px; flex:none; object-fit:cover; object-position:center 20%; background:var(--soft); border-radius:4px; }
+.portrait-list small { display:block; color:var(--muted); }
 .lt-slot.drop,.lt-slot:hover { border-color:var(--red); color:var(--ink); }
 .lt-logo { width:88px; height:88px; }
 .lt-photo { width:56px; height:56px; border-radius:50%; }

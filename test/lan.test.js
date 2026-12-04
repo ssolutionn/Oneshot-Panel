@@ -88,6 +88,19 @@ test('LAN seat links: ten links to type on the PCs, password included when set',
   assert.equal(locked[9].push, 'https://vdo.ninja/?room=k7qz&password=p%20w&broadcast&do&mute&mutespeaker&push=k7qzb5');
 });
 
+test('LAN shared room uses the same physical stream in the sender link and the lineup', () => {
+  const lan = lanConfig({ ...LAN, prefix: 'trurez', seatMap: { PC26: { label: 'Bravo' } } });
+  const groups = [{ side: 'A', firstPc: 6 }, { side: 'B', firstPc: 26 }];
+  const [, team] = parseLanRoster(ROSTER);
+  const keys = defaultLineup(team);
+  const seated = selectedPlayers(seatTeam(team, 'b', keys, lan, groups), keys);
+  const link = lanSeatLinks(lan, groups).find(link => link.seat === 'B1');
+  assert.equal(link.pc, 26);
+  assert.equal(link.label, 'Bravo');
+  assert.equal(link.id, 'trurezb26');
+  assert.equal(new URL(link.push).searchParams.get('push'), seated[0].id);
+});
+
 test('LAN roster places keep holes, and computer labels do not change webcam links', () => {
   const lan = lanConfig({ ...LAN, seatMap: {
     A1: { label: ' ПК 01 ', x: 0.25, y: 0.7 },

@@ -79,6 +79,9 @@ test('Labor Reserves seating maps every PC to a single hall, broadcast and side'
   const window = {}, document = { documentElement: { dataset: {} } };
   runInNewContext(eventScript(manifest), { window, document });
   assert.deepEqual(JSON.parse(JSON.stringify(window.oneshotEvent.seating)), event.seating);
+  assert.equal(window.oneshotEvent.cameras.room, 'trurez');
+  assert.equal(window.oneshotEvent.portraitCatalog, manifest.portraitCatalog);
+  assert.throws(() => loadEvent({ ...manifest, seating: undefined }), /cameras\.room/);
   assert.doesNotMatch(eventScript(json('events/reu/event.json')), /"seating":/);
   const overlapping = structuredClone(manifest);
   overlapping.seating[1].groups[0].firstPc = 20;
@@ -86,6 +89,22 @@ test('Labor Reserves seating maps every PC to a single hall, broadcast and side'
   const missingSide = structuredClone(manifest);
   missingSide.seating[1].groups.pop();
   assert.throws(() => loadEvent(missingSide), /для эфира 2 нужны обе стороны/);
+});
+
+test('Labor Reserves publishes the roster portraits and every catalog entry points to a file', () => {
+  const manifest = json('events/trudovye-rezervy/event.json');
+  const roster = json(manifest.rosterAsset);
+  const players = new Set(roster.lan.teams.flatMap(team => team.players.filter(p => p.nick).map(p => p.id)));
+  assert.equal(players.size, 265);
+  assert.equal(Object.keys(roster.assets.photos).length, 232);
+  assert.ok(Object.keys(roster.assets.photos).every(id => players.has(id)));
+  const entries = json(manifest.portraitCatalog);
+  const directory = new URL('../' + manifest.portraitCatalog, import.meta.url);
+  assert.equal(new Set(entries.map(entry => entry.file)).size, 333);
+  for (const { file } of entries) {
+    assert.match(file, /^lan-[a-z0-9-]+\.webp$/);
+    assert.ok(fs.statSync(new URL('portraits/' + file, directory)).size > 0);
+  }
 });
 
 // --- contracts: the manifest says what the code does today -----------------
