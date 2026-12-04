@@ -9,7 +9,7 @@ if (/^[\w-]{20,100}$/.test(fileId || '')) {
   showPortrait('https://lh3.googleusercontent.com/d/' + fileId);
 } else if (key) {
   try {
-    const response = await fetch('./portraits.json');
+    const response = await fetch('./portraits.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('Portrait catalog unavailable');
     const catalog = await response.json();
     const file = Object.hasOwn(catalog, key) ? catalog[key] : '';

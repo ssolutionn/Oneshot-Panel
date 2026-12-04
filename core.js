@@ -809,7 +809,8 @@ export function mlbbPortraitUrl(player, base = DEFAULT_CARD_BASE) {
   if (player.customPortrait) {
     if (player.portraitFile) url.searchParams.set('file',player.portraitFile);
   } else url.searchParams.set('player',cardKey(player.team,player.nick));
-  url.searchParams.set('v', '3');
+  // A new portrait URL makes OBS reopen an already active browser source.
+  url.searchParams.set('v', '4');
   return url.href;
 }
 export function buildObs(template, a, b, ka, kb,

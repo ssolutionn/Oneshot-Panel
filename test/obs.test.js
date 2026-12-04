@@ -210,6 +210,9 @@ test('Sending an MLBB match keeps existing portrait transforms and centers newly
   assert.equal(existing.card.item, card);
   assert.equal(existing.card.transform, null);
   assert.deepEqual(Object.keys(existing.card.settings), ['url']);
+  const updatedUrl = new URL(existing.card.settings.url);
+  assert.equal(updatedUrl.pathname, '/assets/mlbb/portrait.html');
+  assert.equal(updatedUrl.searchParams.get('v'), '4');
   const created = slotPlan([backdrop, camera], player, { mlbb: true }).card;
   assert.equal(created.settings.width, 1120);
   assert.equal(created.settings.height, 1080);

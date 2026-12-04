@@ -436,7 +436,9 @@ test('MLBB links are stable across renames and OBS exports a separate background
       assert.equal(portrait.locked, false);
       assert.deepEqual(portrait.pos, { x: MLBB_PORTRAIT_RECT.x, y: MLBB_PORTRAIT_RECT.y });
       assert.deepEqual(portrait.bounds, { x: MLBB_PORTRAIT_RECT.width, y: MLBB_PORTRAIT_RECT.height });
-      assert.equal(new URL(byId.get(portrait.source_uuid).settings.url).pathname, '/assets/mlbb/portrait.html');
+      const portraitUrl = new URL(byId.get(portrait.source_uuid).settings.url);
+      assert.equal(portraitUrl.pathname, '/assets/mlbb/portrait.html');
+      assert.equal(portraitUrl.searchParams.get('v'), '4');
       assert.ok(new URL(byId.get(camera.source_uuid).settings.url).searchParams.has('view'));
     }
   }
