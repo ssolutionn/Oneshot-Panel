@@ -3,7 +3,7 @@
 // and every CARD in OBS becomes a self-contained page with its photo inside
 // (a data: URL), so OBS needs nothing from the site. No DOM here: the pure
 // parts run in Node tests; lan-images.js does the canvas work in the browser.
-import { personKey, cardKey, playerPhoto, teamLogo } from './core.js';
+import { personKey, cardKey, playerPhoto, teamLogo, lanConfig, LAN_LIMITS } from './core.js';
 
 const NAME_FIT = 4;
 export const IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
@@ -113,6 +113,58 @@ export function normalizeAssets(value) {
   take(value?.photos, photos);
   take(value?.logos, logos);
   return { v: 1, photos, logos };
+}
+
+// Roster files add people and artwork to the event already open in this
+// browser. The current matches, room and computer map stay with that event.
+export function mergeEventRosters(lan, file, currentAssets) {
+  const teams = structuredClone(lan.teams);
+  const byName = new Map(teams.map(team => [personKey(team.name), team]));
+  const used = new Set([...lan.matches.map(match => match.id), ...teams.flatMap(team => [team.id, ...team.players.map(player => player.id)])]);
+  const assets = normalizeAssets(currentAssets), incoming = normalizeAssets(file.assets);
+  let serial = 0, added = 0;
+  const newId = () => {
+    let id;
+    do { id = `roster${++serial}`; } while (used.has(id));
+    used.add(id);
+    return id;
+  };
+  const legacyGame = lan.event.name.match(/(?:^| · )(Dota 2|CS2)(?: · |$)/)?.[1];
+  const warnings = [];
+  for (const source of lanConfig(file.lan).teams) {
+    if (!source.name) continue;
+    const key = personKey(source.name);
+    const suffix = ` · ${legacyGame}`;
+    const legacy = legacyGame && source.name.endsWith(suffix) ? source.name.slice(0, -suffix.length) : '';
+    let team = byName.get(key) || (legacy && byName.get(personKey(legacy)));
+    if (!team) {
+      if (teams.length >= LAN_LIMITS.teams) { warnings.push(source.name); continue; }
+      team = { id: newId(), name: source.name, players: [] };
+      teams.push(team);
+      byName.set(key, team);
+    }
+    if (incoming.logos[source.id]) assets.logos[team.id] ||= incoming.logos[source.id];
+    const byNick = new Map(team.players.filter(player => player.nick).map(player => [player.nick.toLowerCase(), player]));
+    const available = team.players.filter(player => !player.nick && !assets.photos[player.id]);
+    // Fill name-bearing rows before taking one empty row for each source
+    // record that still needs a nickname.
+    const sourcePlayers = [...source.players].sort((a, b) => Number(Boolean(b.nick)) - Number(Boolean(a.nick)));
+    for (const player of sourcePlayers) {
+      const nick = player.nick.toLowerCase();
+      let existing = (nick && byNick.get(nick)) || available.shift();
+      if (!existing) {
+        if (team.players.length >= LAN_LIMITS.players) { warnings.push(`${source.name} / ${player.nick || 'игрок без ника'}`); continue; }
+        existing = { id: newId(), nick: '' };
+        team.players.push(existing);
+      }
+      const unnamed = !existing.nick;
+      if (nick && unnamed) { existing.nick = player.nick; added++; }
+      if (nick) byNick.set(nick, existing);
+      if (Object.hasOwn(player, 'slot') && (unnamed || !Object.hasOwn(existing, 'slot'))) existing.slot = player.slot;
+      if (incoming.photos[player.id]) assets.photos[existing.id] ||= incoming.photos[player.id];
+    }
+  }
+  return { lan: { ...lan, teams }, assets, added, warnings };
 }
 export function readAssets(storage = globalThis.localStorage, key = ASSETS_STORE) {
   try { return normalizeAssets(JSON.parse(storage.getItem(key))); } catch { return normalizeAssets(null); }

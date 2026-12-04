@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import {
-  readZip, collectTeams, rosterLine, normalizeAssets, readAssets, writeAssets, AssetStore, photoOf, logoOf,
+  readZip, collectTeams, rosterLine, normalizeAssets, mergeEventRosters, readAssets, writeAssets, AssetStore, photoOf, logoOf,
   eventCardHtml, eventCardUrl, cardDocs, paletteFrom, DEFAULT_COLORS, splitChunks, ChunkAssembler, docKey, CHUNK, ASSETS_STORE
 } from '../lan-event.js';
 import { parseLanRoster, defaultLineup, seatTeam, lanConfig, buildObs, cardKey } from '../core.js';
@@ -11,6 +11,34 @@ import { slotPlan } from '../obs.js';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const WEBP = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
+
+test('roster import adds every row and fills missing images while keeping the local match and seat setup', () => {
+  const old = lanConfig({ on: true, prefix: 'lane2', password: 'local password',
+    event: { name: 'LAN · Dota 2 · 05.12' }, seatMap: { A1: { label: 'PC 01', x: 0.1, y: 0.5 } },
+    teams: [{ id: 'myteam', name: 'TOAZ', players: [{ id: 'mine', nick: 'Repeat', slot: 1 }] }],
+    matches: [{ id: 'local', time: '10:00', stage: 'Final', a: 'myteam', format: 'BO5' }]
+  });
+  const file = { lan: { prefix: 'other', teams: [
+    { id: 'team1', name: 'TOAZ · Dota 2', players: [
+      { id: 'r', nick: 'repeat', slot: 3 }, { id: 'u', nick: 'Unassigned', slot: 0 },
+      { id: 'late', nick: 'Later', slot: 5 }, { id: 'unknown', nick: '', slot: 0 }
+    ] }
+  ] }, assets: { logos: { team1: PNG }, photos: { r: PNG, late: WEBP } } };
+  const next = mergeEventRosters(old, file, { photos: { mine: WEBP } });
+  assert.deepEqual({ ...next.lan, teams: old.teams }, old);
+  assert.equal(next.lan.teams.length, 1);
+  const [team] = next.lan.teams;
+  assert.equal(team.id, 'myteam');
+  assert.deepEqual(team.players[0], old.teams[0].players[0]);
+  assert.deepEqual(team.players.map(p => [p.nick, p.slot]), [['Repeat', 1], ['Unassigned', 0], ['Later', 5], ['', 0]]);
+  assert.equal(next.assets.logos.myteam, PNG);
+  assert.equal(next.assets.photos.mine, WEBP);
+  assert.equal(next.assets.photos[team.players[2].id], WEBP);
+  const repeat = mergeEventRosters(next.lan, file, next.assets);
+  assert.deepEqual(repeat.lan, next.lan);
+  assert.deepEqual(repeat.assets, next.assets);
+  assert.equal(repeat.added, 0);
+});
 
 // A ZIP the way Drive or macOS make it, built here: stored and deflated entries.
 function zip(files) {

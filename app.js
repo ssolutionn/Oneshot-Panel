@@ -738,6 +738,8 @@ function setLan(value) {
   const next = lanConfig({ ...value, on: EVENT_LAN });
   // With LAN off the prefix is only kept for later: the sheets match stays.
   const sameSource = next.on === state.lan.on && (!next.on || next.prefix === state.lan.prefix);
+  if (sameSource && !getTeam('a')?.players.length) state.keysA = [];
+  if (sameSource && !getTeam('b')?.players.length) state.keysB = [];
   for (const side of ['a', 'b']) {
     const id = state.lan.teams.find(t => t.name === state[side])?.id;
     const renamed = next.teams.find(t => t.id === id)?.name;

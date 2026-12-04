@@ -596,11 +596,13 @@
           <div class="event-actions">
             <button id="evExport" class="button small" type="button">↓ Скачать файл события</button>
             <button id="evImport" class="button small" type="button">Загрузить файл</button>
+            <button id="evImportRosters" class="button small primary" type="button">Добавить составы</button>
           </div>
         </div>
-        <p class="muted">Всё событие одним файлом: команды, фото и лого, матчи, места и название. Им переносят событие на другой комп (например, на комп с сервером CS2) или отдают второму оператору. В файле есть пароль комнаты вебок — отдавай только своим.</p>
+        <p class="muted">«Добавить составы» переносит игроков и недостающие фото и логотипы из файла. Список матчей, ссылки и подписи компьютеров берутся из текущего события. «Загрузить файл» восстанавливает событие целиком. Файл события может содержать пароль комнаты вебок.</p>
         <p id="evStatus" class="event-status" role="status" aria-live="polite"></p>
         <input type="file" id="evFile" accept=".json,application/json" hidden>
+        <input type="file" id="evRosterFile" accept=".json,application/json" hidden>
         <button id="evClear" class="text-button danger" type="button">Очистить событие в этом браузере</button>
       </section>
       <section class="event-panel" aria-labelledby="eventDayHeading">

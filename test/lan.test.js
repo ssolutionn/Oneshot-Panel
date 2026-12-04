@@ -88,6 +88,30 @@ test('LAN seat links: ten links to type on the PCs, password included when set',
   assert.equal(locked[9].push, 'https://vdo.ninja/?room=k7qz&password=p%20w&broadcast&do&mute&mutespeaker&push=k7qzb5');
 });
 
+test('LAN roster places keep holes, and computer labels do not change webcam links', () => {
+  const lan = lanConfig({ ...LAN, seatMap: {
+    A1: { label: ' ПК 01 ', x: 0.25, y: 0.7 },
+    A2: { x: 1.5, y: 0 },
+    B5: { label: 'ПК 10' },
+    C1: { label: 'Лишнее место' }
+  }, teams: [{ id: 't1', name: 'Team', players: [
+    { id: 'p1', nick: 'Unassigned', slot: 0 },
+    { id: 'p2', nick: 'Second', slot: 2 },
+    { id: 'p3', nick: 'Fifth', slot: 5 },
+    { id: 'p4', nick: '', slot: 3 }
+  ] }] });
+  const [team] = lanTeams(lan);
+  const keys = defaultLineup(team);
+  assert.deepEqual(selectedPlayers(team, keys).map(player => player?.nick || ''), ['', 'Second', '', '', 'Fifth']);
+  const seated = seatTeam(team, 'a', keys, lan);
+  assert.equal(seated.players[1].id, 'k7qza2');
+  const moved = seatTeam(team, 'a', ['', team.players[0].key, '', '', team.players[2].key], lan);
+  assert.equal(moved.players[0].id, seated.players[1].id);
+  assert.equal(lanSeatLinks(lan)[0].push, lanSeatLinks(LAN)[0].push);
+  assert.deepEqual(lan.seatMap, { A1: { label: 'ПК 01', x: 0.25, y: 0.7 }, B5: { label: 'ПК 10' } });
+  assert.equal(lanSeatLinks(lan)[0].label, 'ПК 01');
+});
+
 test('event profile: a name and three hex colours, nothing else gets through', () => {
   assert.deepEqual(eventProfile({ name: '  Winter\nLAN  ', accent: '#FF0066', deep: '#102030', black: 'red' }),
     { name: 'Winter LAN', accent: '#ff0066', deep: '#102030', black: '' });

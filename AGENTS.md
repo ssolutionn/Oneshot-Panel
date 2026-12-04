@@ -69,7 +69,7 @@ Discord, журнал пауз. «Квалификации»: до 32 матче
   — `{format:'oneshot-event', v:1, lan, assets}`, в нём пароль комнаты; `evClear`). Правки — в
   `draft`, в app.js через `setLan` (во время набора с задержкой; поля не перерисовываются, пока в
   них пишут). Тексты людей — только как текст (`el()`), картинки — только data:image.
-  Данные (`core.lanConfig`, localStorage `oneshot-lan-v1`): `teams [{id, name, players [{id, nick}]}]`
+  Данные (`core.lanConfig`, localStorage `oneshot-lan-v1`): `teams [{id, name, players [{id, nick, slot?}]}]`
   (id `[a-z0-9]{1,16}`, новые — `lanId`), `matches [{id, time, stage, a, b, format}]`, префикс,
   пароль, `event` (название и три цвета). Старый текст «Команда: ник1, …» (`text`) один раз
   становится командами с id t1, t1p1…; фото по имени (`personKey`/`cardKey`) переносятся на id.
@@ -78,6 +78,11 @@ Discord, журнал пауз. «Квалификации»: до 32 матче
   с обеими командами — в форме расписания, ключ `['lan-match', id]`, `format` ставит формат вето).
   Вебка принадлежит месту: поток `<префикс>a1…a5` / `b1…b5`, комната = префикс (`lanSeatLinks`),
   `seatTeam` сажает выбранных, `cameraKey` = ['lan', id], ↻/✎ скрыты, ID потоков таблицы не трогаются.
+  `slot` в списке игроков — стартовое место 1–5, 0 — место ещё не задано; у старых составов без
+  `slot` действует прежний порядок. «Добавить составы» объединяет игроков и лого/фото из файла,
+  сохраняя матчи и настройки компьютеров. Карта компьютеров может читать опциональный
+  `lan.seatMap` по ключу A1–B5: `{label?, x?, y?}`, координаты 0–1 на площади схемы.
+  `lanSeatLinks` отдаёт эти же данные, в «Компы» карточка имеет `data-seat` и `data-seat-cam`.
   Фото и лого: `lan-event.js` — без DOM (тесты `test/lan-event.test.js`): `readZip`
   (stored/deflate через DecompressionStream, без ZIP64), `collectTeams`, хранение `AssetStore`:
   IndexedDB `oneshot-lan` по id команды/игрока (фото события в localStorage не помещаются;

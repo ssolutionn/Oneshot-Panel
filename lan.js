@@ -3,11 +3,11 @@
 // «Матчи», «Компы» and «Событие». app.js keeps the data (window.oneshotPanel
 // .lan / setLan); here it is edited right where it is shown. Names and nicks
 // from people go into the page as text only.
-import { lanSeatLinks, lanId, newLanPrefix, personKey, cardKey, mergeLanSchedule, LAN_LIMITS, LAN_SEATS, MATCH_FORMATS } from './core.js';
+import { lanSeatLinks, lanId, newLanPrefix, personKey, cardKey, mergeLanSchedule, lanPlayerSlot, LAN_LIMITS, LAN_SEATS, MATCH_FORMATS } from './core.js';
 import { showView } from './live.js';
 import { DEFAULT_TOURNAMENT } from './assets/veto-short-links.js';
 import {
-  readZip, collectTeams, AssetStore, indexedAssets, normalizeAssets, cardDocs, paletteFrom, DEFAULT_COLORS, ASSETS_STORE
+  readZip, collectTeams, AssetStore, indexedAssets, normalizeAssets, mergeEventRosters, cardDocs, paletteFrom, DEFAULT_COLORS, ASSETS_STORE
 } from './lan-event.js';
 import { processImage, drawCardPreview, drawThumb } from './lan-images.js';
 
@@ -151,8 +151,9 @@ async function paintSlots() {
   }
 }
 function playerRow(team, player, index) {
+  const explicit = team.players.some(p => Object.hasOwn(p, 'slot'));
   const nick = el('input', {
-    class: 'lt-nick', value: player.nick, maxLength: 40, placeholder: index < LAN_SEATS ? `Игрок ${index + 1}` : 'Запасной',
+    class: 'lt-nick', value: player.nick, maxLength: 40, placeholder: explicit ? 'Ник не указан' : index < LAN_SEATS ? `Игрок ${index + 1}` : 'Запасной',
     spellcheck: false, autocomplete: 'off', 'aria-label': `Ник игрока ${index + 1} в ${team.name || 'команде'}`,
     oninput: () => { player.nick = nick.value; commit(); countPlayers(team.id); },
     onchange: () => commit(true),
@@ -164,8 +165,21 @@ function playerRow(team, player, index) {
       if (next) next.focus(); else addPlayer(team.id);
     }
   });
-  return el('li', { class: 'lt-player', 'data-player-id': player.id },
+  const slotSelect = explicit ? el('select', {
+    class: 'lt-player-slot', 'aria-label': `Место игрока ${player.nick || index + 1}`,
+    onchange: () => {
+      player.slot = lanPlayerSlot(Number(slotSelect.value));
+      for (const other of team.players) if (other !== player && player.slot && other.slot === player.slot) other.slot = 0;
+      commit(true);
+      renderTeams();
+      $('ltGrid').querySelector(`[data-player-id="${player.id}"] .lt-player-slot`)?.focus();
+    }
+  }, ...Array.from({ length: LAN_SEATS + 1 }, (_, slot) => el('option', {
+    value: String(slot), text: slot ? String(slot) : '—', selected: slot === lanPlayerSlot(player.slot)
+  }))) : null;
+  return el('li', { class: `lt-player${explicit ? ' has-place' : ''}`, 'data-player-id': player.id },
     slot('photo', player.id, `Фото ${player.nick || `игрока ${index + 1}`}`), nick,
+    slotSelect,
     el('button', { type: 'button', class: 'text-button lt-card-btn', text: 'Карточка', title: 'Как игрок выглядит на карточке в OBS',
       onclick: () => openCard(team.id, player.id) }),
     el('button', { type: 'button', class: 'icon-button lt-remove', text: '×', 'aria-label': `Убрать игрока ${player.nick || index + 1}`,
@@ -180,8 +194,9 @@ function teamCard(team, duplicate) {
     onkeydown: event => { if (event.key === 'Enter') { event.preventDefault(); name.closest('.lt-card').querySelector('.lt-nick')?.focus(); } }
   });
   const rows = [];
+  const explicit = team.players.some(p => Object.hasOwn(p, 'slot'));
   team.players.forEach((player, index) => {
-    if (index === LAN_SEATS) rows.push(el('li', { class: 'lt-subs', text: 'Запасные' }));
+    if (!explicit && index === LAN_SEATS) rows.push(el('li', { class: 'lt-subs', text: 'Запасные' }));
     rows.push(playerRow(team, player, index));
   });
 
@@ -198,6 +213,11 @@ function teamCard(team, duplicate) {
 }
 function playersText(team) {
   const named = team.players.filter(p => p.nick.trim()).length;
+  if (team.players.some(p => Object.hasOwn(p, 'slot'))) {
+    const slots = team.players.filter(p => p.nick.trim() && lanPlayerSlot(p.slot)).map(p => p.slot);
+    const assigned = slots.filter((slot, index) => slots.indexOf(slot) === index && slots.lastIndexOf(slot) === index).length;
+    return `${assigned} с местом · ${named - assigned} без места`;
+  }
   return `${Math.min(named, LAN_SEATS)} в основе${named > LAN_SEATS ? ` · ${named - LAN_SEATS} запасн.` : ''}`;
 }
 function countPlayers(teamId) {
@@ -444,6 +464,7 @@ function renderSeats() {
   const lan = panel().lan();
   if (document.activeElement !== $('seatsPrefix')) $('seatsPrefix').value = lan.prefix;
   if (document.activeElement !== $('seatsPassword')) $('seatsPassword').value = lan.password;
+  if (document.activeElement?.classList.contains('seat-label')) return;
   const snapshot = panel().snapshot();
   const rows = [...document.querySelectorAll('#teamGrid .player-row')];
   const links = lan.prefix ? lanSeatLinks(lan) : [];
@@ -452,12 +473,24 @@ function renderSeats() {
     el('h3', { text: `${side.toUpperCase()} · ${(s ? snapshot.b : snapshot.a)?.name || (s ? 'вторая команда' : 'первая команда')}` }),
     ...Array.from({ length: LAN_SEATS }, (_, i) => {
       const link = links[s * LAN_SEATS + i];
+      const seat = link?.seat || `${side.toUpperCase()}${i + 1}`;
       const cam = rows[s * LAN_SEATS + i]?.dataset.cam || 'none';
       if (cam === 'live') live++;
       const who = (s ? snapshot.playersB : snapshot.playersA)?.[i]?.nick || '';
-      return el('div', { class: 'seat-card', 'data-seat-cam': cam },
-        el('b', { class: 'seat-name', text: link?.seat || `${side.toUpperCase()}${i + 1}` }),
+      const label = el('input', { class: 'seat-label', value: link?.label || '', placeholder: 'Подпись ПК',
+        maxLength: 24, autocomplete: 'off', 'aria-label': `Подпись компьютера ${seat}`,
+        onchange: () => {
+          draft.seatMap ||= {};
+          draft.seatMap[seat] = { ...draft.seatMap[seat], label: label.value.trim() };
+          commit(true);
+        },
+        onblur: () => requestAnimationFrame(renderSeats),
+        onkeydown: event => { if (event.key === 'Enter') label.blur(); }
+      });
+      return el('div', { class: 'seat-card', 'data-seat': seat, 'data-seat-cam': cam },
+        el('b', { class: 'seat-name', text: seat }),
         el('i', { class: 'seat-dot', 'aria-hidden': 'true' }),
+        label,
         el('span', { class: 'seat-who', text: who || 'место свободно' }),
         el('code', { class: 'seat-link', text: link?.push || '' }),
         el('button', { type: 'button', class: 'copy-icon', text: '⧉', title: `Копировать ссылку места ${link?.seat || ''}`,
@@ -506,15 +539,34 @@ function exportEvent() {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   setStatus('evStatus', `Файл скачан: ${lan.teams.length} команд, ${Object.keys(store.assets.photos).length} фото, ${lan.matches.length} матчей.`);
 }
-async function importEvent(file) {
+let importingEvent = false;
+async function importEvent(file, rostersOnly = false) {
+  if (importingEvent) return;
+  importingEvent = $('evImport').disabled = $('evImportRosters').disabled = true;
+  setStatus('evStatus', rostersOnly ? 'Добавляем составы…' : 'Загружаем событие…');
   try {
     if (!file || file.size > 60 * 1024 * 1024) throw new Error('нужен файл события до 60 МБ');
     const data = JSON.parse(await file.text());
     if (data?.format !== 'oneshot-event' || data.v !== 1 || !data.lan || typeof data.lan !== 'object') throw new Error('это не файл события Oneshot');
+    await loaded;
+    if (rostersOnly) {
+      const merged = mergeEventRosters(draft, data, store.assets);
+      if (!await store.save(merged.assets)) throw new Error('браузеру не хватило места для фото');
+      draft = merged.lan;
+      commit(true);
+      draft = structuredClone(panel().lan());
+      renderAll();
+      const count = merged.added ? `Добавлено игроков: ${merged.added}.` : 'Составы обновлены.';
+      const warning = merged.warnings.length ? ` Не поместились: ${merged.warnings.join(', ')}.` : '';
+      setStatus('evStatus', count + warning, Boolean(warning));
+      return;
+    }
     const assets = normalizeAssets(data.assets);
     const teams = Array.isArray(data.lan.teams) ? data.lan.teams.length : 0;
-    if (!window.confirm(`Заменить событие в этом браузере? В файле: ${teams} команд, ${Object.keys(assets.photos).length} фото. Текущие команды, фото и матчи пропадут.`)) return;
-    await loaded;
+    if (!window.confirm(`Заменить событие в этом браузере? В файле: ${teams} команд, ${Object.keys(assets.photos).length} фото. Текущие команды, фото и матчи пропадут.`)) {
+      setStatus('evStatus', '');
+      return;
+    }
     if (!await store.save(assets)) throw new Error('браузеру не хватило места для фото');
     draft = structuredClone({ ...data.lan, on: true });
     commit(true);
@@ -522,6 +574,7 @@ async function importEvent(file) {
     renderAll();
     setStatus('evStatus', `Событие загружено: ${draft.teams.length} команд, ${Object.keys(store.assets.photos).length} фото.`);
   } catch (error) { setStatus('evStatus', `Не загрузилось: ${error.message}.`, true); }
+  finally { importingEvent = $('evImport').disabled = $('evImportRosters').disabled = false; }
 }
 async function clearEvent() {
   if (!window.confirm('Очистить событие в этом браузере: все команды, фото, лого и матчи? Ссылки компов останутся.')) return;
@@ -600,7 +653,7 @@ function start() {
   $('seatsWatch').addEventListener('click', () => { $('watchCams').click(); renderSeats(); });
   $('seatsCopyAll').addEventListener('click', () => {
     const lan = panel().lan();
-    if (lan.prefix) panel().copy(lanSeatLinks(lan).map(link => `${link.seat}: ${link.push}`).join('\n'));
+    if (lan.prefix) panel().copy(lanSeatLinks(lan).map(link => `${link.seat}${link.label ? ` (${link.label})` : ''}: ${link.push}`).join('\n'));
   });
   $('seatsPrefix').addEventListener('change', () => changeSeats($('seatsPrefix').value.trim().toLowerCase(), panel().lan().password));
   $('seatsPassword').addEventListener('change', () => changeSeats(panel().lan().prefix, $('seatsPassword').value));
@@ -625,6 +678,8 @@ function start() {
   $('evExport').addEventListener('click', exportEvent);
   $('evImport').addEventListener('click', () => $('evFile').click());
   $('evFile').addEventListener('change', () => { const file = $('evFile').files[0]; $('evFile').value = ''; if (file) importEvent(file); });
+  $('evImportRosters').addEventListener('click', () => $('evRosterFile').click());
+  $('evRosterFile').addEventListener('change', () => { const file = $('evRosterFile').files[0]; $('evRosterFile').value = ''; if (file) importEvent(file, true); });
   $('evClear').addEventListener('click', clearEvent);
 
   document.addEventListener('oneshot:change', () => { paintLogos(); if (!$('seatsView').hidden) renderSeats(); });
