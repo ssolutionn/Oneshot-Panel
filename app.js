@@ -73,6 +73,7 @@ if (savedSource &&
 const LAN_STORE = eventStorage('oneshot-lan-v1');
 const EVENT_LAN = !customTournament && globalThis.oneshotEvent?.kind === 'manual';
 const venue = EVENT_LAN ? globalThis.oneshotEvent : null;
+if (venue?.slug?.startsWith('trudovye-rezervy')) $('includeCards').checked = true;
 const venueRows = venueCameraRows(venue);
 const venueBroadcasts = [...new Set(venueRows.map(row => row.broadcast))].sort((a, b) => a - b);
 const venueBroadcastStore = `oneshot-venue-broadcast-${venue?.slug}`;
