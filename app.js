@@ -22,6 +22,7 @@ const mlbbMode = game === 'mlbb';
 const pageEvent = globalThis.oneshotEvent;
 const dotaMode = (game === 'dota2' && pageEvent?.kind === 'manual') || pageEvent?.slug === 'dota2';
 const reservesProfile = game && /^trudovye-rezervy-(?:dota2|cs2)$/.test(pageEvent?.slug || '');
+const legacyTrurez = pageEvent?.slug === 'trurez';
 const customTournament = game ? tournamentProfile(game, location.search) : null;
 const eventStorage = key => customTournament ? `${key}-${game}-${customTournament.id}` :
   reservesProfile ? `${key}-${key.startsWith('oneshot-camera-') ? 'trurez' : pageEvent.slug}` :
@@ -34,7 +35,7 @@ const state = {
   veto: { format: 'BO3', first: 0, actions: [], matchKey: '' },
   cameras: readStorage(eventStorage('oneshot-camera-settings-v1')) || {}, cameraFrame: DEFAULT_CAMERA_LAYOUT_FRAME,
   pending: null, sheetTeams: [], streamIds: {}, regenAsk: '', exporting: false,
-  webcamMode: readStorage(eventStorage('oneshot-webcam-mode-v1')) || (reservesProfile ? 'lan' : 'online'),
+  webcamMode: readStorage(eventStorage('oneshot-webcam-mode-v1')) || (reservesProfile || legacyTrurez ? 'lan' : 'online'),
   vdoOptions: readStorage(eventStorage('oneshot-vdo-options-v1')) || { bitrate: 2500, fps: 30 }
 };
 let toastTimer, regenTimer, refreshId = 0, controller, templatePromise;
@@ -73,7 +74,7 @@ if (savedSource &&
 const LAN_STORE = eventStorage('oneshot-lan-v1');
 const EVENT_LAN = !customTournament && globalThis.oneshotEvent?.kind === 'manual';
 const venue = EVENT_LAN ? globalThis.oneshotEvent : null;
-if (venue?.slug?.startsWith('trudovye-rezervy')) $('includeCards').checked = true;
+if (venue?.slug?.startsWith('trudovye-rezervy') || legacyTrurez) $('includeCards').checked = true;
 const venueRows = venueCameraRows(venue);
 const venueBroadcasts = [...new Set(venueRows.map(row => row.broadcast))].sort((a, b) => a - b);
 const venueBroadcastStore = `oneshot-venue-broadcast-${venue?.slug}`;
@@ -89,7 +90,7 @@ function venueStageLabel(stage) {
 }
 function readLan(value) {
   const lan = lanConfig(value);
-  if (reservesProfile) Object.assign(lan, { prefix: pageEvent.cameras.room, password: '' });
+  if (reservesProfile || legacyTrurez) Object.assign(lan, { prefix: pageEvent.cameras.room, password: '' });
   for (const match of lan.matches) match.stage = venueStageLabel(match.stage).slice(0, 100);
   return lan;
 }
@@ -110,7 +111,7 @@ if (EVENT_LAN && initialLanSchedule?.length && !readStorage(LAN_SCHEDULE_SEEN)) 
 }
 // Repair the first Labor Reserves match in browsers that already seeded the
 // schedule and could remove a row. Keep the rest of the operator's schedule.
-const firstFinal = venue?.slug === 'trudovye-rezervy' && initialLanSchedule?.find(match => match.id === 'tr0501');
+const firstFinal = (venue?.slug === 'trudovye-rezervy' || legacyTrurez) && initialLanSchedule?.find(match => match.id === 'tr0501');
 const firstFinalRepair = `${LAN_STORE}-restore-tr0501`;
 if (firstFinal && !readStorage(firstFinalRepair)) {
   const recovered = mergeLanSchedule(state.lan, [firstFinal], venue.veto.format);
@@ -729,7 +730,7 @@ function activeVenueBroadcast() {
 }
 function venueLineup(team) {
   const keys = defaultLineup(team);
-  if (!venue?.slug?.startsWith('trudovye-rezervy')) return keys;
+  if (!venue?.slug?.startsWith('trudovye-rezervy') && !legacyTrurez) return keys;
   const used = new Set(keys.filter(Boolean));
   const remaining = team?.players.filter(player => player.nick && !used.has(player.key)) || [];
   for (let i = 0; i < LAN_SEATS; i++) if (!keys[i]) keys[i] = remaining.shift()?.key || '';
@@ -892,7 +893,7 @@ function reconcileKeys(team, keys) {
   // Seats the operator emptied on purpose stay empty.
   if (!keys.length || team && keys.some(Boolean) && !keys.some(key => available.has(key))) return venueLineup(team);
   const kept = keys.map(key => available.has(key) ? key : '');
-  if (!venue?.slug?.startsWith('trudovye-rezervy')) return kept;
+  if (!venue?.slug?.startsWith('trudovye-rezervy') && !legacyTrurez) return kept;
   const defaults = venueLineup(team);
   const used = new Set(kept.filter(Boolean));
   return Array.from({ length: LAN_SEATS }, (_, i) => kept[i] || (!used.has(defaults[i]) ? defaults[i] : ''));
@@ -1045,7 +1046,7 @@ async function refresh() {
         parseSchedule(schedule.value) : state.schedule, names);
     }
 
-    if (lan && names.length && venue?.slug?.startsWith('trudovye-rezervy') &&
+    if (lan && names.length && (venue?.slug?.startsWith('trudovye-rezervy') || legacyTrurez) &&
         (!state.matchKey || !state.keysA.some(Boolean) && !state.keysB.some(Boolean))) {
       const match = venueMatchForBroadcast(Number(preferredBroadcast) || venueBroadcasts[0]);
       if (match) selectScheduledMatch(match);
@@ -1271,7 +1272,7 @@ function render() {
             <span class="player-subline">${player ?
               (player.pc ? `<b class="seat-id">ПК ${player.pc} · ${escapeHtml(player.room)} · ${player.seat}</b> · ` :
                 player.seat ? `<b class="seat-id">Место ${player.seat}</b> · ` : '') +
-              (venue?.slug?.startsWith('trudovye-rezervy') && player.slot === 0 ? '<b>место уточнить</b> · ' : '') +
+              ((venue?.slug?.startsWith('trudovye-rezervy') || legacyTrurez) && player.slot === 0 ? '<b>место уточнить</b> · ' : '') +
               (player.gameRole ? `<b>${escapeHtml(player.gameRole)}</b> · ` : '') +
               (player.sheetId ? `<b class="new-id">${player.manualId ? 'Свой ID' : 'Новый ID'}</b> <button type="button" class="link-button"
                 data-unregen="${side}" data-slot="${i}"

@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "trurez",
+  "name": "Лига Трудовых Резервов",
+  "short": "ТР",
+  "kind": "manual",
+  "language": "ru",
+  "modules": {
+    "teams": true,
+    "matches": true,
+    "cameras": true,
+    "veto": false,
+    "seats": true,
+    "server": false,
+    "obs": true,
+    "settings": true,
+    "lobby": false,
+    "bookmakers": false
+  },
+  "veto": {
+    "format": "BO3",
+    "timerMinutes": 5,
+    "tournament": "Трудовые резервы"
+  },
+  "cameras": {
+    "frame": "wide",
+    "room": "trurez",
+    "rowRooms": "numbered"
+  },
+  "rosterAsset": "assets/events/trurez/rosters-2026.json",
+  "seating": [
+    {
+      "name": "Киберзона",
+      "groups": [
+        {
+          "broadcast": 1,
+          "side": "A",
+          "firstPc": 1
+        },
+        {
+          "broadcast": 2,
+          "side": "A",
+          "firstPc": 6
+        },
+        {
+          "broadcast": 3,
+          "side": "A",
+          "firstPc": 11
+        },
+        {
+          "broadcast": 1,
+          "side": "B",
+          "firstPc": 16
+        }
+      ]
+    },
+    {
+      "name": "VR-зона",
+      "groups": [
+        {
+          "broadcast": 3,
+          "side": "B",
+          "firstPc": 21
+        },
+        {
+          "broadcast": 2,
+          "side": "B",
+          "firstPc": 26,
+          "reversed": true
+        }
+      ]
+    }
+  ],
+  "schedule": [
+    {
+      "id": "tr0501",
+      "time": "11:00",
+      "stage": "05.12 · Трансляция 1 · Titan · Гранд-финал · приезд 10:00",
+      "team1": "Qlab",
+      "team2": "Aesthetics team"
+    },
+    {
+      "id": "tr0502",
+      "time": "11:00",
+      "stage": "05.12 · Трансляция 2 · Golden Divine · Финал НС · приезд 10:00",
+      "team1": "Russian Helicopters",
+      "team2": "SunBeams"
+    },
+    {
+      "id": "tr0503",
+      "time": "11:00",
+      "stage": "05.12 · Трансляция 3 · Ancient · Финал НС · приезд 10:00",
+      "team1": "Team Future",
+      "team2": "Elbrus team"
+    },
+    {
+      "id": "tr0504",
+      "time": "15:00",
+      "stage": "05.12 · Трансляция 1 · Golden Divine · Гранд-финал · приезд 13:30",
+      "team1": "DarkHorse",
+      "team2": ""
+    },
+    {
+      "id": "tr0505",
+      "time": "15:00",
+      "stage": "05.12 · Трансляция 2 · International · Финал НС · приезд 13:30",
+      "team1": "Dexterity",
+      "team2": "T-Memes"
+    },
+    {
+      "id": "tr0506",
+      "time": "15:00",
+      "stage": "05.12 · Трансляция 3 · Ancient · Гранд-финал · приезд 13:30",
+      "team1": "Team Polyus",
+      "team2": ""
+    },
+    {
+      "id": "tr0507",
+      "time": "19:00",
+      "stage": "05.12 · Трансляция 1 · International · Гранд-финал · приезд 17:30",
+      "team1": "Bariccade",
+      "team2": ""
+    },
+    {
+      "id": "tr0508",
+      "time": "19:00",
+      "stage": "05.12 · Трансляция 2 · Silver Divine · Гранд-финал · приезд 17:30",
+      "team1": "TOAZ · Dota 2",
+      "team2": "Atmosphere"
+    }
+  ]
+}
