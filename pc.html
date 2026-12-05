@@ -17,10 +17,11 @@
         <p id="cameraLaunchStatus" role="status">Выбери ПК на схеме.</p>
       </div>
       <a id="openLastPc" class="button" target="_blank" rel="noopener" hidden></a>
+      <a id="openVenueLanCheck" href="/pc?lan=1" class="button" hidden>Проверить ЛАН · Трансляция 1</a>
     </header>
     <div id="venueCameraMap" hidden>
       <div class="venue-launcher-tools">
-        <label>Эфир <select id="cameraBroadcast"><option value="">Все эфиры</option></select></label>
+        <label>Трансляция <select id="cameraBroadcast"><option value="">Все трансляции</option></select></label>
         <p id="venueCameraCount" role="status"></p>
       </div>
       <div class="venue-launcher-layout">
@@ -39,6 +40,13 @@
         </section>
       </div>
     </div>
+    <section id="venueLanCheck" hidden>
+      <div class="venue-launcher-tools">
+        <button id="venueLanToggle" class="button primary" type="button">Начать проверку</button>
+        <span id="venueLanCount" role="status"></span>
+      </div>
+      <div id="venueLanGrid" class="venue-lan-grid"></div>
+    </section>
   </main>
 </body>
 </html>

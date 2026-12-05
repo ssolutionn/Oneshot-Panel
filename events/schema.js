@@ -175,8 +175,9 @@ export function validateEvent(value) {
           if (!isObject(group) || !Number.isSafeInteger(group.broadcast) || group.broadcast < 1 ||
               !['A', 'B'].includes(group.side) || !Number.isSafeInteger(group.firstPc) || group.firstPc < 1 ||
               !Number.isSafeInteger(group.firstPc + LAN_SEATS - 1) ||
-              Object.keys(group).some(key => !['broadcast', 'side', 'firstPc'].includes(key))) {
-            bad(field, 'номер эфира, сторона A или B и номер первого ПК');
+              (group.reversed !== undefined && typeof group.reversed !== 'boolean') ||
+              Object.keys(group).some(key => !['broadcast', 'side', 'firstPc', 'reversed'].includes(key))) {
+            bad(field, 'номер трансляции, сторона, нижний номер ПК и необязательный обратный порядок');
             continue;
           }
           const key = `${group.broadcast}/${group.side}`;
@@ -209,11 +210,20 @@ export function validateEvent(value) {
   const cameras = value.cameras ?? {};
   if (!isObject(cameras)) bad('cameras', 'должен быть объектом');
   else {
-    for (const key of Object.keys(cameras)) if (!['frame', 'room'].includes(key)) bad(`cameras.${key}`, 'неизвестное поле');
+    for (const key of Object.keys(cameras)) if (!['frame', 'room', 'lanOnlyBroadcasts'].includes(key)) bad(`cameras.${key}`, 'неизвестное поле');
     if (cameras.frame !== undefined && !FRAMES.includes(cameras.frame)) bad('cameras.frame', FRAMES.join(', '));
     if (cameras.room !== undefined && (value.kind !== 'manual' || !value.seating?.length ||
         typeof cameras.room !== 'string' || !/^[a-z0-9]{2,12}$/.test(cameras.room))) {
       bad('cameras.room', 'публичный префикс 2–12 символов для ЛАН с рассадкой');
+    }
+    if (cameras.lanOnlyBroadcasts !== undefined) {
+      const broadcasts = new Set(Array.isArray(value.seating) ?
+        value.seating.flatMap(hall => Array.isArray(hall?.groups) ? hall.groups.map(group => group?.broadcast) : []) : []);
+      if (!cameras.room || !Array.isArray(cameras.lanOnlyBroadcasts) ||
+          new Set(cameras.lanOnlyBroadcasts).size !== cameras.lanOnlyBroadcasts.length ||
+          cameras.lanOnlyBroadcasts.some(n => !Number.isSafeInteger(n) || !broadcasts.has(n))) {
+        bad('cameras.lanOnlyBroadcasts', 'номера трансляций из рассадки для общей комнаты');
+      }
     }
   }
 
@@ -250,7 +260,8 @@ export function validateEvent(value) {
       ...(value.nameplatesAsset ? { nameplatesAsset: value.nameplatesAsset } : {}),
       ...(value.seating ? { seating: value.seating } : {}),
       veto: { pool: veto.pool ?? [...MAP_POOL], format: veto.format ?? 'BO3', timerMinutes: veto.timerMinutes ?? 5, tournament: veto.tournament ?? value.name },
-      cameras: { frame: cameras.frame ?? 'inner43', ...(cameras.room ? { room: cameras.room } : {}) },
+      cameras: { frame: cameras.frame ?? 'inner43', ...(cameras.room ? { room: cameras.room } : {}),
+        ...(cameras.lanOnlyBroadcasts?.length ? { lanOnlyBroadcasts: cameras.lanOnlyBroadcasts } : {}) },
       lobby: { faceit: value.lobby?.faceit ?? false },
       bookmakers: { match: value.bookmakers?.match ?? [] },
       operators: value.operators ?? []

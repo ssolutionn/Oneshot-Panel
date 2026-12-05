@@ -1,20 +1,25 @@
-import { LAN_SEATS, lanSeatLinks, lanStageBroadcast } from '../core.js';
+import { LAN_SEATS, lanSeatLinks, lanStageBroadcast, venueCameraRows, venuePcNumber } from '../core.js';
 import { CamWatch } from '../vdo.js';
 
 const $ = id => document.getElementById(id);
 const event = window.oneshotEvent;
 const prefix = event?.cameras?.room;
-const rows = event?.seating?.flatMap(hall => hall.groups) || [];
+const rows = venueCameraRows(event);
 const storageKey = `oneshot-camera-pc-${event?.slug}`;
 const pc = Number(location.pathname.match(/^\/([1-9]\d?)\/?$/)?.[1]);
 const cameraLinks = prefix && rows.length ? lanSeatLinks({ prefix }, rows) : [];
 const shortcut = cameraLinks.find(place => place.pc === pc);
+const diagnosticBroadcast = Number(new URLSearchParams(location.search).get('lan'));
 const cameraStates = { wait: 'Проверяем вебку', live: 'Вебка подключена', off: 'Вебка не подключена' };
 
 if (shortcut) {
   $('cameraLaunchStatus').textContent = `Открываем вебку ПК ${pc}…`;
   try { localStorage.setItem(storageKey, String(pc)); } catch { /* The link works without storage. */ }
   location.replace(shortcut.push);
+} else if (prefix && event?.cameras?.lanOnlyBroadcasts?.includes(diagnosticBroadcast)) {
+  const links = lanSeatLinks({ prefix }, rows.filter(row => row.broadcast === diagnosticBroadcast));
+  const { setupVenueLanCheck } = await import('./venue-lan-check.js');
+  setupVenueLanCheck(links, diagnosticBroadcast);
 } else if (cameraLinks.length) {
   mountMap();
 } else {
@@ -59,7 +64,7 @@ function mountMap() {
     selected = place;
     place.button.setAttribute('aria-pressed', 'true');
     $('cameraPc').textContent = `ПК ${place.pc}`;
-    $('cameraPcLocation').textContent = `${place.hall} · Эфир ${place.broadcast} · ${place.seat}`;
+    $('cameraPcLocation').textContent = `${place.hall} · Трансляция ${place.broadcast} · ${place.seat}`;
     $('cameraStart').href = `/${place.pc}`;
     $('cameraCopyStatus').textContent = '';
     if (matchBroadcast !== place.broadcast) {
@@ -78,7 +83,7 @@ function mountMap() {
   }
 
   for (const number of [...new Set(rows.map(row => row.broadcast))].sort((a, b) => a - b)) {
-    broadcast.add(new Option(`Эфир ${number}`, String(number)));
+    broadcast.add(new Option(`Трансляция ${number}`, String(number)));
   }
   for (const hall of event.seating) {
     const section = document.createElement('section');
@@ -92,17 +97,17 @@ function mountMap() {
       row.dataset.broadcast = group.broadcast;
       const label = document.createElement('span');
       label.className = 'venue-row-label';
-      label.textContent = `Эфир ${group.broadcast} · ${group.side}`;
+      label.textContent = `Трансляция ${group.broadcast} · ${group.side}`;
       const grid = document.createElement('div');
       grid.className = 'venue-pcs';
       for (let i = 0; i < LAN_SEATS; i++) {
-        const place = places.get(group.firstPc + i);
+        const place = places.get(venuePcNumber(group, i));
         const button = document.createElement('button');
         button.className = 'venue-pc';
         button.type = 'button';
         button.dataset.pc = place.pc;
         button.dataset.camera = 'wait';
-        button.setAttribute('aria-label', `ПК ${place.pc}, эфир ${group.broadcast}, место ${place.seat}`);
+        button.setAttribute('aria-label', `ПК ${place.pc}, трансляция ${group.broadcast}, место ${place.seat}`);
         button.setAttribute('aria-pressed', 'false');
         const number = document.createElement('strong');
         number.className = 'venue-pc-number';
@@ -155,6 +160,7 @@ function mountMap() {
   window.addEventListener('storage', e => { if (e.key === storageKey) showRemembered(); });
   selectPlace(places.get(showRemembered()) || cameraLinks[0]);
   $('venueCameraMap').hidden = false;
+  $('openVenueLanCheck').hidden = !event.cameras?.lanOnlyBroadcasts?.includes(1);
 
   const watch = new CamWatch((live, checking) => {
     for (const place of places.values()) {

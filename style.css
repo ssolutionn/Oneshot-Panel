@@ -1021,6 +1021,11 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 #cameraCopyStatus:empty { display:none; }
 #cameraPcStatus[data-camera="live"] { color:var(--success-ink); }
 #cameraPcStatus[data-camera="off"] { color:var(--red); }
+.venue-lan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); gap:10px; }
+.venue-lan-camera iframe { display:block; width:100%; aspect-ratio:16/9; border:0; border-radius:4px; background:var(--soft); }
+.venue-lan-camera p { margin:0; color:var(--muted); font-size:12px; }
+.venue-lan-camera p[data-camera="live"] { color:var(--success-ink); }
+.venue-lan-camera p[data-camera="off"] { color:var(--red); }
 @media(max-width:760px) {
   .venue-launcher-layout { grid-template-columns:minmax(0,1fr); }
 }

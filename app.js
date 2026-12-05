@@ -8,7 +8,7 @@ import {
   observerText, playerText, buildObs, safeFilename, validateMetadata,
   CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME, cameraPlacement, cameraSourceSize, cameraRect, cameraGeometry, turnCameraPlacement, normalizeCamera, cameraCss, cameraViewUrl,
   MAP_POOL, VETO_RULES, validateVeto, appendVeto, vetoText,
-  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, lanSeatLinks, lanStageBroadcast, personKey, cardKey, LAN_SEATS
+  lanConfig, lanTeams, lanSchedule, mergeLanSchedule, newLanPrefix, seatTeam, lanSeatLinks, lanStageBroadcast, venueCameraRows, personKey, cardKey, LAN_SEATS
 } from './core.js';
 import { BUILTIN_TOURNAMENTS, driveFolderId, savedTournaments, saveTournament, sheetTab,
   tournamentAssets, tournamentProfile, tournamentUrl } from './assets/tournament-profiles.js';
@@ -69,12 +69,20 @@ if (savedSource &&
 const LAN_STORE = eventStorage('oneshot-lan-v1');
 const EVENT_LAN = !customTournament && globalThis.oneshotEvent?.kind === 'manual';
 const venue = EVENT_LAN ? globalThis.oneshotEvent : null;
-const venueRows = venue?.seating?.flatMap(hall => hall.groups) || [];
+const venueRows = venueCameraRows(venue);
 const venueBroadcasts = [...new Set(venueRows.map(row => row.broadcast))].sort((a, b) => a - b);
 const venueBroadcastStore = `oneshot-venue-broadcast-${venue?.slug}`;
 let preferredBroadcast = readStorage(venueBroadcastStore);
 if (dotaMode && customTournament) document.documentElement.dataset.kind = 'sheets';
-state.lan = lanConfig(readStorage(LAN_STORE));
+function venueStageLabel(stage) {
+  return venueRows.length ? stage.replace(/(^|[^\p{L}])Эфир(?=\s+\d+)/giu, '$1Трансляция') : stage;
+}
+function readLan(value) {
+  const lan = lanConfig(value);
+  for (const match of lan.matches) match.stage = venueStageLabel(match.stage).slice(0, 100);
+  return lan;
+}
+state.lan = readLan(readStorage(LAN_STORE));
 if (EVENT_LAN !== state.lan.on) {
   state.lan = lanConfig({ ...state.lan, on: EVENT_LAN,
     prefix: state.lan.prefix || venue?.cameras?.room || newLanPrefix(crypto.getRandomValues(new Uint8Array(4))) });
@@ -257,7 +265,7 @@ $('matchTime').value =
     }).format(new Date());
 $('matchStage').value =
   typeof savedMatch?.stage === 'string' ?
-    savedMatch.stage.slice(0, 100) : '';
+    venueStageLabel(savedMatch.stage).slice(0, 100) : '';
 
 function persist() {
   writeStorage(matchStorageKey(), {
@@ -694,17 +702,22 @@ function matchVenueBroadcast() {
   return venueBroadcasts.includes(broadcast) ? broadcast : 0;
 }
 function activeVenueBroadcast() {
+  const fixed = Number(/^tr[a-z2-9]{6}([1-9])$/.exec(state.lan.prefix)?.[1]);
+  if (venueBroadcasts.includes(fixed)) return fixed;
   return matchVenueBroadcast() || (venueBroadcasts.includes(preferredBroadcast) ? preferredBroadcast : venueBroadcasts[0]);
 }
 function seatLinks(all = false) {
-  const rows = sharedVenue() ? (all ? venueRows : venueRows.filter(row => row.broadcast === activeVenueBroadcast())) : [];
-  return lanSeatLinks(state.lan, rows);
+  const broadcast = activeVenueBroadcast();
+  const rows = sharedVenue() ? (all ? venueRows : venueRows.filter(row => row.broadcast === broadcast)) : [];
+  return lanSeatLinks({ ...state.lan, lanOnly: !sharedVenue() && venue?.cameras?.lanOnlyBroadcasts?.includes(broadcast) }, rows);
 }
 function getTeam(side) {
   const team = state.teams.find(t => t.name === state[side]);
   if (!state.lan.on || !team) return team;
-  const rows = sharedVenue() ? venueRows.filter(row => row.broadcast === activeVenueBroadcast()) : [];
-  const seated = seatTeam(team, side, state[side === 'a' ? 'keysA' : 'keysB'], state.lan, rows);
+  const broadcast = activeVenueBroadcast();
+  const rows = sharedVenue() ? venueRows.filter(row => row.broadcast === broadcast) : [];
+  const lan = { ...state.lan, lanOnly: !sharedVenue() && venue?.cameras?.lanOnlyBroadcasts?.includes(broadcast) };
+  const seated = seatTeam(team, side, state[side === 'a' ? 'keysA' : 'keysB'], lan, rows);
   return { ...seated, players: seated.players.map(p => p.id ?
     { ...p, camera: playerCamera(p) } : p) };
 }
@@ -782,7 +795,7 @@ async function cardDocsNow(s = snapshot()) {
 // lan.js: another prefix is a new data source; edited teams keep the match,
 // lineups and veto where they still fit, and a renamed team stays chosen.
 function setLan(value) {
-  const next = lanConfig({ ...value, on: EVENT_LAN });
+  const next = readLan({ ...value, on: EVENT_LAN });
   // With LAN off the prefix is only kept for later: the sheets match stays.
   const sameSource = next.on === state.lan.on && (!next.on || next.prefix === state.lan.prefix);
   if (sameSource && !getTeam('a')?.players.length) state.keysA = [];

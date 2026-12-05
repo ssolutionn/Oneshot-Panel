@@ -3,7 +3,7 @@
 // «Матчи», «Компы» and «Событие». app.js keeps the data (window.oneshotPanel
 // .lan / setLan); here it is edited right where it is shown. Names and nicks
 // from people go into the page as text only.
-import { lanId, newLanPrefix, personKey, cardKey, mergeLanSchedule, lanPlayerSlot, lanStageBroadcast, LAN_LIMITS, LAN_SEATS, MATCH_FORMATS } from './core.js';
+import { lanId, newLanPrefix, personKey, cardKey, mergeLanSchedule, lanPlayerSlot, lanStageBroadcast, venuePcNumber, LAN_LIMITS, LAN_SEATS, MATCH_FORMATS } from './core.js';
 import { showView } from './live.js';
 import { DEFAULT_TOURNAMENT } from './assets/veto-short-links.js';
 import {
@@ -565,7 +565,7 @@ function setupVenueSeating() {
     if (venueBroadcasts.includes(saved)) venueBrowserBroadcast = saved;
   } catch { /* The browser can still use the selection in this session. */ }
   const broadcast = $('venueBroadcast');
-  broadcast.replaceChildren(...venueBroadcasts.map(n => el('option', { value: String(n), text: `Эфир ${n}` })));
+  broadcast.replaceChildren(...venueBroadcasts.map(n => el('option', { value: String(n), text: `Трансляция ${n}` })));
   broadcast.addEventListener('change', () => {
     venueBrowserBroadcast = Number(broadcast.value);
     venuePc = undefined;
@@ -575,10 +575,10 @@ function setupVenueSeating() {
   const halls = EVENT.seating.map(hall => {
     const groups = hall.groups.map(group => {
       const pcs = Array.from({ length: LAN_SEATS }, (_, index) => {
-        const pc = group.firstPc + index, seat = group.side + (index + 1);
+        const pc = venuePcNumber(group, index), seat = group.side + (index + 1);
         const player = el('span', { class: 'venue-player-name' });
         const button = el('button', { type: 'button', class: 'venue-pc', 'data-pc': pc,
-          'aria-label': `ПК ${pc}, эфир ${group.broadcast}, место ${seat}`, 'aria-pressed': 'false',
+          'aria-label': `ПК ${pc}, трансляция ${group.broadcast}, место ${seat}`, 'aria-pressed': 'false',
           onclick: () => { venuePc = pc; renderSeats(); }
         }, el('span', { class: 'venue-pc-number', text: String(pc) }),
         el('i', { class: 'seat-dot', 'aria-hidden': 'true' }), player);
@@ -586,7 +586,7 @@ function setupVenueSeating() {
         return button;
       });
       return el('div', { class: 'venue-row', 'data-broadcast': group.broadcast },
-        el('span', { class: 'venue-row-label', text: `Эфир ${group.broadcast} · ${group.side}` }),
+        el('span', { class: 'venue-row-label', text: `Трансляция ${group.broadcast} · ${group.side}` }),
         el('div', { class: 'venue-pcs' }, ...pcs));
     });
     return el('div', { class: 'venue-hall' }, el('h4', { text: hall.name }), ...groups);
@@ -638,9 +638,9 @@ function renderVenueSeating(lan, snapshot, cameras, links) {
   const team = connected && !differentMatch ? snapshot[selected.side] : null;
   const link = shared || connected ? bySeat.get(shared ? selected.pc : selected.seat) : null;
   $('venuePc').textContent = [`ПК ${selected.pc}`, link?.label].filter(Boolean).join(' · ');
-  const context = [selected.hall, `Эфир ${selected.broadcast}`, selected.seat, team?.name];
-  if (!connected) context.push(shared ? `Выбран эфир ${broadcast}` : `В этом браузере подключён эфир ${broadcast}`);
-  else if (differentMatch) context.push(`Выбран матч эфира ${matchBroadcast}`);
+  const context = [selected.hall, `Трансляция ${selected.broadcast}`, selected.seat, team?.name];
+  if (!connected) context.push(shared ? `Выбрана трансляция ${broadcast}` : `В этом браузере подключена трансляция ${broadcast}`);
+  else if (differentMatch) context.push(`Выбран матч трансляции ${matchBroadcast}`);
   if (shared || (connected && !differentMatch)) {
     context.push(({ live: 'Вебка в эфире', wait: 'Проверяем вебку', off: 'Вебка вне эфира' })[cameras.get(shared ? selected.pc : selected.seat)]);
   }
@@ -666,6 +666,7 @@ function renderSeats() {
   if (document.activeElement !== $('seatsPassword')) $('seatsPassword').value = lan.password;
   $('seatsVenueRoom').hidden = !EVENT?.cameras?.room || panel().sharedVenue();
   $('seatsLauncher').hidden = !panel().sharedVenue() || Boolean(lan.password);
+  $('seatsLanTest').hidden = !panel().sharedVenue() || Boolean(lan.password) || !EVENT?.cameras?.lanOnlyBroadcasts?.includes(1);
   if (document.activeElement?.classList.contains('seat-label')) return;
   const snapshot = panel().snapshot();
   const links = lan.prefix ? panel().seatLinks() : [];

@@ -56,7 +56,12 @@ if (tournamentMode) {
 }
 if (tournamentId) for (const id of ['teamsNavBtn','matchesNavBtn','seatsNavBtn','eventNavBtn',
   'viewLobby','qualificationsNavBtn','bookiesNavBtn','serverNavBtn']) $(id).hidden = true;
-if (panel.lan().on) $('viewPrep').textContent = 'Эфир';
+function labelBroadcast() {
+  if (!panel.lan().on) return;
+  const broadcast = panel.activeVenueBroadcast();
+  $('viewPrep').textContent = broadcast ? `Трансляция ${broadcast}` : 'Эфир';
+}
+labelBroadcast();
 document.documentElement.dataset.tabs = 'ready';
 // On the site the panel's veto has a tab of its own, under the captains' room
 // (the Claude artifact keeps it on the one page).
@@ -99,7 +104,7 @@ function matchPayload(s) {
   const players = [
     ...s.playersA.map(p => ({ ...p, team: s.a.name })),
     ...s.playersB.map(p => ({ ...p, team: s.b.name }))
-  ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', camera:p.camera,
+  ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', lanOnly: p.lanOnly === true, camera:p.camera,
     customPortrait: p.customPortrait, portraitFile: p.portraitFile }));
   return { title: `${s.a.name} vs ${s.b.name}`, match: { players, includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, mlbb:s.mlbb } };
 }
@@ -764,6 +769,7 @@ if (!tournamentMode) setInterval(() => {
 // ---------- follow the panel ----------
 function onChange() {
   const s = panel.snapshot();
+  labelBroadcast();
   syncObsSendButtons(s.matchError);
   $('copyJsonBtn').disabled = !!s.matchError || !s.template;
   syncWatcher();
