@@ -28,6 +28,7 @@
   },
   "rosterAsset": "assets/events/trudovye-rezervy/rosters-2026-portraits.json",
   "portraitCatalog": "assets/events/trudovye-rezervy/trurez-portraits.json",
+  "nameplatesAsset": "assets/events/trudovye-rezervy/obs-nameplates-2026.zip",
   "seating": [
     { "name": "Зал 1", "groups": [
       { "broadcast": 1, "side": "A", "firstPc": 1 },

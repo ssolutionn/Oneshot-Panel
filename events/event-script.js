@@ -27,6 +27,7 @@ function pageEvent(event) {
     ...(event.schedule.length ? { schedule: event.schedule } : {}),
     ...(event.rosterAsset ? { rosterAsset: event.rosterAsset } : {}),
     ...(event.portraitCatalog ? { portraitCatalog: event.portraitCatalog } : {}),
+    ...(event.nameplatesAsset ? { nameplatesAsset: event.nameplatesAsset } : {}),
     ...(event.seating ? { seating: event.seating } : {})
   };
 }

@@ -38,7 +38,7 @@ export const DEFAULT_BRAND = Object.freeze({
   ban: '#ed1637', pick: '#2fbf71', decider: '#f2c14e', ct: '#7fb2f0', t: '#f0a95e'
 });
 
-const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'rosterAsset', 'portraitCatalog', 'seating', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
+const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'rosterAsset', 'portraitCatalog', 'nameplatesAsset', 'seating', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHEET_ID = /^[\w-]{20,100}$/;
@@ -148,12 +148,13 @@ export function validateEvent(value) {
     }
   }
 
-  for (const asset of ['rosterAsset', 'portraitCatalog']) {
+  for (const asset of ['rosterAsset', 'portraitCatalog', 'nameplatesAsset']) {
     if (value[asset] === undefined) continue;
     const root = `assets/events/${value.slug}/`;
+    const format = asset === 'nameplatesAsset' ? /^[a-z0-9-]{1,60}\.zip$/ : /^[a-z0-9-]{1,60}\.json$/;
     if (value.kind !== 'manual' || typeof value[asset] !== 'string' || !value[asset].startsWith(root) ||
-        !/^[a-z0-9-]{1,60}\.json$/.test(value[asset].slice(root.length))) {
-      bad(asset, `файл JSON внутри ${root} для kind=manual`);
+        !format.test(value[asset].slice(root.length))) {
+      bad(asset, `файл ${asset === 'nameplatesAsset' ? 'ZIP' : 'JSON'} внутри ${root} для kind=manual`);
     }
   }
 
@@ -246,6 +247,7 @@ export function validateEvent(value) {
       schedule,
       ...(value.rosterAsset ? { rosterAsset: value.rosterAsset } : {}),
       ...(value.portraitCatalog ? { portraitCatalog: value.portraitCatalog } : {}),
+      ...(value.nameplatesAsset ? { nameplatesAsset: value.nameplatesAsset } : {}),
       ...(value.seating ? { seating: value.seating } : {}),
       veto: { pool: veto.pool ?? [...MAP_POOL], format: veto.format ?? 'BO3', timerMinutes: veto.timerMinutes ?? 5, tournament: veto.tournament ?? value.name },
       cameras: { frame: cameras.frame ?? 'inner43', ...(cameras.room ? { room: cameras.room } : {}) },

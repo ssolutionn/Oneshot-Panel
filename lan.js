@@ -836,6 +836,11 @@ function renderAll() {
 
 // ---------- wiring ----------
 function start() {
+  if (EVENT?.nameplatesAsset) {
+    const download = $('ltNameplates');
+    download.href = '/' + EVENT.nameplatesAsset;
+    download.hidden = false;
+  }
   $('ltAddTeam').addEventListener('click', addTeam);
   $('ltPickZip').addEventListener('click', () => $('ltZip').click());
   $('ltPickFolder').addEventListener('click', () => $('ltFolder').click());
