@@ -257,11 +257,12 @@ function escapeHtml(value) {
 function applyIds() {
   // A LAN seat's stream is fixed: the new IDs saved for the sheet players stay
   // untouched (pruning them against LAN keys would lose them for good).
-  const applied = state.lan.on || mlbbMode || customTournament ? { teams: state.sheetTeams } : applyStreamIds(state.sheetTeams, state.streamIds);
+  const canOverride = !state.lan.on && !customTournament && (!mlbbMode || validMlbbSeed(mlbbSeed));
+  const applied = canOverride ? applyStreamIds(state.sheetTeams, state.streamIds) : { teams: state.sheetTeams };
   state.teams = applied.teams.map(team=>({...team,players:team.players.map(player=>({
     ...player,camera:playerCamera(player)
   }))}));
-  if (state.lan.on || mlbbMode || customTournament) return;
+  if (!canOverride) return;
   state.streamIds = applied.saved;
   writeStorage(streamStorageKey(), state.streamIds);
 }
@@ -406,6 +407,7 @@ function openCamera(side,slot) {
   const url=new URL(cameraViewUrl(player, {}, selectedCameraFrame(), true));
   url.searchParams.set('b64css',btoa(cameraPreviewStyle(player.camera)));
   url.searchParams.set('darkmode','');url.searchParams.set('noaudio','');
+  $('cameraOpenVdo').href=viewUrl(player);
   cameraPreview.src=url.href;
   cameraPreviewLoading(true);
   cameraPreview.addEventListener('load',()=>{
@@ -644,6 +646,12 @@ function setStreamId(side, slot) {
   const id = vdoPushId(typed);
   if (!id) return toast('Нужен настоящий PUSH ID или полная ссылка VDO.Ninja с параметром push=.');
   if (id.length < 2) return toast('PUSH ID слишком короткий.');
+  if (mlbbMode && URL.canParse(typed)) {
+    const url = new URL(typed);
+    if (url.searchParams.get('room') !== player.room || (url.searchParams.get('password') || '') !== player.password) {
+      return toast('Это ссылка из другой комнаты. Отправь игроку ссылку из кнопки «Игроку».');
+    }
+  }
   const was = player.sheetId ?? player.id;
   if (id === was) delete state.streamIds[player.key];
   else state.streamIds[player.key] = { id, was, manual: true };
@@ -1122,8 +1130,8 @@ function render() {
               `Новая ссылка игроку ${player ? escapeHtml(player.nick) : ''}`}"
             title="${state.regenAsk === `${side}${i}` ? 'Нажми ещё раз — сделать новую ссылку' :
               'Новая ссылка игроку (если старая утекла)'}" ${!cameraReady ? 'disabled' : ''}
-            >${state.regenAsk === `${side}${i}` ? '✓?' : '↻'}</button>
-          <button class="copy-icon setid-icon" type="button" data-setid="${side}" data-slot="${i}"
+            >${state.regenAsk === `${side}${i}` ? '✓?' : '↻'}</button>`}
+          ${state.lan.on || customTournament ? '' : `<button class="copy-icon setid-icon" type="button" data-setid="${side}" data-slot="${i}"
             aria-label="Указать ID потока вручную ${player ? escapeHtml(player.nick) : ''}"
             title="Указать ID вручную (игрок зашёл по другой ссылке)" ${!cameraReady ? 'disabled' : ''}>✎</button>`}
           <button class="give-button" type="button" data-give="${side}" data-slot="${i}"
