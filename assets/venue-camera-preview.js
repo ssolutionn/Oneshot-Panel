@@ -4,8 +4,10 @@ import {
 } from '../core.js';
 
 const $ = id => document.getElementById(id);
-const CAMERA_STORE = 'oneshot-camera-settings-v1';
-const PORTRAIT_STORE = 'oneshot-camera-portrait-v1';
+const profile = window.oneshotEvent?.slug || '';
+const sharedReserves = document.documentElement.dataset.game && /^trudovye-rezervy-(?:dota2|cs2)$/.test(profile);
+const CAMERA_STORE = `oneshot-camera-settings-v1${sharedReserves ? '-trurez' : ''}`;
+const PORTRAIT_STORE = `oneshot-camera-portrait-v1${sharedReserves ? '-trurez' : ''}`;
 
 function savedObject(key) {
   try {

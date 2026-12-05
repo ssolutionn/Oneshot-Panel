@@ -739,7 +739,7 @@ export function seatTeam(team, side, keys, lan, groups = []) {
     players: team.players.map(p => {
       const i = keys.indexOf(p.key);
       return i >= 0 && i < LAN_SEATS ?
-        { ...p, ...restriction, ...(row?.room ? { rowRoom: true } : {}), id: row?.room ? vdoId(`${venuePcNumber(row, i)}pc`) : lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
+        { ...p, ...restriction, ...(row?.room ? { rowRoom: true, pc: venuePcNumber(row, i) } : {}), id: row?.room ? vdoId(`${venuePcNumber(row, i)}pc`) : lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
         { ...p, id: '', room, password, seat: '' };
     })
   };

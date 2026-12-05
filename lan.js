@@ -50,7 +50,8 @@ const teamOf = id => draft.teams.find(t => t.id === id);
 const eventName = () => draft.event.name || EVENT?.name || 'ЛАН';
 
 // Photos and logos: IndexedDB (lan-event.js AssetStore), by team and player id.
-const assetKey = EVENT?.slug === 'dota2' ? `${ASSETS_STORE}-dota2` : ASSETS_STORE;
+const assetKey = document.documentElement.dataset.game && /^trudovye-rezervy-(?:dota2|cs2)$/.test(EVENT?.slug || '') ?
+  `${ASSETS_STORE}-${EVENT.slug}` : EVENT?.slug === 'dota2' ? `${ASSETS_STORE}-dota2` : ASSETS_STORE;
 const store = new AssetStore({ key: assetKey, db: globalThis.indexedDB ? indexedAssets(globalThis.indexedDB, assetKey) : null });
 const loaded = store.load().then(migrateAssets).then(() => { renderTeams(); paintLogos(); paintPreview(); });
 // Photos imported before ids existed were kept by team name and nick.
@@ -254,7 +255,8 @@ function renderTeams() {
 }
 
 function setupPortraitCatalog() {
-  const asset = EVENT?.portraitCatalog;
+  const asset = EVENT?.portraitCatalog ||
+    (/^trudovye-rezervy-(?:dota2|cs2)$/.test(EVENT?.slug || '') ? 'assets/events/trudovye-rezervy/trurez-portraits.json' : '');
   if (!asset) return;
   const catalog = $('portraitCatalog');
   const search = $('portraitSearch');
@@ -521,7 +523,8 @@ function renderMatches() {
     const format = el('select', { class: 'em-format', 'aria-label': 'Формат',
       onchange: () => { match.format = format.value; commit(true); } },
     ...MATCH_FORMATS.map(f => el('option', { value: f, text: f, selected: match.format === f })));
-    return el('li', { class: `em-row${isLive ? ' live' : ''}`, 'data-match-id': match.id },
+    return el('li', { class: `em-row${isLive ? ' live' : ''}`, 'data-match-id': match.id,
+      'data-broadcast': lanStageBroadcast(match.stage) },
       el('span', { class: 'em-index', text: String(index + 1) }), time, stage,
       el('span', { class: 'em-teams' }, teamSelect(match, 'a'), el('span', { class: 'em-vs', text: 'vs' }), teamSelect(match, 'b')),
       format,
@@ -852,9 +855,14 @@ function renderAll() {
 
 // ---------- wiring ----------
 function start() {
-  if (EVENT?.nameplatesAsset) {
+  if (document.documentElement.dataset.game && EVENT?.slug) {
+    $('seatsLauncher').href = `/pc?game=${encodeURIComponent(document.documentElement.dataset.game)}&event=${encodeURIComponent(EVENT.slug)}`;
+  }
+  const nameplates = EVENT?.nameplatesAsset ||
+    (/^trudovye-rezervy-(?:dota2|cs2)$/.test(EVENT?.slug || '') ? 'assets/events/trudovye-rezervy/obs-nameplates-2026.zip' : '');
+  if (nameplates) {
     const download = $('ltNameplates');
-    download.href = '/' + EVENT.nameplatesAsset;
+    download.href = '/' + nameplates;
     download.hidden = false;
   }
   $('ltAddTeam').addEventListener('click', addTeam);

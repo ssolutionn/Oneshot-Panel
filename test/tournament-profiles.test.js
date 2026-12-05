@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tournamentProfile, tournamentUrl, tournamentAssets, driveFolderId, sheetTab } from '../assets/tournament-profiles.js';
+import { BUILTIN_TOURNAMENTS, tournamentProfile, tournamentUrl, tournamentAssets, driveFolderId, sheetTab } from '../assets/tournament-profiles.js';
 import { playerDestination } from '../assets/vdo-player-links.js';
 
 test('a tournament URL carries its Sheets tabs and Drive folder across browsers', () => {
@@ -13,6 +13,17 @@ test('a tournament URL carries its Sheets tabs and Drive folder across browsers'
   assert.deepEqual(sheetTab(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=0`), { id, gid:'0' });
   assert.equal(sheetTab(`https://docs.google.com.example/spreadsheets/d/${id}/edit#gid=0`), null);
   assert.equal(driveFolderId(`https://drive.google.com/drive/u/0/folders/${drive}`), drive);
+});
+
+test('built-in Labor Reserves events stay in their game menus', () => {
+  for (const game of ['dota2', 'cs2']) {
+    const slug = `trudovye-rezervy-${game}`;
+    const event = BUILTIN_TOURNAMENTS[game].find(row => row.slug === slug);
+    assert.ok(event);
+    assert.equal(tournamentUrl(game, event, 'https://panel.example').href,
+      `https://panel.example/?game=${game}&event=${slug}`);
+    assert.equal(tournamentProfile(game, `?game=${game}&event=${slug}`), null);
+  }
 });
 
 test('materials accept Drive file URLs and separate portraits from team logos', () => {

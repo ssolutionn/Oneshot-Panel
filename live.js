@@ -26,7 +26,8 @@ const $ = id => document.getElementById(id);
 const panel = window.oneshotPanel;
 const OBS_STORE = 'oneshot-obs', CAMS_STORE = 'oneshot-watch-cams';
 const profile = EVENT?.slug;
-const tournamentMode = profile === 'women-cyberclash-mlbb' || profile === 'dota2';
+const tournamentMode = profile === 'women-cyberclash-mlbb' || profile === 'dota2' ||
+  /^trudovye-rezervy-(?:dota2|cs2)$/.test(profile || '');
 const tournamentId = panel.snapshot().tournamentId;
 const eventKey = key => tournamentId ? `${key}-${tournamentId}` : key;
 const VIEW_STORE = eventKey(tournamentMode ? `oneshot-view-${profile}` : 'oneshot-view');
@@ -50,7 +51,7 @@ const views = [['teams', 'teamsNavBtn', 'teamsView'], ['matches', 'matchesNavBtn
 const MODULE_TABS = { teams: 'teamsNavBtn', matches: 'matchesNavBtn', cameras: 'viewPrep', veto: 'vetoNavBtn',
   lobby: 'viewLobby', seats: 'seatsNavBtn', obs: 'obsNavBtn', bookmakers: 'bookiesNavBtn', settings: 'eventNavBtn' };
 if (EVENT) for (const [module, tab] of Object.entries(MODULE_TABS)) $(tab).hidden = !EVENT.modules?.[module];
-if (tournamentMode) {
+if (tournamentMode || EVENT?.kind === 'manual') {
   $('qualificationsNavBtn').hidden = true;
   $('serverNavBtn').hidden = true;
 }

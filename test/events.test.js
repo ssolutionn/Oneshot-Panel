@@ -7,7 +7,7 @@ import {
   validateEvent, loadEvent, enabledModules, assetPathValid, contrast, brandWarnings,
   MODULES, COLOR_KEYS, DEFAULT_BRAND, EVENT_VERSION
 } from '../events/schema.js';
-import { DEFAULT_SOURCE, MAP_POOL, CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME } from '../core.js';
+import { DEFAULT_SOURCE, MAP_POOL, CAMERA_FRAMES, DEFAULT_CAMERA_LAYOUT_FRAME, lanSeatLinks, venueCameraRows } from '../core.js';
 import { TIMERS } from '../veto-room.js';
 
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -30,6 +30,30 @@ test('the main panel resolves each game before paint without changing a dedicate
   assert.deepEqual(dota.dataset, { game: 'dota2', kind: 'manual', event: 'dota2' });
   assert.deepEqual(enabledModules(dota.event), ['teams', 'matches', 'cameras', 'seats', 'obs', 'settings']);
   assert.deepEqual(open(json('events/reu/event.json'), 'dota2').dataset, { kind: 'manual', event: 'reu' });
+});
+
+test('Labor Reserves appear as separate Dota and CS2 events on the shared panel', () => {
+  const main = cyberclash();
+  for (const [game, slug, count, teamPrefix] of [
+    ['dota2', 'trudovye-rezervy-dota2', 8, 'dt'],
+    ['cs2', 'trudovye-rezervy-cs2', 12, 'ct']
+  ]) {
+    const manifest = json(`events/${slug}/event.json`);
+    const event = loadEvent(manifest);
+    const dataset = {}, window = {};
+    runInNewContext(eventScript(main), { document: { documentElement: { dataset } }, window,
+      URLSearchParams, location: { search: `?game=${game}&event=${slug}` } });
+    assert.deepEqual(dataset, { game, kind: 'manual', event: slug });
+    assert.equal(window.oneshotEvent.schedule.length, count);
+    assert.equal(event.modules.veto, false);
+    assert.equal(event.modules.server, false);
+    const roster = json(manifest.rosterAsset);
+    assert.ok(roster.lan.teams.length > 0);
+    assert.ok(roster.lan.teams.every(team => team.id.startsWith(teamPrefix)));
+    const links = lanSeatLinks({ prefix: event.cameras.room }, venueCameraRows(event));
+    assert.equal(new Set(links.map(link => link.id)).size, 30);
+    assert.equal(links.find(link => link.pc === 4).push, 'https://vdo.ninja/?room=1row&id=4pc');
+  }
 });
 
 test('the CyberClash manifest is valid and every default is filled in', () => {

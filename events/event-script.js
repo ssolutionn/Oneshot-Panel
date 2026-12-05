@@ -5,6 +5,8 @@
 import { MODULES, loadEvent } from './schema.js';
 import { MLBB_SOURCE } from '../core.js';
 import dota from './dota2/event.json' with { type: 'json' };
+import reservesDota from './trudovye-rezervy-dota2/event.json' with { type: 'json' };
+import reservesCs2 from './trudovye-rezervy-cs2/event.json' with { type: 'json' };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 export const DEFAULT_EVENT = 'cyberclash';
@@ -50,12 +52,20 @@ export function eventScript(manifest) {
     `${root}.event=${JSON.stringify(event.slug)};${root}.kind=${JSON.stringify(event.kind)};\n`;
   if (event.slug !== DEFAULT_EVENT) return script;
   const profiles = { mlbb: pageEvent(loadEvent(mlbb)), dota2: pageEvent(loadEvent(dota)) };
+  const builtins = {
+    dota2: { 'trudovye-rezervy-dota2': pageEvent(loadEvent(reservesDota)) },
+    cs2: { 'trudovye-rezervy-cs2': pageEvent(loadEvent(reservesCs2)) }
+  };
   return script + `{
-    const game = new URLSearchParams(location.search).get('game');
+    const params = new URLSearchParams(location.search);
+    const game = params.get('game');
     const profiles = ${JSON.stringify(profiles)};
+    const builtins = ${JSON.stringify(builtins)};
     const dataset = ${root};
     dataset.game = Object.hasOwn(profiles, game) ? game : 'cs2';
-    const profile = profiles[dataset.game];
+    const requested = params.get('event');
+    const profile = Object.hasOwn(builtins[dataset.game] || {}, requested) ?
+      builtins[dataset.game][requested] : profiles[dataset.game];
     if (profile) {
       window.oneshotEvent = Object.freeze(profile);
       dataset.event = profile.slug;

@@ -96,6 +96,7 @@
       <span id="camTotal" class="cam-total">Статус вебок выключен</span>
     </div><!-- /web-only -->
 
+    <!-- web-only --><section id="venueAirCameras" class="venue-air-cameras" aria-label="Постоянные вебки компьютеров" hidden></section><!-- /web-only -->
     <section id="teamGrid" class="team-grid" aria-label="Составы двух команд">
       <div class="empty-panel">Загружаем составы…</div>
     </section>
@@ -630,7 +631,7 @@
         <input type="file" id="evRosterFile" accept=".json,application/json" hidden>
         <button id="evClear" class="text-button danger" type="button">Очистить событие в этом браузере</button>
       </section>
-      <section class="event-panel" aria-labelledby="eventDayHeading">
+      <section id="eventDayGuide" class="event-panel" aria-labelledby="eventDayHeading">
         <div class="panel-heading"><div><span class="eyebrow">ИНСТРУКЦИЯ</span><h2 id="eventDayHeading">ЛАН по шагам</h2></div></div>
         <ol class="event-steps">
           <li><b>Команды</b> — названия, лого и игроки (или папка с Drive одной кнопкой).</li>
@@ -893,6 +894,12 @@
     </form>
   </dialog><!-- /web-only -->
 
+  <!-- web-only --><dialog id="venueAirPreview" class="venue-air-preview" aria-labelledby="venueAirPreviewHeading">
+    <div class="dialog-head"><h2 id="venueAirPreviewHeading">Просмотр вебки</h2><button id="venueAirPreviewClose" class="icon-button" type="button" aria-label="Закрыть">×</button></div>
+    <p id="venueAirPreviewPlace" class="muted"></p>
+    <div id="venueAirPreviewStage" class="venue-air-preview-stage"></div>
+    <p class="muted">Это просмотр потока с компьютера. Ссылка игрока запускает отправку видео только на игровом ПК.</p>
+  </dialog><!-- /web-only -->
   <dialog id="cameraDialog" class="camera-dialog" aria-labelledby="cameraHeading">
     <div class="camera-toolbar">
       <div class="dialog-head">

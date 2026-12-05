@@ -8,6 +8,7 @@
   --camera-loading-ink:#9babb5;
   --camera-preview-image:url('assets/camera/oneshot-preview.png');
   --on-accent:#fff; --success:#239b56; --success-bg:#e7f5ec; --success-ink:#176738;
+  --venue-orange:#a8510b; --venue-purple:#7943b5;
   --focus:#246bde; --map-base:#3a4544; --map-ink:#fff; --map-shade:#0009;
   --map-ban:#ed1637; --map-pick:#33814a; --map-decider:#59616c;
   --panel-shadow:0 20px 70px #18202f0b,0 2px 8px #18202f05;
@@ -95,6 +96,10 @@ select optgroup { background-color:var(--surface); color:var(--muted); }
 :root[data-event=dota2] .section-nav a[href="#veto"],
 :root[data-event=dota2] #povExportBtn,
 :root[data-event=dota2][data-kind=manual] .nav-tools { display:none; }
+:root[data-event^="trudovye-rezervy-"] .section-nav a[href="#veto"],
+:root[data-event^="trudovye-rezervy-"] #povExportBtn,
+:root[data-event^="trudovye-rezervy-"] #lmTemplate,
+:root[data-event^="trudovye-rezervy-"] #eventDayGuide { display:none; }
 .nav-tools { margin-left:auto; display:flex; gap:18px; align-items:center; }
 .nav-button { border:0; background:transparent; color:var(--muted); font-size:11px; padding:8px 0; min-height:36px; }
 .nav-button:hover { color:var(--ink); }
@@ -954,15 +959,23 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .team-card .team-letter.has-logo { clip-path:none; background:var(--logo-plate); border-radius:10px; width:46px; height:46px; margin:0; }
 .team-letter.has-logo canvas { width:40px; height:40px; }
 /* «Матчи» */
-.em-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
-.em-row { display:grid; grid-template-columns:24px 104px minmax(120px,1fr) minmax(0,2fr) 80px auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-left:4px solid var(--btn-line); border-radius:8px; background:var(--surface-2); }
-.em-row.live { border-left-color:var(--success); }
-.em-index { font-size:12px; font-weight:700; color:var(--muted); }
-.em-row input,.em-row select { min-width:0; width:100%; padding:8px 9px; border:1px solid var(--field-line); border-radius:5px; background:var(--field); color:var(--ink); font-size:12px; }
-.em-teams { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; min-width:0; }
-.em-vs { font-size:10px; font-weight:700; color:var(--muted); }
+.em-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.em-row { --match-accent:var(--btn-line); display:grid; grid-template-columns:42px 116px minmax(0,1fr) 90px auto; grid-template-areas:'number time stage format action' 'teams teams teams teams teams' 'roster roster roster roster roster'; align-items:center; gap:10px 12px; padding:14px; border:1px solid var(--line); border-top:3px solid var(--match-accent); border-radius:12px; background:var(--surface); box-shadow:var(--panel-shadow); }
+.em-row[data-broadcast="1"] { --match-accent:var(--focus); }
+.em-row[data-broadcast="2"] { --match-accent:var(--venue-orange); }
+.em-row[data-broadcast="3"] { --match-accent:var(--venue-purple); }
+.em-row.live { background:var(--surface-2); }
+.em-index { grid-area:number; display:grid; place-items:center; width:38px; height:38px; border:1px solid var(--match-accent); border-radius:50%; font-size:15px; font-weight:800; color:var(--ink); }
+.em-row input,.em-row select { min-width:0; width:100%; padding:9px 10px; border:1px solid var(--field-line); border-radius:7px; background:var(--field); color:var(--ink); font-size:12px; }
+.em-row .em-time { grid-area:time; font-weight:700; }
+.em-row .em-stage { grid-area:stage; }
+.em-row .em-format { grid-area:format; }
+.em-row > .button,.em-row > .em-live { grid-area:action; justify-self:end; }
+.em-teams { grid-area:teams; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; min-width:0; padding:12px; border:1px solid var(--divider); border-radius:9px; background:var(--surface-2); }
+.em-teams .em-team { min-height:42px; font-size:14px; font-weight:700; }
+.em-vs { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--soft); font-size:10px; font-weight:800; color:var(--muted); }
 .em-live { font-size:11px; font-weight:700; color:var(--success-ink); white-space:nowrap; }
-.em-rosters { grid-column:1/-1; min-width:0; border-top:1px solid var(--line); padding-top:7px; }
+.em-rosters { grid-area:roster; min-width:0; border-top:1px solid var(--line); padding-top:10px; }
 .em-rosters > summary { cursor:pointer; font-size:12px; font-weight:650; }
 .em-roster-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:8px; }
 .em-roster { min-width:0; }
@@ -996,8 +1009,8 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .venue-row { --venue-accent:var(--focus); min-width:0; display:grid; gap:8px; padding:10px; border:2px solid var(--venue-accent); border-left-width:5px; border-radius:9px; background:var(--surface-2); }
 .venue-row.is-muted { opacity:.58; filter:saturate(.75); transition:opacity .2s ease; }
 .venue-row.is-muted:hover,.venue-row.is-muted:focus-within { opacity:.9; }
-.venue-row[data-broadcast="2"] { --venue-accent:#a8510b; }
-.venue-row[data-broadcast="3"] { --venue-accent:#7943b5; }
+.venue-row[data-broadcast="2"] { --venue-accent:var(--venue-orange); }
+.venue-row[data-broadcast="3"] { --venue-accent:var(--venue-purple); }
 .venue-row-label { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; color:var(--sub); font-size:10px; }
 .venue-row-label strong { color:var(--ink); font-size:17px; }
 .venue-row-room { color:var(--muted); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:11px; }
@@ -1084,12 +1097,31 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .seat-who { grid-area:who; font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .seat-card .copy-icon { grid-area:copy; }
 .seat-link { grid-area:link; color:var(--muted); font-size:10px; }
+:root[data-event^="trudovye-rezervy-"] .seat-settings,:root[data-event^="trudovye-rezervy-"] #seatsNote { display:none; }
+.venue-air-cameras { margin:0 0 16px; padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.venue-air-cameras[hidden] { display:none; }
+.venue-air-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+.venue-air-head h2 { font-size:17px; }
+.venue-air-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+.venue-air-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.venue-air-card { min-width:0; display:grid; gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+.venue-air-card > div:first-child { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.venue-air-card strong { font-size:15px; }
+.venue-air-card span { color:var(--muted); font-size:11px; }
+.venue-air-card code { overflow-wrap:anywhere; color:var(--sub); font-size:10px; }
+.venue-air-actions { display:flex; flex-wrap:wrap; gap:5px; }
+.venue-air-actions .button { min-height:28px; padding:5px 7px; }
+.venue-air-preview { width:min(820px,calc(100% - 24px)); }
+.venue-air-preview .dialog-head { display:flex; align-items:center; justify-content:space-between; }
+.venue-air-preview-stage { width:100%; aspect-ratio:16/9; overflow:hidden; border:1px solid var(--line); border-radius:8px; background:var(--camera-stage); }
+.venue-air-preview-stage iframe { display:block; width:100%; height:100%; border:0; }
+@media(max-width:1100px) { .venue-air-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:680px) { .venue-air-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .seat-settings { display:grid; grid-template-columns:minmax(0,180px) minmax(0,240px) auto; align-items:end; gap:12px; margin-top:14px; font-size:12px; }
 #seatsNote { margin-top:8px; font-size:11px; }
 @media(max-width:900px) {
-  .em-row { grid-template-columns:24px 96px minmax(0,1fr) 76px; }
-  .em-teams { grid-column:2/-1; grid-row:2; }
-  .em-row > .button,.em-row > .em-live { grid-column:2/4; grid-row:3; justify-self:start; }
+  .em-row { grid-template-columns:42px 116px minmax(0,1fr) 90px; grid-template-areas:'number time stage format' 'teams teams teams teams' 'action action action action' 'roster roster roster roster'; }
+  .em-row > .button,.em-row > .em-live { justify-self:start; }
 }
 @media(max-width:680px) {
   .event-title { display:none; }
@@ -1101,10 +1133,9 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
   .seat-grid { grid-template-columns:minmax(0,1fr); }
   .seat-settings { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
   .seat-settings .text-button { grid-column:1/-1; justify-self:start; }
-  .em-row { grid-template-columns:20px minmax(0,1fr) 70px; }
-  .em-row .em-stage { grid-column:2/-1; grid-row:2; }
-  .em-teams { grid-column:1/-1; grid-row:3; }
-  .em-row > .button,.em-row > .em-live { grid-column:1/3; grid-row:4; }
+  .em-row { grid-template-columns:42px minmax(0,1fr) 82px; grid-template-areas:'number time format' 'stage stage stage' 'teams teams teams' 'action action action' 'roster roster roster'; }
+  .em-teams { padding:8px; gap:6px; }
+  .em-teams .em-team { font-size:12px; }
 }
 #serverGuide { margin:0 16px 16px; }
 .event-look .lan-colors label { display:flex; align-items:center; gap:8px; font-size:12px; }
