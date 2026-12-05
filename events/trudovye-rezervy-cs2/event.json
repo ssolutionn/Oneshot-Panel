@@ -1,0 +1,160 @@
+{
+  "v": 1,
+  "slug": "trudovye-rezervy-cs2",
+  "name": "Трудовые резервы · CS2",
+  "short": "Резервы CS2",
+  "kind": "manual",
+  "language": "ru",
+  "modules": {
+    "teams": true,
+    "matches": true,
+    "cameras": true,
+    "veto": false,
+    "seats": true,
+    "server": false,
+    "obs": true,
+    "settings": true,
+    "lobby": false,
+    "bookmakers": false
+  },
+  "veto": {
+    "format": "BO3",
+    "timerMinutes": 5,
+    "tournament": "Трудовые резервы"
+  },
+  "cameras": {
+    "frame": "wide",
+    "room": "trurez",
+    "rowRooms": "numbered"
+  },
+  "rosterAsset": "assets/events/trudovye-rezervy-cs2/rosters-2026.json",
+  "seating": [
+    {
+      "name": "Киберзона",
+      "groups": [
+        {
+          "broadcast": 1,
+          "side": "A",
+          "firstPc": 1
+        },
+        {
+          "broadcast": 2,
+          "side": "A",
+          "firstPc": 6
+        },
+        {
+          "broadcast": 3,
+          "side": "A",
+          "firstPc": 11
+        },
+        {
+          "broadcast": 1,
+          "side": "B",
+          "firstPc": 16
+        }
+      ]
+    },
+    {
+      "name": "VR-зона",
+      "groups": [
+        {
+          "broadcast": 3,
+          "side": "B",
+          "firstPc": 21
+        },
+        {
+          "broadcast": 2,
+          "side": "B",
+          "firstPc": 26,
+          "reversed": true
+        }
+      ]
+    }
+  ],
+  "schedule": [
+    {
+      "id": "tr0601",
+      "time": "10:00",
+      "stage": "06.12 · Трансляция 1 · Golden Global · Финал НС · приезд 09:00",
+      "team1": "duttdutt",
+      "team2": "SOYUZzz"
+    },
+    {
+      "id": "tr0602",
+      "time": "10:00",
+      "stage": "06.12 · Трансляция 2 · Golden Supreme · Финал НС · приезд 09:00",
+      "team1": "Roscosmos",
+      "team2": "UAPO"
+    },
+    {
+      "id": "tr0603",
+      "time": "10:00",
+      "stage": "06.12 · Трансляция 3 · Golden Guardian · Финал НС · приезд 09:00",
+      "team1": "Nestro",
+      "team2": "KEMZ"
+    },
+    {
+      "id": "tr0604",
+      "time": "13:15",
+      "stage": "06.12 · Трансляция 1 · Golden Global · Гранд-финал · приезд 12:00",
+      "team1": "comaTOZ",
+      "team2": ""
+    },
+    {
+      "id": "tr0605",
+      "time": "13:15",
+      "stage": "06.12 · Трансляция 2 · Golden Supreme · Гранд-финал · приезд 12:00",
+      "team1": "ekapustaCSposse",
+      "team2": ""
+    },
+    {
+      "id": "tr0606",
+      "time": "13:15",
+      "stage": "06.12 · Трансляция 3 · Golden Guardian · Гранд-финал · приезд 12:00",
+      "team1": "NIII",
+      "team2": ""
+    },
+    {
+      "id": "tr0607",
+      "time": "16:30",
+      "stage": "06.12 · Трансляция 1 · Silver Global · Гранд-финал · приезд 15:00",
+      "team1": "Bazalt",
+      "team2": "TOAZ · CS2"
+    },
+    {
+      "id": "tr0608",
+      "time": "16:30",
+      "stage": "06.12 · Трансляция 2 · Golden Eagle · Финал НС · приезд 15:00",
+      "team1": "CHIBZIKI",
+      "team2": "GazEnergy"
+    },
+    {
+      "id": "tr0609",
+      "time": "16:30",
+      "stage": "06.12 · Трансляция 3 · Silver Eagle · Гранд-финал · приезд 15:00",
+      "team1": "AFLT",
+      "team2": "ShifTeam"
+    },
+    {
+      "id": "tr0610",
+      "time": "19:45",
+      "stage": "06.12 · Трансляция 1 · Silver Supreme · Гранд-финал · приезд 18:30",
+      "team1": "ETAGI Team",
+      "team2": "SyberStar"
+    },
+    {
+      "id": "tr0611",
+      "time": "19:45",
+      "stage": "06.12 · Трансляция 2 · Golden Eagle · Гранд-финал · приезд 18:30",
+      "team1": "RDC Esports",
+      "team2": ""
+    },
+    {
+      "id": "tr0612",
+      "time": "19:45",
+      "stage": "06.12 · Трансляция 3 · Silver Guardian · Гранд-финал · приезд 18:30",
+      "team1": "Работяги из НИТИ",
+      "team2": "#ЛУЧШЕПОЕЗДОМ 2"
+    }
+  ]
+}

@@ -26,7 +26,8 @@ const $ = id => document.getElementById(id);
 const panel = window.oneshotPanel;
 const OBS_STORE = 'oneshot-obs', CAMS_STORE = 'oneshot-watch-cams';
 const profile = EVENT?.slug;
-const tournamentMode = profile === 'women-cyberclash-mlbb' || profile === 'dota2';
+const tournamentMode = profile === 'women-cyberclash-mlbb' || profile === 'dota2' ||
+  /^trudovye-rezervy-(?:dota2|cs2)$/.test(profile || '');
 const tournamentId = panel.snapshot().tournamentId;
 const eventKey = key => tournamentId ? `${key}-${tournamentId}` : key;
 const VIEW_STORE = eventKey(tournamentMode ? `oneshot-view-${profile}` : 'oneshot-view');
@@ -50,13 +51,18 @@ const views = [['teams', 'teamsNavBtn', 'teamsView'], ['matches', 'matchesNavBtn
 const MODULE_TABS = { teams: 'teamsNavBtn', matches: 'matchesNavBtn', cameras: 'viewPrep', veto: 'vetoNavBtn',
   lobby: 'viewLobby', seats: 'seatsNavBtn', obs: 'obsNavBtn', bookmakers: 'bookiesNavBtn', settings: 'eventNavBtn' };
 if (EVENT) for (const [module, tab] of Object.entries(MODULE_TABS)) $(tab).hidden = !EVENT.modules?.[module];
-if (tournamentMode) {
+if (tournamentMode || EVENT?.kind === 'manual') {
   $('qualificationsNavBtn').hidden = true;
   $('serverNavBtn').hidden = true;
 }
 if (tournamentId) for (const id of ['teamsNavBtn','matchesNavBtn','seatsNavBtn','eventNavBtn',
   'viewLobby','qualificationsNavBtn','bookiesNavBtn','serverNavBtn']) $(id).hidden = true;
-if (panel.lan().on) $('viewPrep').textContent = 'Эфир';
+function labelBroadcast() {
+  if (!panel.lan().on) return;
+  const broadcast = panel.activeVenueBroadcast();
+  $('viewPrep').textContent = broadcast ? `Трансляция ${broadcast}` : 'Эфир';
+}
+labelBroadcast();
 document.documentElement.dataset.tabs = 'ready';
 // On the site the panel's veto has a tab of its own, under the captains' room
 // (the Claude artifact keeps it on the one page).
@@ -99,7 +105,7 @@ function matchPayload(s) {
   const players = [
     ...s.playersA.map(p => ({ ...p, team: s.a.name })),
     ...s.playersB.map(p => ({ ...p, team: s.b.name }))
-  ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', camera:p.camera,
+  ].map((p, i) => ({ slot: i + 1, team: p.team, nick: p.nick, id: p.id, room: p.room, password: p.password || '', lanOnly: p.lanOnly === true, camera:p.camera,
     customPortrait: p.customPortrait, portraitFile: p.portraitFile }));
   return { title: `${s.a.name} vs ${s.b.name}`, match: { players, includeCards: s.includeCards, cardBase: cardBase(), cameraFrame: s.cameraFrame, fullSource: true, vdoOptions: s.vdoOptions, mlbb:s.mlbb } };
 }
@@ -533,6 +539,17 @@ $('copyJsonBtn').addEventListener('click', async () => {
 // ---------- webcam status ----------
 let watcher = null, live = new Set(), checking = new Set();
 function camGroups(s) {
+  const lan = panel.lan();
+  if (EVENT?.seating?.length && lan.on && lan.prefix) {
+    const rooms = new Map();
+    for (const link of panel.seatLinks(true)) {
+      const room = link.room || lan.prefix;
+      const group = rooms.get(room) || { room, password: lan.password || '', ids: [] };
+      group.ids.push(link.id);
+      rooms.set(room, group);
+    }
+    return [...rooms.values()];
+  }
   const groups = new Map();
   for (const p of [...s.playersA, ...s.playersB]) {
     if (!p?.room || !p?.id) continue;
@@ -542,6 +559,12 @@ function camGroups(s) {
   }
   return [...groups.values()];
 }
+function cameraStatus(id) {
+  if (!watcher) return 'none';
+  return live.has(id) ? 'live' : checking.has(id) ? 'wait' : 'off';
+}
+panel.cameraStatus = cameraStatus;
+
 function paintCams() {
   const s = panel.snapshot();
   const on = !!watcher;
@@ -566,7 +589,7 @@ function paintCams() {
         dot.setAttribute('aria-hidden', 'true');
         row.querySelector('.slot-number')?.append(dot);
       }
-      const state = !on || !player ? '' : live.has(player.id) ? 'live' : checking.has(player.id) ? 'wait' : 'off';
+      const state = on && player ? cameraStatus(player.id) : '';
       dot.className = 'cam-dot ' + state;
       dot.hidden = !on;
       row.dataset.cam = state || 'none';
@@ -586,6 +609,7 @@ function paintCams() {
     label.textContent = up === total ? `Все вебки на месте · ${up}/${total}` : `Нет камеры: ${total - up} · ${up}/${total} в эфире`;
     label.classList.add(up === total ? 'all' : 'missing');
   }
+  if (EVENT?.seating?.length) document.dispatchEvent(new Event('oneshot:seat-cameras'));
 }
 function syncWatcher() {
   const s = panel.snapshot();
@@ -753,6 +777,7 @@ if (!tournamentMode) setInterval(() => {
 // ---------- follow the panel ----------
 function onChange() {
   const s = panel.snapshot();
+  labelBroadcast();
   syncObsSendButtons(s.matchError);
   $('copyJsonBtn').disabled = !!s.matchError || !s.template;
   syncWatcher();

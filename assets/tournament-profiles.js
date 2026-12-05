@@ -7,10 +7,14 @@ const CATALOG = 'oneshot-tournaments-v1';
 export const BUILTIN_TOURNAMENTS = {
   cs2: [
     { name: WOMENS_CS2_NAME, season: '1', id: SEASON3_SOURCE.id },
-    { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id }
+    { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id },
+    { name: 'Трудовые резервы · CS2', id: 'trudovye-rezervy-cs2', slug: 'trudovye-rezervy-cs2' }
   ],
   mlbb: [{ name: 'Women’s CyberClash MLBB', id: MLBB_SOURCE.id }],
-  dota2: [{ name: 'Dota 2 · ручной турнир', id: 'manual' }]
+  dota2: [
+    { name: 'Dota 2 · ручной турнир', id: 'manual' },
+    { name: 'Трудовые резервы · Dota 2', id: 'trudovye-rezervy-dota2', slug: 'trudovye-rezervy-dota2' }
+  ]
 };
 
 function googleId(value, host, path) {
@@ -57,7 +61,8 @@ export function tournamentUrl(game, event, origin = location.origin) {
       format:event.blocks ? 'blocks' : '' })) {
       if (value) url.searchParams.set(key, value);
     }
-  } else if (event.season) url.searchParams.set('season', event.season);
+  } else if (event.slug) url.searchParams.set('event', event.slug);
+  else if (event.season) url.searchParams.set('season', event.season);
   return url;
 }
 

@@ -60,7 +60,7 @@ export function vdoPushId(value) {
   let raw;
   try {
     const url = new URL(text);
-    raw = url.searchParams.get('push') || '';
+    raw = url.searchParams.get('push') || url.searchParams.get('id') || '';
   } catch {
     // A bare PUSH ID is also accepted; query strings without a full URL are not.
     if (!/^[^?&#\s]+$/.test(text)) return '';
@@ -313,6 +313,12 @@ export function scheduleDay(rows) {
 }
 
 export function defaultLineup(team) {
+  if (team?.players.some(p => Number.isInteger(p.slot))) {
+    return Array.from({ length: LAN_SEATS }, (_, index) => {
+      const candidates = team.players.filter(p => p.slot === index + 1);
+      return candidates.length === 1 ? candidates[0].key : '';
+    });
+  }
   return team?.players.filter(p => p.role === 'Основной')
     .slice(0, 5).map(p => p.key) || [];
 }
@@ -362,12 +368,17 @@ function roomPassword(x) {
   return x?.password ? `&password=${encodeURIComponent(x.password)}` : '';
 }
 export function viewUrl(p) {
-  return `https://vdo.ninja/?view=${encodeURIComponent(p.id)}&solo=1&room=${encodeURIComponent(p.room)}${roomPassword(p)}&mutespeaker&codec=h264&cleanoutput&transparent`;
+  return `https://vdo.ninja/?view=${encodeURIComponent(p.id)}&solo=1&room=${encodeURIComponent(p.room)}${roomPassword(p)}&mutespeaker&codec=h264&cleanoutput&transparent${p.lanOnly === true ? '&lanonly' : ''}`;
 }
 export function pushUrl(p) {
+  if (p.rowRoom === true) {
+    // VDO aliases make the link easy to enter on a venue PC. Room guests
+    // can see one another; the legacy &broadcast flag would hide them.
+    return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}&id=${encodeURIComponent(p.id)}${roomPassword(p)}`;
+  }
   // Muting does not prevent VDO from requesting microphone access at startup.
   const capture = p.cameraOnly ? '&webcam&ado=0' : '';
-  return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker${capture}&push=${encodeURIComponent(p.id)}`;
+  return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker${capture}${p.lanOnly === true ? '&lanonly' : ''}&push=${encodeURIComponent(p.id)}`;
 }
 export function directorUrl(team) {
   return `https://vdo.ninja/?director=${encodeURIComponent(team.room)}${roomPassword(team)}&mute&mutespeaker`;
@@ -528,8 +539,9 @@ export function eventProfile(value) {
 // a renamed team keeps its logo, photos and lineups. Older versions kept the
 // teams as text («Команда: ник1, ник2, …»); that text becomes teams once.
 const LAN_ID = /^[a-z0-9]{1,16}$/;
-export const LAN_LIMITS = Object.freeze({ teams: 32, players: 12, matches: 40 });
+export const LAN_LIMITS = Object.freeze({ teams: 40, players: 12, matches: 40 });
 export const MATCH_FORMATS = ['BO1', 'BO2', 'BO3', 'BO5'];
+export const lanPlayerSlot = value => Number.isInteger(value) && value >= 1 && value <= LAN_SEATS ? value : 0;
 function lanTeamsOf(value) {
   const ids = new Set();
   const fresh = id => typeof id === 'string' && LAN_ID.test(id) && !ids.has(id) && Boolean(ids.add(id));
@@ -537,7 +549,10 @@ function lanTeamsOf(value) {
     .slice(0, LAN_LIMITS.teams).map(t => ({
       id: t.id, name: typeof t.name === 'string' ? line(t.name).slice(0, 60) : '',
       players: (Array.isArray(t.players) ? t.players : []).filter(p => p && typeof p === 'object' && fresh(p.id))
-        .slice(0, LAN_LIMITS.players).map(p => ({ id: p.id, nick: typeof p.nick === 'string' ? line(p.nick).slice(0, 40) : '' }))
+        .slice(0, LAN_LIMITS.players).map(p => ({
+          id: p.id, nick: typeof p.nick === 'string' ? line(p.nick).slice(0, 40) : '',
+          ...(Object.hasOwn(p, 'slot') ? { slot: lanPlayerSlot(p.slot) } : {})
+        }))
     }));
 }
 function lanMatchesOf(value, teams) {
@@ -565,7 +580,51 @@ export function lanConfig(value) {
   const prefix = typeof v.prefix === 'string' && /^[a-z0-9]{2,12}$/.test(v.prefix) ? v.prefix : '';
   const password = typeof v.password === 'string' ? line(v.password).slice(0, 40) : '';
   const teams = Array.isArray(v.teams) ? lanTeamsOf(v.teams) : lanTeamsOf(teamsFromText(typeof v.text === 'string' ? v.text.slice(0, 20000) : ''));
-  return { on: v.on === true && Boolean(prefix), prefix, password, teams, matches: lanMatchesOf(v.matches, teams), event: eventProfile(v.event) };
+  const seatMap = {};
+  for (const [seat, position] of Object.entries(v.seatMap ?? {})) {
+    if (!/^(?:[AB][1-5]|PC[1-9]\d{0,15})$/.test(seat) || !position || typeof position !== 'object') continue;
+    const label = typeof position.label === 'string' ? line(position.label).slice(0, 24) : '';
+    const id = typeof position.id === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(position.id) ? position.id : '';
+    const { x, y } = position;
+    const hasPoint = [x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1);
+    if (label || hasPoint || id) seatMap[seat] = { ...(label ? { label } : {}), ...(hasPoint ? { x, y } : {}), ...(id ? { id } : {}) };
+  }
+  return { on: v.on === true && Boolean(prefix), prefix, password, teams, matches: lanMatchesOf(v.matches, teams),
+    event: eventProfile(v.event), ...(Object.keys(seatMap).length ? { seatMap } : {}) };
+}
+
+export function mergeLanSchedule(lan, schedule, format) {
+  const teams = [...lan.teams], matches = [...lan.matches];
+  const byName = new Map(teams.map(team => [personKey(team.name), team.id]));
+  const ids = new Set(teams.flatMap(team => [team.id, ...team.players.map(player => player.id)]));
+  const matchIds = new Set(matches.map(match => match.id));
+  // The earlier event files omitted the date. Their time + broadcast
+  // still identifies the same slot, even after the operator fills in a finalist.
+  const slot = match => {
+    const channel = match.stage.match(/^(?:\d{2}\.\d{2} · )?(?:CS2 )?(?:Эфир|Трансляция) (\d+) ·/u)?.[1];
+    return channel && `${match.time}/${channel}`;
+  };
+  const occupied = new Set(matches.map(slot).filter(Boolean));
+  let teamNumber = 0;
+  for (const match of schedule) {
+    if (matches.length >= LAN_LIMITS.matches) break;
+    if (matchIds.has(match.id) || occupied.has(slot(match))) continue;
+    const names = [match.team1, match.team2].filter(Boolean);
+    const missing = names.filter(name => !byName.has(personKey(name)));
+    if (teams.length + missing.length > LAN_LIMITS.teams) continue;
+    for (const name of missing) {
+      let id;
+      do { id = `schedulet${++teamNumber}`; } while (ids.has(id));
+      ids.add(id);
+      byName.set(personKey(name), id);
+      teams.push({ id, name, players: [] });
+    }
+    matches.push({ id: match.id, time: match.time, stage: match.stage,
+      a: byName.get(personKey(match.team1)) || '', b: byName.get(personKey(match.team2)) || '', format });
+    matchIds.add(match.id);
+    if (slot(match)) occupied.add(slot(match));
+  }
+  return { ...lan, teams, matches };
 }
 // A new id for a team, player or match; random bytes from the caller.
 export function lanId(bytes, taken = []) {
@@ -588,13 +647,15 @@ export function lanTeams(lan) {
     if (names.has(team.name.toLowerCase())) { skipped.push(`команда ${team.name} уже есть`); continue; }
     names.add(team.name.toLowerCase());
     const nicks = new Set(), players = [];
+    const explicitSlots = team.players.some(p => Object.hasOwn(p, 'slot'));
     for (const p of team.players) {
       if (!p.nick) continue;
       if (nicks.has(p.nick.toLowerCase())) { skipped.push(`${team.name}: ник ${p.nick} повторяется`); continue; }
       nicks.add(p.nick.toLowerCase());
       players.push({
-        key: JSON.stringify(['lan', team.id, p.id]), playerId: p.id, slot: '', nick: p.nick, id: '', room: '', password: '',
-        role: players.length < LAN_SEATS ? 'Основной' : 'Запасной'
+        key: JSON.stringify(['lan', team.id, p.id]), playerId: p.id,
+        slot: explicitSlots ? lanPlayerSlot(p.slot) : '', nick: p.nick, id: '', room: '', password: '',
+        role: explicitSlots ? (p.slot ? 'Основной' : '') : players.length < LAN_SEATS ? 'Основной' : 'Запасной'
       });
     }
     teams.push({ name: team.name, teamId: team.id, room: '', password: '', players });
@@ -650,26 +711,51 @@ export function parseLanRoster(text) {
 export function lanSeatId(prefix, side, index) {
   return vdoId(`${prefix}${side}${index + 1}`);
 }
+export function lanStageBroadcast(stage) {
+  return Number(String(stage ?? '').match(/(?:Эфир|Трансляция)\s+(\d+)/iu)?.[1]) || 0;
+}
+export const LAN_DEFAULT_BROADCASTS = [1, 2, 3];
+export function venuePcNumber(group, index) {
+  return group.firstPc + (group.reversed ? LAN_SEATS - 1 - index : index);
+}
+export function venueCameraRows(event) {
+  return event?.seating?.flatMap(hall => hall.groups.map(group => {
+    const rowNumber = Math.floor((group.firstPc - 1) / LAN_SEATS) + 1;
+    return {
+      ...group, rowNumber,
+      ...(event.cameras?.rowRooms === 'numbered' ? { room: `${rowNumber}row` } : {}),
+      lanOnly: event.cameras?.lanOnlyBroadcasts?.includes(group.broadcast) ?? false
+    };
+  })) || [];
+}
 // The team as it sits this match: players picked for its seats get that
 // seat's stream; everyone else has none.
-export function seatTeam(team, side, keys, lan) {
+export function seatTeam(team, side, keys, lan, groups = []) {
   if (!team) return team;
-  const room = lan.prefix, password = lan.password || '';
+  const password = lan.password || '';
+  const row = groups.find(group => group.side.toLowerCase() === side);
+  const room = row?.room || lan.prefix;
+  const restriction = row?.lanOnly || lan.lanOnly ? { lanOnly: true } : {};
   return {
     ...team, room, password,
     players: team.players.map(p => {
       const i = keys.indexOf(p.key);
       return i >= 0 && i < LAN_SEATS ?
-        { ...p, id: lanSeatId(room, side, i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
+        { ...p, ...restriction, ...(row?.room ? { rowRoom: true, pc: venuePcNumber(row, i) } : {}), id: row?.room ? (lan.seatMap?.[`PC${venuePcNumber(row, i)}`]?.id || vdoId(`${venuePcNumber(row, i)}pc`)) : lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
         { ...p, id: '', room, password, seat: '' };
     })
   };
 }
 // The ten links to open once on the seats' PCs.
-export function lanSeatLinks(lan) {
-  return ['a', 'b'].flatMap(side => Array.from({ length: LAN_SEATS }, (_, i) => {
-    const seat = { room: lan.prefix, password: lan.password || '', id: lanSeatId(lan.prefix, side, i) };
-    return { seat: `${side.toUpperCase()}${i + 1}`, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
+export function lanSeatLinks(lan, groups = []) {
+  const rows = groups.length ? groups : [{ side: 'A' }, { side: 'B' }];
+  return rows.flatMap(row => Array.from({ length: LAN_SEATS }, (_, i) => {
+    const { side, firstPc } = row;
+    const pc = firstPc && venuePcNumber(row, i);
+    const room = row.room || lan.prefix;
+    const seat = { room, password: lan.password || '', ...(row.room ? { rowRoom: true } : {}), id: row.room ? (lan.seatMap?.[`PC${pc}`]?.id || vdoId(`${pc}pc`)) : lanSeatId(room, side.toLowerCase(), pc ? pc - 1 : i), lanOnly: row.lanOnly || lan.lanOnly };
+    const key = `${side}${i + 1}`;
+    return { ...lan.seatMap?.[pc ? `PC${pc}` : key], ...(pc ? { pc } : {}), seat: key, room, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
   }));
 }
 

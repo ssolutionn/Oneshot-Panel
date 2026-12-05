@@ -92,10 +92,12 @@
     </section>
 
     <!-- web-only --><div class="cam-summary" id="camSummary" aria-live="polite">
+      <label id="airBroadcastPicker" hidden>Трансляция <select id="airBroadcast" aria-label="Выбрать трансляцию"></select></label>
       <label class="check"><input id="watchCams" type="checkbox" autocomplete="off"> Следить за вебками</label>
       <span id="camTotal" class="cam-total">Статус вебок выключен</span>
     </div><!-- /web-only -->
 
+    <!-- web-only --><section id="venueAirCameras" class="venue-air-cameras" aria-label="Постоянные вебки компьютеров" hidden></section><!-- /web-only -->
     <section id="teamGrid" class="team-grid" aria-label="Составы двух команд">
       <div class="empty-panel">Загружаем составы…</div>
     </section>
@@ -508,6 +510,7 @@
         <div class="panel-heading">
           <div><span class="eyebrow">СОБЫТИЕ</span><h2 id="teamsHeading">Команды</h2></div>
           <div class="event-actions">
+            <a id="ltNameplates" class="button small" download hidden>Плашки для OBS</a>
             <button id="ltPickFolder" class="button small" type="button" title="Папка с Drive: в ней папка каждой команды с фото и logo.png">Папка с Drive</button>
             <button id="ltPickZip" class="button small" type="button" title="Та же папка, скачанная с Drive ZIP-архивом">ZIP</button>
             <button id="ltAddTeam" class="button small primary" type="button">+ Команда</button>
@@ -516,6 +519,13 @@
         <p class="muted">Всё правится прямо в карточке: название — в шапке, ник — в строке игрока. Лого и фото — нажми на квадрат или перетащи туда картинку (PNG с прозрачным фоном, как «Скопировать объект» на iPhone; фон обрежется сам). Первые пять — основной состав, дальше запасные.</p>
         <p id="ltStatus" class="event-status" role="status" aria-live="polite"></p>
         <ul id="ltLog" class="lan-import-log"></ul>
+        <details id="portraitCatalog" class="event-guide" hidden>
+          <summary>Игроки и аватарки из trurez</summary>
+          <label for="portraitSearch">Команда или ник</label>
+          <input id="portraitSearch" type="search" autocomplete="off">
+          <p id="portraitStatus" role="status"></p>
+          <ul id="portraitList" class="portrait-list"></ul>
+        </details>
         <div id="ltGrid" class="lt-grid"></div>
         <details class="event-guide">
           <summary>Как подготовить папку на Drive</summary>
@@ -536,11 +546,12 @@
         <div class="panel-heading">
           <div><span class="eyebrow">СОБЫТИЕ</span><h2 id="matchesHeading">Матчи</h2></div>
           <div class="event-actions">
+            <button id="lmAddSchedule" class="button small" type="button" hidden>Добавить расписание финалов</button>
             <button id="lmTemplate" class="button small" type="button">2 полуфинала + финал</button>
             <button id="lmAdd" class="button small primary" type="button">+ Матч</button>
           </div>
         </div>
-        <p class="muted">Порядок дня. «В эфир» отправляет матч во вкладку «Эфир»: команды, время, стадия и формат вето подставятся сами, рассадку по компам выберешь там.</p>
+        <p class="muted">Раскрой «Составы», чтобы увидеть всех игроков матча. «В эфир» открывает рассадку по пяти местам на команду.</p>
         <ol id="lmList" class="em-list"></ol>
       </section>
     </div><!-- /web-only -->
@@ -550,17 +561,36 @@
           <div><span class="eyebrow">ПЛОЩАДКА</span><h2 id="seatsHeading">Компы игроков</h2></div>
           <div class="event-actions">
             <button id="seatsWatch" class="button small" type="button" aria-pressed="false">Следить за вебками</button>
+            <a href="/pc" id="seatsLauncher" class="button small" target="_blank" rel="noopener" hidden>Страница для ПК</a>
             <button id="seatsCopyAll" class="button small" type="button"><span aria-hidden="true">⧉</span> Все ссылки</button>
           </div>
         </div>
-        <p class="muted">Вебка принадлежит компу, а не игроку: у каждого места своя постоянная ссылка на весь день. Открой её один раз в браузере на компе и не закрывай. Кто где сидит в текущем матче — выбираешь во вкладке «Эфир». A — места первой команды эфира, B — второй.</p>
+        <p class="muted">На каждом ПК один раз открой его постоянную ссылку вебки. A — места первой команды, B — второй. Выбранные игроки появятся во вкладке «Эфир».</p>
+        <section id="venueSeating" class="venue-seating" aria-labelledby="venueHeading" hidden>
+          <div class="venue-heading">
+            <h3 id="venueHeading">Рассадка по залам</h3>
+            <label>Трансляция этого браузера <select id="venueBroadcast"></select></label>
+          </div>
+          <div id="venueHalls" class="venue-halls"></div>
+          <div class="venue-details">
+            <div class="venue-pc-details">
+              <h4 id="venuePc"></h4>
+              <p id="venueContext"></p>
+            </div>
+            <label>ID потока в VDO.Нinja<input id="venueCameraId" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="например, 4pc"></label>
+            <button type="button" class="button small" id="venueSaveCameraId">Сохранить ID ПК</button>
+            <label>Игрок <select id="venuePlayer" disabled></select></label>
+            <button type="button" class="button small" id="venueCopy" disabled>Скопировать ссылку вебки</button>
+          </div>
+        </section>
         <div id="seatGrid" class="seat-grid"></div>
         <div class="seat-settings">
           <label>Префикс вебок<input id="seatsPrefix" autocomplete="off" spellcheck="false" maxlength="12" pattern="[a-z0-9]{2,12}" required></label>
           <label>Пароль комнаты <span class="muted">(необязательно)</span><input id="seatsPassword" autocomplete="off" spellcheck="false" maxlength="40"></label>
           <button id="seatsNewPrefix" class="text-button" type="button">Новый префикс</button>
+          <button id="seatsVenueRoom" class="text-button" type="button" hidden>Подключить комнату trurez</button>
         </div>
-        <p id="seatsNote" class="muted">Префикс и пароль меняют ссылки всех десяти компов: после смены открой новые ссылки на местах.</p>
+        <p id="seatsNote" class="muted">При смене префикса или пароля открой новые ссылки на местах.</p>
         <details class="event-guide">
           <summary>Как поставить вебку на комп</summary>
           <ol>
@@ -595,14 +625,16 @@
           <div class="event-actions">
             <button id="evExport" class="button small" type="button">↓ Скачать файл события</button>
             <button id="evImport" class="button small" type="button">Загрузить файл</button>
+            <button id="evImportRosters" class="button small primary" type="button">Добавить составы</button>
           </div>
         </div>
-        <p class="muted">Всё событие одним файлом: команды, фото и лого, матчи, места и название. Им переносят событие на другой комп (например, на комп с сервером CS2) или отдают второму оператору. В файле есть пароль комнаты вебок — отдавай только своим.</p>
+        <p class="muted">«Добавить составы» переносит игроков и недостающие фото и логотипы из файла. Список матчей, ссылки и подписи компьютеров берутся из текущего события. «Загрузить файл» восстанавливает событие целиком. Файл события может содержать пароль комнаты вебок.</p>
         <p id="evStatus" class="event-status" role="status" aria-live="polite"></p>
         <input type="file" id="evFile" accept=".json,application/json" hidden>
+        <input type="file" id="evRosterFile" accept=".json,application/json" hidden>
         <button id="evClear" class="text-button danger" type="button">Очистить событие в этом браузере</button>
       </section>
-      <section class="event-panel" aria-labelledby="eventDayHeading">
+      <section id="eventDayGuide" class="event-panel" aria-labelledby="eventDayHeading">
         <div class="panel-heading"><div><span class="eyebrow">ИНСТРУКЦИЯ</span><h2 id="eventDayHeading">ЛАН по шагам</h2></div></div>
         <ol class="event-steps">
           <li><b>Команды</b> — названия, лого и игроки (или папка с Drive одной кнопкой).</li>
@@ -865,6 +897,12 @@
     </form>
   </dialog><!-- /web-only -->
 
+  <!-- web-only --><dialog id="venueAirPreview" class="venue-air-preview" aria-labelledby="venueAirPreviewHeading">
+    <div class="dialog-head"><h2 id="venueAirPreviewHeading">Просмотр вебки</h2><button id="venueAirPreviewClose" class="icon-button" type="button" aria-label="Закрыть">×</button></div>
+    <p id="venueAirPreviewPlace" class="muted"></p>
+    <div id="venueAirPreviewStage" class="venue-air-preview-stage"></div>
+    <p class="muted">Это просмотр потока с компьютера. Ссылка игрока запускает отправку видео только на игровом ПК.</p>
+  </dialog><!-- /web-only -->
   <dialog id="cameraDialog" class="camera-dialog" aria-labelledby="cameraHeading">
     <div class="camera-toolbar">
       <div class="dialog-head">
@@ -911,10 +949,7 @@
       </div>
     </div>
     <p id="cameraSaveHint" class="muted" role="status"></p>
-    <div class="dialog-actions">
-      <a id="cameraOpenVdo" class="link-button" target="_blank" rel="noopener noreferrer">Открыть в VDO.Ninja ↗</a>
-      <button id="cameraReset" class="button" type="button">Сбросить кадр</button>
-    </div>
+    <div class="dialog-actions"><button id="cameraReset" class="button" type="button">Сбросить кадр</button></div>
   </dialog>
 
   <!-- web-only --><dialog id="exportDialog" aria-labelledby="exportHeading">
