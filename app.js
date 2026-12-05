@@ -1252,6 +1252,7 @@ function render() {
         const cameraReady = player && (!(mlbbMode || customTournament || isSeason3()) || player.room && player.id);
         return `<div class="player-row" draggable="true" data-drag-side="${side}" data-drag-slot="${i}">
           <span class="slot-number">${String(index * 5 + i + 1).padStart(2, '0')}</span>
+          ${state.lan.on && player?.playerId ? `<canvas class="air-player-photo" data-lan-player-photo="${escapeHtml(player.playerId)}" data-lan-player-nick="${escapeHtml(player.nick)}" width="64" height="64" hidden aria-label="${escapeHtml(player.nick)}"></canvas>` : ''}
           <div class="player-info">
             <select data-player="${side}" data-slot="${i}" aria-label="Игрок ${index * 5 + i + 1}">
               <option value="">Выбери игрока</option>

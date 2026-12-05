@@ -440,6 +440,19 @@ async function paintLogos() {
     if (!canvas) { canvas = el('canvas', { width: 68, height: 68 }); box.replaceChildren(canvas); box.classList.add('has-logo'); }
     drawThumb(canvas, logo);
   }
+  for (const canvas of document.querySelectorAll('#teamGrid [data-lan-player-photo]')) {
+    const photo = store.assets.photos[canvas.dataset.lanPlayerPhoto];
+    if (photo && await drawThumb(canvas, photo, 'head')) { canvas.hidden = false; continue; }
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#283b4b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 25px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText([...canvas.dataset.lanPlayerNick].slice(0, 2).join('').toUpperCase(), 32, 33);
+    canvas.hidden = false;
+  }
 }
 
 // ---------- «Матчи» ----------
