@@ -9,17 +9,12 @@ const storageKey = `oneshot-camera-pc-${event?.slug}`;
 const pc = Number(location.pathname.match(/^\/([1-9]\d?)\/?$/)?.[1]);
 const cameraLinks = prefix && rows.length ? lanSeatLinks({ prefix }, rows) : [];
 const shortcut = cameraLinks.find(place => place.pc === pc);
-const diagnosticBroadcast = Number(new URLSearchParams(location.search).get('lan'));
 const cameraStates = { wait: 'Проверяем вебку', live: 'Вебка подключена', off: 'Вебка не подключена' };
 
 if (shortcut) {
   $('cameraLaunchStatus').textContent = `Открываем вебку ПК ${pc}…`;
   try { localStorage.setItem(storageKey, String(pc)); } catch { /* The link works without storage. */ }
   location.replace(shortcut.push);
-} else if (prefix && event?.cameras?.lanOnlyBroadcasts?.includes(diagnosticBroadcast)) {
-  const links = lanSeatLinks({ prefix }, rows.filter(row => row.broadcast === diagnosticBroadcast));
-  const { setupVenueLanCheck } = await import('./venue-lan-check.js');
-  setupVenueLanCheck(links, diagnosticBroadcast);
 } else if (cameraLinks.length) {
   mountMap();
 } else {
@@ -65,7 +60,8 @@ function mountMap() {
     place.button.setAttribute('aria-pressed', 'true');
     $('cameraPc').textContent = `ПК ${place.pc}`;
     $('cameraPcLocation').textContent = `${place.hall} · Трансляция ${place.broadcast} · ${place.seat}`;
-    $('cameraStart').href = `/${place.pc}`;
+    $('cameraStart').href = place.push;
+    $('cameraDirectUrl').textContent = place.push.replace(/^https:\/\//, '');
     $('cameraCopyStatus').textContent = '';
     if (matchBroadcast !== place.broadcast) {
       matchBroadcast = place.broadcast;
@@ -160,7 +156,6 @@ function mountMap() {
   window.addEventListener('storage', e => { if (e.key === storageKey) showRemembered(); });
   selectPlace(places.get(showRemembered()) || cameraLinks[0]);
   $('venueCameraMap').hidden = false;
-  $('openVenueLanCheck').hidden = !event.cameras?.lanOnlyBroadcasts?.includes(1);
 
   const watch = new CamWatch((live, checking) => {
     for (const place of places.values()) {
@@ -173,5 +168,12 @@ function mountMap() {
     if (counter.textContent !== text) counter.textContent = text;
     showCameraStatus();
   });
-  watch.watch([{ room: prefix, ids: cameraLinks.map(link => link.id) }]);
+  const rooms = new Map();
+  for (const link of cameraLinks) {
+    const room = link.room || prefix;
+    const group = rooms.get(room) || { room, ids: [] };
+    group.ids.push(link.id);
+    rooms.set(room, group);
+  }
+  watch.watch([...rooms.values()]);
 }

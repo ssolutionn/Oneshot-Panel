@@ -606,7 +606,6 @@ function venueBroadcastFromPrefix(prefix) {
 }
 
 function webcamSetupUrl(link, lan) {
-  if (link?.pc && panel().sharedVenue() && !lan.password) return new URL(`/${link.pc}`, location.origin).href;
   return link?.push || '';
 }
 
@@ -666,7 +665,6 @@ function renderSeats() {
   if (document.activeElement !== $('seatsPassword')) $('seatsPassword').value = lan.password;
   $('seatsVenueRoom').hidden = !EVENT?.cameras?.room || panel().sharedVenue();
   $('seatsLauncher').hidden = !panel().sharedVenue() || Boolean(lan.password);
-  $('seatsLanTest').hidden = !panel().sharedVenue() || Boolean(lan.password) || !EVENT?.cameras?.lanOnlyBroadcasts?.includes(1);
   if (document.activeElement?.classList.contains('seat-label')) return;
   const snapshot = panel().snapshot();
   const links = lan.prefix ? panel().seatLinks() : [];

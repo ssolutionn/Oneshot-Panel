@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {
   lanConfig, eventProfile, parseLanRoster, lanSeatId, seatTeam, lanSeatLinks, venueCameraRows, LAN_SEATS,
   lanTeams, lanSchedule, mergeLanSchedule, lanId, newLanPrefix, LAN_LIMITS,
-  defaultLineup, validateMatch, selectedPlayers, buildObs, observerText, directorUrl
+  defaultLineup, validateMatch, selectedPlayers, buildObs, observerText, directorUrl, pushUrl
 } from '../core.js';
 
 const template = JSON.parse(fs.readFileSync(new URL('../assets/obs-template.json', import.meta.url), 'utf8'));
@@ -101,12 +101,17 @@ test('LAN shared room uses the same physical stream in the sender link and the l
   assert.equal(new URL(link.push).searchParams.get('push'), seated[0].id);
 });
 
-test('Labor Reserves only restricts the first broadcast to LAN and reverses seats in hall two', () => {
+test('Labor Reserves uses one VDO room per five-PC row and reverses hall two', () => {
   const event = JSON.parse(fs.readFileSync(new URL('../events/trudovye-rezervy/event.json', import.meta.url), 'utf8'));
   const rows = venueCameraRows(event);
   const lan = lanConfig({ ...LAN, prefix: event.cameras.room });
   const [, team] = parseLanRoster(ROSTER);
   const keys = defaultLineup(team);
+  assert.equal(new Set(rows.map(row => row.room)).size, 6);
+  assert.equal(rows.every(row => !row.lanOnly), true);
+  const allLinks = lanSeatLinks(lan, rows);
+  assert.equal(allLinks.length, 30);
+  assert.equal(new Set(allLinks.map(link => link.id)).size, 30);
   const starts = [16, 30, 25];
   for (const [i, firstPc] of starts.entries()) {
     const groups = rows.filter(row => row.broadcast === i + 1);
@@ -114,12 +119,21 @@ test('Labor Reserves only restricts the first broadcast to LAN and reverses seat
     const link = links.find(link => link.seat === 'B1');
     const player = selectedPlayers(seatTeam(team, 'b', keys, lan, groups), keys)[0];
     assert.equal(link.pc, firstPc);
-    assert.equal(player.id, `trurezb${firstPc}`);
-    assert.equal(new URL(link.push).searchParams.get('push'), player.id);
-    assert.equal(new URL(link.push).searchParams.has('lanonly'), i === 0);
-    assert.equal(new URL(link.view).searchParams.has('lanonly'), i === 0);
-    assert.equal(player.lanOnly === true, i === 0);
+    assert.equal(link.room, `tr26${i + 1}b`);
+    assert.equal(player.id, `tr26${i + 1}b1`);
+    assert.equal(player.room, link.room);
+    assert.equal(pushUrl(player), link.push);
+    const push = new URL(link.push).searchParams;
+    assert.equal(push.get('r'), link.room);
+    assert.equal(push.get('id'), player.id);
+    assert.equal(push.get('ad'), '0');
+    assert.equal(push.has('broadcast'), false);
+    assert.equal(push.has('lanonly'), false);
+    assert.equal(new URL(link.view).searchParams.get('room'), link.room);
+    assert.equal(new URL(link.view).searchParams.has('lanonly'), false);
   }
+  assert.deepEqual(allLinks.filter(link => link.room === 'tr262b').map(link => link.pc), [30, 29, 28, 27, 26]);
+  assert.deepEqual(allLinks.filter(link => link.room === 'tr263b').map(link => link.pc), [25, 24, 23, 22, 21]);
 });
 
 test('LAN roster places keep holes, and computer labels do not change webcam links', () => {

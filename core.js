@@ -371,6 +371,11 @@ export function viewUrl(p) {
   return `https://vdo.ninja/?view=${encodeURIComponent(p.id)}&solo=1&room=${encodeURIComponent(p.room)}${roomPassword(p)}&mutespeaker&codec=h264&cleanoutput&transparent${p.lanOnly === true ? '&lanonly' : ''}`;
 }
 export function pushUrl(p) {
+  if (p.rowRoom === true) {
+    // VDO aliases make the link easy to enter on a venue PC. Room guests
+    // can see one another; the legacy &broadcast flag would hide them.
+    return `https://vdo.ninja/?r=${encodeURIComponent(p.room)}&id=${encodeURIComponent(p.id)}&ad=0${roomPassword(p)}`;
+  }
   // Muting does not prevent VDO from requesting microphone access at startup.
   const capture = p.cameraOnly ? '&webcam&ado=0' : '';
   return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}${roomPassword(p)}&broadcast&do&mute&mutespeaker${capture}${p.lanOnly === true ? '&lanonly' : ''}&push=${encodeURIComponent(p.id)}`;
@@ -713,22 +718,25 @@ export function venuePcNumber(group, index) {
 }
 export function venueCameraRows(event) {
   return event?.seating?.flatMap(hall => hall.groups.map(group => ({
-    ...group, lanOnly: event.cameras?.lanOnlyBroadcasts?.includes(group.broadcast) ?? false
+    ...group,
+    ...(event.cameras?.rowRoomPrefix ? { room: `${event.cameras.rowRoomPrefix}${group.broadcast}${group.side.toLowerCase()}` } : {}),
+    lanOnly: event.cameras?.lanOnlyBroadcasts?.includes(group.broadcast) ?? false
   }))) || [];
 }
 // The team as it sits this match: players picked for its seats get that
 // seat's stream; everyone else has none.
 export function seatTeam(team, side, keys, lan, groups = []) {
   if (!team) return team;
-  const room = lan.prefix, password = lan.password || '';
+  const password = lan.password || '';
   const row = groups.find(group => group.side.toLowerCase() === side);
+  const room = row?.room || lan.prefix;
   const restriction = row?.lanOnly || lan.lanOnly ? { lanOnly: true } : {};
   return {
     ...team, room, password,
     players: team.players.map(p => {
       const i = keys.indexOf(p.key);
       return i >= 0 && i < LAN_SEATS ?
-        { ...p, ...restriction, id: lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
+        { ...p, ...restriction, ...(row?.room ? { rowRoom: true } : {}), id: row?.room ? vdoId(`${room}${i + 1}`) : lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
         { ...p, id: '', room, password, seat: '' };
     })
   };
@@ -739,9 +747,10 @@ export function lanSeatLinks(lan, groups = []) {
   return rows.flatMap(row => Array.from({ length: LAN_SEATS }, (_, i) => {
     const { side, firstPc } = row;
     const pc = firstPc && venuePcNumber(row, i);
-    const seat = { room: lan.prefix, password: lan.password || '', id: lanSeatId(lan.prefix, side.toLowerCase(), pc ? pc - 1 : i), lanOnly: row.lanOnly || lan.lanOnly };
+    const room = row.room || lan.prefix;
+    const seat = { room, password: lan.password || '', ...(row.room ? { rowRoom: true } : {}), id: row.room ? vdoId(`${room}${i + 1}`) : lanSeatId(room, side.toLowerCase(), pc ? pc - 1 : i), lanOnly: row.lanOnly || lan.lanOnly };
     const key = `${side}${i + 1}`;
-    return { ...lan.seatMap?.[pc ? `PC${pc}` : key], ...(pc ? { pc } : {}), seat: key, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
+    return { ...lan.seatMap?.[pc ? `PC${pc}` : key], ...(pc ? { pc } : {}), seat: key, room, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
   }));
 }
 

@@ -709,15 +709,14 @@ function activeVenueBroadcast() {
 function seatLinks(all = false) {
   const broadcast = activeVenueBroadcast();
   const rows = sharedVenue() ? (all ? venueRows : venueRows.filter(row => row.broadcast === broadcast)) : [];
-  return lanSeatLinks({ ...state.lan, lanOnly: !sharedVenue() && venue?.cameras?.lanOnlyBroadcasts?.includes(broadcast) }, rows);
+  return lanSeatLinks(state.lan, rows);
 }
 function getTeam(side) {
   const team = state.teams.find(t => t.name === state[side]);
   if (!state.lan.on || !team) return team;
   const broadcast = activeVenueBroadcast();
   const rows = sharedVenue() ? venueRows.filter(row => row.broadcast === broadcast) : [];
-  const lan = { ...state.lan, lanOnly: !sharedVenue() && venue?.cameras?.lanOnlyBroadcasts?.includes(broadcast) };
-  const seated = seatTeam(team, side, state[side === 'a' ? 'keysA' : 'keysB'], lan, rows);
+  const seated = seatTeam(team, side, state[side === 'a' ? 'keysA' : 'keysB'], state.lan, rows);
   return { ...seated, players: seated.players.map(p => p.id ?
     { ...p, camera: playerCamera(p) } : p) };
 }

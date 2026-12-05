@@ -80,6 +80,7 @@ test('Labor Reserves seating maps every PC to a single hall, broadcast and side'
   runInNewContext(eventScript(manifest), { window, document });
   assert.deepEqual(JSON.parse(JSON.stringify(window.oneshotEvent.seating)), event.seating);
   assert.equal(window.oneshotEvent.cameras.room, 'trurez');
+  assert.equal(window.oneshotEvent.cameras.rowRoomPrefix, 'tr26');
   assert.equal(window.oneshotEvent.portraitCatalog, manifest.portraitCatalog);
   assert.throws(() => loadEvent({ ...manifest, seating: undefined }), /cameras\.room/);
   assert.doesNotMatch(eventScript(json('events/reu/event.json')), /"seating":/);

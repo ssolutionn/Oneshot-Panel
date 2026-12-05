@@ -540,7 +540,14 @@ let watcher = null, live = new Set(), checking = new Set();
 function camGroups(s) {
   const lan = panel.lan();
   if (EVENT?.seating?.length && lan.on && lan.prefix) {
-    return [{ room: lan.prefix, password: lan.password || '', ids: panel.seatLinks(true).map(link => link.id) }];
+    const rooms = new Map();
+    for (const link of panel.seatLinks(true)) {
+      const room = link.room || lan.prefix;
+      const group = rooms.get(room) || { room, password: lan.password || '', ids: [] };
+      group.ids.push(link.id);
+      rooms.set(room, group);
+    }
+    return [...rooms.values()];
   }
   const groups = new Map();
   for (const p of [...s.playersA, ...s.playersB]) {

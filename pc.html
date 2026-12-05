@@ -17,7 +17,6 @@
         <p id="cameraLaunchStatus" role="status">Выбери ПК на схеме.</p>
       </div>
       <a id="openLastPc" class="button" target="_blank" rel="noopener" hidden></a>
-      <a id="openVenueLanCheck" href="/pc?lan=1" class="button" hidden>Проверить ЛАН · Трансляция 1</a>
     </header>
     <div id="venueCameraMap" hidden>
       <div class="venue-launcher-tools">
@@ -31,22 +30,16 @@
             <h2 id="cameraPc"></h2>
             <p id="cameraPcLocation"></p>
             <p id="cameraPcStatus" role="status"></p>
+          <p id="cameraDirectUrl" class="venue-direct-url"></p>
           </div>
           <label>Матч по расписанию <select id="cameraMatch"></select></label>
           <p id="cameraTeam"></p>
           <a id="cameraStart" class="button primary" target="_blank" rel="noopener">Открыть вебку</a>
-          <button id="cameraCopy" class="button" type="button">Скопировать ссылку ПК</button>
+          <button id="cameraCopy" class="button" type="button">Скопировать ссылку VDO.Ninja</button>
           <p id="cameraCopyStatus" role="status"></p>
         </section>
       </div>
     </div>
-    <section id="venueLanCheck" hidden>
-      <div class="venue-launcher-tools">
-        <button id="venueLanToggle" class="button primary" type="button">Начать проверку</button>
-        <span id="venueLanCount" role="status"></span>
-      </div>
-      <div id="venueLanGrid" class="venue-lan-grid"></div>
-    </section>
   </main>
 </body>
 </html>
