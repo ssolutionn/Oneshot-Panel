@@ -584,9 +584,10 @@ export function lanConfig(value) {
   for (const [seat, position] of Object.entries(v.seatMap ?? {})) {
     if (!/^(?:[AB][1-5]|PC[1-9]\d{0,15})$/.test(seat) || !position || typeof position !== 'object') continue;
     const label = typeof position.label === 'string' ? line(position.label).slice(0, 24) : '';
+    const id = typeof position.id === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(position.id) ? position.id : '';
     const { x, y } = position;
     const hasPoint = [x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1);
-    if (label || hasPoint) seatMap[seat] = { ...(label ? { label } : {}), ...(hasPoint ? { x, y } : {}) };
+    if (label || hasPoint || id) seatMap[seat] = { ...(label ? { label } : {}), ...(hasPoint ? { x, y } : {}), ...(id ? { id } : {}) };
   }
   return { on: v.on === true && Boolean(prefix), prefix, password, teams, matches: lanMatchesOf(v.matches, teams),
     event: eventProfile(v.event), ...(Object.keys(seatMap).length ? { seatMap } : {}) };
@@ -739,7 +740,7 @@ export function seatTeam(team, side, keys, lan, groups = []) {
     players: team.players.map(p => {
       const i = keys.indexOf(p.key);
       return i >= 0 && i < LAN_SEATS ?
-        { ...p, ...restriction, ...(row?.room ? { rowRoom: true, pc: venuePcNumber(row, i) } : {}), id: row?.room ? vdoId(`${venuePcNumber(row, i)}pc`) : lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
+        { ...p, ...restriction, ...(row?.room ? { rowRoom: true, pc: venuePcNumber(row, i) } : {}), id: row?.room ? (lan.seatMap?.[`PC${venuePcNumber(row, i)}`]?.id || vdoId(`${venuePcNumber(row, i)}pc`)) : lanSeatId(room, side, row ? venuePcNumber(row, i) - 1 : i), room, password, seat: `${side.toUpperCase()}${i + 1}` } :
         { ...p, id: '', room, password, seat: '' };
     })
   };
@@ -751,7 +752,7 @@ export function lanSeatLinks(lan, groups = []) {
     const { side, firstPc } = row;
     const pc = firstPc && venuePcNumber(row, i);
     const room = row.room || lan.prefix;
-    const seat = { room, password: lan.password || '', ...(row.room ? { rowRoom: true } : {}), id: row.room ? vdoId(`${pc}pc`) : lanSeatId(room, side.toLowerCase(), pc ? pc - 1 : i), lanOnly: row.lanOnly || lan.lanOnly };
+    const seat = { room, password: lan.password || '', ...(row.room ? { rowRoom: true } : {}), id: row.room ? (lan.seatMap?.[`PC${pc}`]?.id || vdoId(`${pc}pc`)) : lanSeatId(room, side.toLowerCase(), pc ? pc - 1 : i), lanOnly: row.lanOnly || lan.lanOnly };
     const key = `${side}${i + 1}`;
     return { ...lan.seatMap?.[pc ? `PC${pc}` : key], ...(pc ? { pc } : {}), seat: key, room, id: seat.id, push: pushUrl(seat), view: viewUrl(seat) };
   }));
