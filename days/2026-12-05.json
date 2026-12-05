@@ -2,70 +2,70 @@
   "version": 1,
   "day": "2026-12-05",
   "startedAt": 1796420241812,
-  "updatedAt": 1796420241840,
+  "updatedAt": 1796439831161,
   "books": {
     "fonbet": {
-      "checkedAt": 1796420241812,
+      "checkedAt": 1796439831149,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "pari": {
-      "checkedAt": 1796420241828,
+      "checkedAt": 1796439831153,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1796420241837,
+      "checkedAt": 1796439831145,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bet24": {
-      "checkedAt": 1796420241829,
+      "checkedAt": 1796439831154,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "olimp": {
-      "checkedAt": 1796420241840,
+      "checkedAt": 1796439831123,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1796420241834,
+      "checkedAt": 1796439831156,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1796420241824,
+      "checkedAt": 1796439831160,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "sportbet": {
-      "checkedAt": 1796420241835,
+      "checkedAt": 1796439831127,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1796420241832,
+      "checkedAt": 1796439831144,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "winline": {
-      "checkedAt": 1796420241835,
+      "checkedAt": 1796439831146,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "leon": {
-      "checkedAt": 1796420241830,
+      "checkedAt": 1796439831161,
       "status": "ok",
       "coverage": "prematch",
       "events": []
