@@ -92,7 +92,10 @@
       "exit_code": 0,
       "seconds": 10.7,
       "tail": "PASS: webkit full source preview, mouse placement, safe zones, per-player persistence, JSON/live parity and shared presets\n"
+    },
+    "veto_server_chromium": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-05T15:16:41.768498+00:00"
+  "updated_at": "2026-12-05T15:16:43.356663+00:00"
 }
