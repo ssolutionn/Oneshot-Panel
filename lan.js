@@ -626,6 +626,15 @@ function setupVenueSeating() {
     if (venueAssignment) panel().assignPlayer(venueAssignment.side, venueAssignment.index, event.target.value);
   });
   $('venueCopy').addEventListener('click', () => { if (venueCopyLink) panel().copy(venueCopyLink); });
+  $('venueSaveCameraId').addEventListener('click', () => {
+    const id = $('venueCameraId').value.trim();
+    if (!/^[A-Za-z0-9_]{1,64}$/.test(id)) return setStatus('ltStatus', 'ID: 1–64 латинских букв, цифр или знаков _.', true);
+    const key = `PC${venuePc}`;
+    draft.seatMap ||= {};
+    draft.seatMap[key] = { ...draft.seatMap[key], id };
+    commit(true);
+    setStatus('ltStatus', `Для ПК ${venuePc} сохранён ID ${id}. Обнови ссылку вебки на этом ПК.`);
+  });
   $('venueSeating').hidden = false;
 }
 
@@ -677,6 +686,7 @@ function renderVenueSeating(lan, snapshot, cameras, links) {
     context.push(({ live: 'Вебка в эфире', wait: 'Проверяем вебку', off: 'Вебка вне эфира' })[cameras.get(shared ? selected.pc : selected.seat)]);
   }
   $('venueContext').textContent = context.filter(Boolean).join(' · ');
+  $('venueCameraId').value = link?.id || '';
   venueAssignment = team?.players.length ? selected : null;
   venueCopyLink = webcamSetupUrl(link, lan);
   $('venueCopy').disabled = !venueCopyLink;

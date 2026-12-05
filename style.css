@@ -1033,7 +1033,7 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 .venue-pc-prefix { color:var(--muted); font-size:9px; font-weight:800; line-height:1; }
 .venue-pc-number { font-size:23px; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; }
 .venue-player-name { color:var(--muted); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.venue-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,200px) auto; align-items:end; gap:10px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
+.venue-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(145px,220px) auto minmax(145px,220px) auto auto; align-items:end; gap:10px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
 .venue-pc-details { min-width:0; }
 .venue-pc-details p { margin:3px 0 0; color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
 .venue-launcher { width:min(1360px,100%); margin:0 auto; padding:24px 16px; }
