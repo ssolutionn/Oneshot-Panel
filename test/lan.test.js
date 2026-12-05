@@ -112,6 +112,11 @@ test('Labor Reserves uses one VDO room per five-PC row and reverses hall two', (
   const allLinks = lanSeatLinks(lan, rows);
   assert.equal(allLinks.length, 30);
   assert.equal(new Set(allLinks.map(link => link.id)).size, 30);
+  for (const link of allLinks) {
+    assert.equal(link.room, `${Math.floor((link.pc - 1) / 5) + 1}row`);
+    assert.equal(link.id, `${link.pc}pc`);
+    assert.equal(link.push, `https://vdo.ninja/?room=${link.room}&id=${link.id}`);
+  }
   const starts = [16, 30, 25];
   for (const [i, firstPc] of starts.entries()) {
     const groups = rows.filter(row => row.broadcast === i + 1);
@@ -119,21 +124,21 @@ test('Labor Reserves uses one VDO room per five-PC row and reverses hall two', (
     const link = links.find(link => link.seat === 'B1');
     const player = selectedPlayers(seatTeam(team, 'b', keys, lan, groups), keys)[0];
     assert.equal(link.pc, firstPc);
-    assert.equal(link.room, `tr26${i + 1}b`);
-    assert.equal(player.id, `tr26${i + 1}b1`);
+    assert.equal(link.room, `${Math.floor((firstPc - 1) / 5) + 1}row`);
+    assert.equal(player.id, `${firstPc}pc`);
     assert.equal(player.room, link.room);
     assert.equal(pushUrl(player), link.push);
     const push = new URL(link.push).searchParams;
-    assert.equal(push.get('r'), link.room);
+    assert.equal(push.get('room'), link.room);
     assert.equal(push.get('id'), player.id);
-    assert.equal(push.get('ad'), '0');
     assert.equal(push.has('broadcast'), false);
     assert.equal(push.has('lanonly'), false);
     assert.equal(new URL(link.view).searchParams.get('room'), link.room);
     assert.equal(new URL(link.view).searchParams.has('lanonly'), false);
   }
-  assert.deepEqual(allLinks.filter(link => link.room === 'tr262b').map(link => link.pc), [30, 29, 28, 27, 26]);
-  assert.deepEqual(allLinks.filter(link => link.room === 'tr263b').map(link => link.pc), [25, 24, 23, 22, 21]);
+  assert.deepEqual(allLinks.filter(link => link.room === '6row').map(link => link.pc), [30, 29, 28, 27, 26]);
+  assert.deepEqual(allLinks.filter(link => link.room === '5row').map(link => link.pc), [25, 24, 23, 22, 21]);
+  assert.equal(allLinks.find(link => link.pc === 1).push, 'https://vdo.ninja/?room=1row&id=1pc');
 });
 
 test('LAN roster places keep holes, and computer labels do not change webcam links', () => {

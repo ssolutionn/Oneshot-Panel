@@ -59,7 +59,7 @@ function mountMap() {
     selected = place;
     place.button.setAttribute('aria-pressed', 'true');
     $('cameraPc').textContent = `ПК ${place.pc}`;
-    $('cameraPcLocation').textContent = `${place.hall} · Трансляция ${place.broadcast} · ${place.seat}`;
+    $('cameraPcLocation').textContent = `${place.hall} · Ряд ${place.rowNumber} (${place.room}) · Трансляция ${place.broadcast} · ${place.seat}`;
     $('cameraStart').href = place.push;
     $('cameraDirectUrl').textContent = place.push.replace(/^https:\/\//, '');
     $('cameraCopyStatus').textContent = '';
@@ -81,19 +81,32 @@ function mountMap() {
   for (const number of [...new Set(rows.map(row => row.broadcast))].sort((a, b) => a - b)) {
     broadcast.add(new Option(`Трансляция ${number}`, String(number)));
   }
-  for (const hall of event.seating) {
+  for (const hall of [...event.seating].reverse()) {
     const section = document.createElement('section');
-    section.className = 'venue-hall';
+    section.className = `venue-hall ${hall.name === 'Зал 2' ? 'venue-hall--second' : 'venue-hall--main'}`;
+    const header = document.createElement('div');
+    header.className = 'venue-hall-head';
+    const orientation = document.createElement('span');
+    orientation.className = 'venue-hall-orientation';
+    orientation.textContent = hall.name === 'Зал 2' ? 'СЛЕВА · ВТОРАЯ КОМНАТА' : 'СПРАВА · ОСНОВНАЯ КОМНАТА';
     const heading = document.createElement('h2');
     heading.textContent = hall.name;
-    section.append(heading);
+    const range = document.createElement('p');
+    range.textContent = hall.name === 'Зал 2' ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5';
+    header.append(orientation, heading, range);
+    section.append(header);
     const groups = hall.groups.map(group => {
+      const rowNumber = Math.floor((group.firstPc - 1) / LAN_SEATS) + 1;
       const row = document.createElement('div');
       row.className = 'venue-row';
       row.dataset.broadcast = group.broadcast;
       const label = document.createElement('span');
       label.className = 'venue-row-label';
-      label.textContent = `Трансляция ${group.broadcast} · ${group.side}`;
+      const rowTitle = document.createElement('strong');
+      rowTitle.textContent = `Ряд ${rowNumber}`;
+      const rowDetails = document.createElement('span');
+      rowDetails.textContent = `${rowNumber}row · Трансляция ${group.broadcast} · ${group.side}`;
+      label.append(rowTitle, rowDetails);
       const grid = document.createElement('div');
       grid.className = 'venue-pcs';
       for (let i = 0; i < LAN_SEATS; i++) {
@@ -108,14 +121,17 @@ function mountMap() {
         const number = document.createElement('strong');
         number.className = 'venue-pc-number';
         number.textContent = place.pc;
+        const prefix = document.createElement('span');
+        prefix.className = 'venue-pc-prefix';
+        prefix.textContent = 'ПК';
         const dot = document.createElement('i');
         dot.className = 'seat-dot';
         dot.setAttribute('aria-hidden', 'true');
         const seat = document.createElement('span');
         seat.className = 'venue-player-name';
         seat.textContent = place.seat;
-        button.append(number, dot, seat);
-        Object.assign(place, { button, hall: hall.name, broadcast: group.broadcast });
+        button.append(prefix, number, dot, seat);
+        Object.assign(place, { button, hall: hall.name, broadcast: group.broadcast, rowNumber });
         button.addEventListener('click', () => {
           selectPlace(place);
           if (matchMedia('(max-width: 760px)').matches) $('cameraPc').scrollIntoView({ block: 'nearest' });
@@ -127,6 +143,13 @@ function mountMap() {
       return row;
     });
     halls.push({ section, groups });
+    if ($('venueCameraHalls').children.length) {
+      const aisle = document.createElement('div');
+      aisle.className = 'venue-aisle';
+      aisle.setAttribute('aria-hidden', 'true');
+      aisle.textContent = 'ПРОХОД';
+      $('venueCameraHalls').append(aisle);
+    }
     $('venueCameraHalls').append(section);
   }
 

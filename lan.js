@@ -572,26 +572,35 @@ function setupVenueSeating() {
     panel().setVenueBroadcast(venueBrowserBroadcast);
     renderSeats();
   });
-  const halls = EVENT.seating.map(hall => {
+  const halls = [...EVENT.seating].reverse().map(hall => {
     const groups = hall.groups.map(group => {
+      const rowNumber = Math.floor((group.firstPc - 1) / LAN_SEATS) + 1;
       const pcs = Array.from({ length: LAN_SEATS }, (_, index) => {
         const pc = venuePcNumber(group, index), seat = group.side + (index + 1);
         const player = el('span', { class: 'venue-player-name' });
         const button = el('button', { type: 'button', class: 'venue-pc', 'data-pc': pc,
           'aria-label': `ПК ${pc}, трансляция ${group.broadcast}, место ${seat}`, 'aria-pressed': 'false',
           onclick: () => { venuePc = pc; renderSeats(); }
-        }, el('span', { class: 'venue-pc-number', text: String(pc) }),
+        }, el('span', { class: 'venue-pc-prefix', text: 'ПК' }),
+        el('span', { class: 'venue-pc-number', text: String(pc) }),
         el('i', { class: 'seat-dot', 'aria-hidden': 'true' }), player);
         venuePcs.set(pc, { pc, index, seat, side: group.side.toLowerCase(), broadcast: group.broadcast, hall: hall.name, button, player });
         return button;
       });
       return el('div', { class: 'venue-row', 'data-broadcast': group.broadcast },
-        el('span', { class: 'venue-row-label', text: `Трансляция ${group.broadcast} · ${group.side}` }),
+        el('span', { class: 'venue-row-label' }, el('strong', { text: `Ряд ${rowNumber}` }),
+          el('span', { text: `${rowNumber}row · Трансляция ${group.broadcast} · ${group.side}` })),
         el('div', { class: 'venue-pcs' }, ...pcs));
     });
-    return el('div', { class: 'venue-hall' }, el('h4', { text: hall.name }), ...groups);
+    const second = hall.name === 'Зал 2';
+    return el('div', { class: `venue-hall ${second ? 'venue-hall--second' : 'venue-hall--main'}` },
+      el('div', { class: 'venue-hall-head' },
+        el('span', { class: 'venue-hall-orientation', text: second ? 'СЛЕВА · ВТОРАЯ КОМНАТА' : 'СПРАВА · ОСНОВНАЯ КОМНАТА' }),
+        el('h4', { text: hall.name }),
+        el('p', { text: second ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5' })),
+      ...groups);
   });
-  $('venueHalls').append(...halls);
+  $('venueHalls').append(halls[0], el('div', { class: 'venue-aisle', 'aria-hidden': 'true', text: 'ПРОХОД' }), halls[1]);
   $('venuePlayer').addEventListener('change', event => {
     if (venueAssignment) panel().assignPlayer(venueAssignment.side, venueAssignment.index, event.target.value);
   });
@@ -637,7 +646,8 @@ function renderVenueSeating(lan, snapshot, cameras, links) {
   const team = connected && !differentMatch ? snapshot[selected.side] : null;
   const link = shared || connected ? bySeat.get(shared ? selected.pc : selected.seat) : null;
   $('venuePc').textContent = [`ПК ${selected.pc}`, link?.label].filter(Boolean).join(' · ');
-  const context = [selected.hall, `Трансляция ${selected.broadcast}`, selected.seat, team?.name];
+  const context = [selected.hall, `Ряд ${Math.floor((selected.pc - 1) / LAN_SEATS) + 1}`, link?.room,
+    `Трансляция ${selected.broadcast}`, selected.seat, team?.name];
   if (!connected) context.push(shared ? `Выбрана трансляция ${broadcast}` : `В этом браузере подключена трансляция ${broadcast}`);
   else if (differentMatch) context.push(`Выбран матч трансляции ${matchBroadcast}`);
   if (shared || (connected && !differentMatch)) {

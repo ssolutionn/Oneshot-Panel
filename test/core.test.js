@@ -656,6 +656,7 @@ test('vdoPushId: PUSH from a URL or a bare ID, query strings rejected', async ()
   // A full link where push is not the last parameter.
   assert.equal(vdoPushId('https://vdo.ninja/?push=Q-Q&broadcast&do'), 'Q_Q');
   assert.equal(vdoPushId('https://vdo.ninja/?room=room&password=pw&push=d1maje&novideo'), 'd1maje');
+  assert.equal(vdoPushId('https://vdo.ninja/?room=1row&id=1pc'), '1pc');
   // A bare PUSH ID pasted as-is.
   assert.equal(vdoPushId('Q-Q'), 'Q_Q');
   assert.equal(vdoPushId(' synyx '), 'synyx');
