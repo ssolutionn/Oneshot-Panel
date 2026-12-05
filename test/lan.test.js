@@ -117,7 +117,7 @@ test('Labor Reserves uses one VDO room per five-PC row and reverses hall two', (
     assert.equal(link.id, `${link.pc}pc`);
     assert.equal(link.push, `https://vdo.ninja/?room=${link.room}&id=${link.id}`);
   }
-  const starts = [16, 30, 25];
+  const starts = [16, 30, 21];
   for (const [i, firstPc] of starts.entries()) {
     const groups = rows.filter(row => row.broadcast === i + 1);
     const links = lanSeatLinks(lan, groups);
@@ -137,7 +137,7 @@ test('Labor Reserves uses one VDO room per five-PC row and reverses hall two', (
     assert.equal(new URL(link.view).searchParams.has('lanonly'), false);
   }
   assert.deepEqual(allLinks.filter(link => link.room === '6row').map(link => link.pc), [30, 29, 28, 27, 26]);
-  assert.deepEqual(allLinks.filter(link => link.room === '5row').map(link => link.pc), [25, 24, 23, 22, 21]);
+  assert.deepEqual(allLinks.filter(link => link.room === '5row').map(link => link.pc), [21, 22, 23, 24, 25]);
   assert.equal(allLinks.find(link => link.pc === 1).push, 'https://vdo.ninja/?room=1row&id=1pc');
 });
 

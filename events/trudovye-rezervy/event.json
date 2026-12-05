@@ -31,14 +31,14 @@
   "portraitCatalog": "assets/events/trudovye-rezervy/trurez-portraits.json",
   "nameplatesAsset": "assets/events/trudovye-rezervy/obs-nameplates-2026.zip",
   "seating": [
-    { "name": "Зал 1", "groups": [
+    { "name": "Киберзона", "groups": [
       { "broadcast": 1, "side": "A", "firstPc": 1 },
       { "broadcast": 2, "side": "A", "firstPc": 6 },
       { "broadcast": 3, "side": "A", "firstPc": 11 },
       { "broadcast": 1, "side": "B", "firstPc": 16 }
     ] },
-    { "name": "Зал 2", "groups": [
-      { "broadcast": 3, "side": "B", "firstPc": 21, "reversed": true },
+    { "name": "VR-зона", "groups": [
+      { "broadcast": 3, "side": "B", "firstPc": 21 },
       { "broadcast": 2, "side": "B", "firstPc": 26, "reversed": true }
     ] }
   ],

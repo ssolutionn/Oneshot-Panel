@@ -1,5 +1,6 @@
 import { LAN_SEATS, lanSeatLinks, lanStageBroadcast, venueCameraRows, venuePcNumber } from '../core.js';
 import { CamWatch } from '../vdo.js';
+import { setupVenueCameraPreview } from './venue-camera-preview.js';
 
 const $ = id => document.getElementById(id);
 const event = window.oneshotEvent;
@@ -25,7 +26,7 @@ function mountMap() {
   const places = new Map(cameraLinks.map(link => [link.pc, link]));
   const broadcast = $('cameraBroadcast');
   const matchPicker = $('cameraMatch');
-  const last = $('openLastPc');
+  const preview = setupVenueCameraPreview();
   const selectedMatches = new Map();
   const halls = [];
   let selected, matchBroadcast, matches = [];
@@ -33,11 +34,6 @@ function mountMap() {
   function showRemembered() {
     let pc = 0;
     try { pc = Number(localStorage.getItem(storageKey)); } catch { /* The map works without storage. */ }
-    last.hidden = !places.has(pc);
-    if (!last.hidden) {
-      last.href = `/${pc}`;
-      last.textContent = `Открыть вебку ПК ${pc}`;
-    }
     return pc;
   }
 
@@ -55,12 +51,15 @@ function mountMap() {
   }
 
   function selectPlace(place) {
+    if (broadcast.value && Number(broadcast.value) !== place.broadcast) {
+      broadcast.value = String(place.broadcast);
+      highlightBroadcast();
+    }
     selected?.button.setAttribute('aria-pressed', 'false');
     selected = place;
     place.button.setAttribute('aria-pressed', 'true');
     $('cameraPc').textContent = `ПК ${place.pc}`;
     $('cameraPcLocation').textContent = `${place.hall} · Ряд ${place.rowNumber} (${place.room}) · Трансляция ${place.broadcast} · ${place.seat}`;
-    $('cameraStart').href = place.push;
     $('cameraDirectUrl').textContent = place.push.replace(/^https:\/\//, '');
     $('cameraCopyStatus').textContent = '';
     if (matchBroadcast !== place.broadcast) {
@@ -81,19 +80,23 @@ function mountMap() {
   for (const number of [...new Set(rows.map(row => row.broadcast))].sort((a, b) => a - b)) {
     broadcast.add(new Option(`Трансляция ${number}`, String(number)));
   }
-  for (const hall of [...event.seating].reverse()) {
+  for (const hall of event.seating) {
+    const vr = hall.name === 'VR-зона';
     const section = document.createElement('section');
-    section.className = `venue-hall ${hall.name === 'Зал 2' ? 'venue-hall--second' : 'venue-hall--main'}`;
+    section.className = `venue-hall ${vr ? 'venue-hall--second' : 'venue-hall--main'}`;
     const header = document.createElement('div');
     header.className = 'venue-hall-head';
     const orientation = document.createElement('span');
     orientation.className = 'venue-hall-orientation';
-    orientation.textContent = hall.name === 'Зал 2' ? 'СЛЕВА · ВТОРАЯ КОМНАТА' : 'СПРАВА · ОСНОВНАЯ КОМНАТА';
+    orientation.textContent = vr ? 'СПРАВА · VR-ЗОНА' : 'СЛЕВА · КИБЕРЗОНА';
     const heading = document.createElement('h2');
     heading.textContent = hall.name;
     const range = document.createElement('p');
-    range.textContent = hall.name === 'Зал 2' ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5';
-    header.append(orientation, heading, range);
+    range.textContent = vr ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5';
+    const viewpoint = document.createElement('p');
+    viewpoint.className = 'venue-viewpoint';
+    viewpoint.textContent = vr ? '← СМОТРИМ СО СТОРОНЫ СПРАВА' : 'СМОТРИМ СО СТОРОНЫ СЛЕВА →';
+    header.append(orientation, heading, range, viewpoint);
     section.append(header);
     const groups = hall.groups.map(group => {
       const rowNumber = Math.floor((group.firstPc - 1) / LAN_SEATS) + 1;
@@ -105,11 +108,20 @@ function mountMap() {
       const rowTitle = document.createElement('strong');
       rowTitle.textContent = `Ряд ${rowNumber}`;
       const rowDetails = document.createElement('span');
-      rowDetails.textContent = `${rowNumber}row · Трансляция ${group.broadcast} · ${group.side}`;
-      label.append(rowTitle, rowDetails);
+      rowDetails.className = 'venue-row-room';
+      rowDetails.textContent = `${rowNumber}row`;
+      const broadcastBadge = document.createElement('span');
+      broadcastBadge.className = 'venue-broadcast-badge';
+      broadcastBadge.textContent = `Трансляция ${group.broadcast} · ${group.side}`;
+      const direction = document.createElement('span');
+      direction.className = 'venue-row-direction';
+      direction.textContent = !vr && rowNumber % 2 === 1 ? 'Номера ←' : group.reversed ? 'Номера ←' : 'Номера →';
+      label.append(rowTitle, rowDetails, broadcastBadge, direction);
       const grid = document.createElement('div');
       grid.className = 'venue-pcs';
-      for (let i = 0; i < LAN_SEATS; i++) {
+      const indexes = Array.from({ length: LAN_SEATS }, (_, i) => i);
+      if (!vr && rowNumber % 2 === 1) indexes.reverse();
+      for (const i of indexes) {
         const place = places.get(venuePcNumber(group, i));
         const button = document.createElement('button');
         button.className = 'venue-pc';
@@ -143,22 +155,18 @@ function mountMap() {
       return row;
     });
     halls.push({ section, groups });
-    if ($('venueCameraHalls').children.length) {
-      const aisle = document.createElement('div');
-      aisle.className = 'venue-aisle';
-      aisle.setAttribute('aria-hidden', 'true');
-      aisle.textContent = 'ПРОХОД';
-      $('venueCameraHalls').append(aisle);
-    }
     $('venueCameraHalls').append(section);
   }
 
-  broadcast.addEventListener('change', () => {
+  function highlightBroadcast() {
     const channel = Number(broadcast.value);
     for (const { section, groups } of halls) {
-      for (const group of groups) group.hidden = Boolean(channel && Number(group.dataset.broadcast) !== channel);
-      section.hidden = groups.every(group => group.hidden);
+      for (const group of groups) group.classList.toggle('is-muted', Boolean(channel && Number(group.dataset.broadcast) !== channel));
     }
+  }
+  broadcast.addEventListener('change', () => {
+    highlightBroadcast();
+    const channel = Number(broadcast.value);
     if (channel && channel !== selected.broadcast) {
       selectPlace([...places.values()].find(place => place.broadcast === channel));
     }
@@ -168,14 +176,15 @@ function mountMap() {
     showTeam();
   });
   $('cameraCopy').addEventListener('click', async () => {
-    const url = $('cameraStart').href;
+    const url = selected.push;
     try {
       await navigator.clipboard.writeText(url);
-      if ($('cameraStart').href === url) $('cameraCopyStatus').textContent = 'Ссылка скопирована.';
+      if (selected.push === url) $('cameraCopyStatus').textContent = 'Ссылка скопирована.';
     } catch {
-      if ($('cameraStart').href === url) $('cameraCopyStatus').textContent = url;
+      if (selected.push === url) $('cameraCopyStatus').textContent = url;
     }
   });
+  $('cameraStart').addEventListener('click', () => preview.open(selected));
   window.addEventListener('storage', e => { if (e.key === storageKey) showRemembered(); });
   selectPlace(places.get(showRemembered()) || cameraLinks[0]);
   $('venueCameraMap').hidden = false;
@@ -184,6 +193,7 @@ function mountMap() {
     for (const place of places.values()) {
       const state = live.has(place.id) ? 'live' : checking.has(place.id) ? 'wait' : 'off';
       place.button.dataset.camera = state;
+      preview.updateStatus(place.id, state);
       place.button.title = `ПК ${place.pc} · ${cameraStates[state]}`;
     }
     const counter = $('venueCameraCount');

@@ -299,6 +299,15 @@ function applyIds() {
   writeStorage(streamStorageKey(), state.streamIds);
 }
 const CAMERA_STORE=eventStorage('oneshot-camera-settings-v1');
+window.addEventListener('storage', event => {
+  if (event.key !== CAMERA_STORE || !state.lan.on) return;
+  const updated = readStorage(CAMERA_STORE);
+  if (!updated || typeof updated !== 'object' || Array.isArray(updated)) return;
+  state.cameras = updated;
+  applyIds();
+  render();
+  if (cameraEditor) updateCameraPreview();
+});
 const CAMERA_FORMAT_STORE=eventStorage('oneshot-camera-portrait-v1');
 const savedPortraitStreams=readStorage(CAMERA_FORMAT_STORE);
 const portraitStreams=savedPortraitStreams && typeof savedPortraitStreams==='object' && !Array.isArray(savedPortraitStreams) ? savedPortraitStreams : {};

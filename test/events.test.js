@@ -74,6 +74,7 @@ test('a bundled roster is a same-event JSON asset and is opt-in', () => {
 test('Labor Reserves seating maps every PC to a single hall, broadcast and side', () => {
   const manifest = json('events/trudovye-rezervy/event.json');
   const event = loadEvent(manifest);
+  assert.deepEqual(event.seating.map(hall => hall.name), ['Киберзона', 'VR-зона']);
   assert.deepEqual(event.seating.map(hall => hall.groups.map(row => [row.firstPc, row.broadcast, row.side])),
     [[[1, 1, 'A'], [6, 2, 'A'], [11, 3, 'A'], [16, 1, 'B']], [[21, 3, 'B'], [26, 2, 'B']]]);
   const window = {}, document = { documentElement: { dataset: {} } };

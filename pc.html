@@ -13,10 +13,9 @@
   <main class="venue-launcher">
     <header class="venue-launcher-heading">
       <div>
-        <h1>Залы и вебки</h1>
-        <p id="cameraLaunchStatus" role="status">Выбери ПК на схеме.</p>
+        <h1>Схема компьютеров</h1>
+        <p id="cameraLaunchStatus" role="status">Киберзона слева, VR-зона справа. Стрелки показывают, с какой стороны смотреть на ряды.</p>
       </div>
-      <a id="openLastPc" class="button" target="_blank" rel="noopener" hidden></a>
     </header>
     <div id="venueCameraMap" hidden>
       <div class="venue-launcher-tools">
@@ -34,12 +33,28 @@
           </div>
           <label>Матч по расписанию <select id="cameraMatch"></select></label>
           <p id="cameraTeam"></p>
-          <a id="cameraStart" class="button primary" target="_blank" rel="noopener">Открыть вебку</a>
+          <button id="cameraStart" class="button primary" type="button">Просмотр и кадр вебки</button>
           <button id="cameraCopy" class="button" type="button">Скопировать ссылку VDO.Ninja</button>
           <p id="cameraCopyStatus" role="status"></p>
         </section>
       </div>
     </div>
+    <dialog id="venuePreviewDialog" class="venue-preview-dialog" aria-labelledby="venuePreviewHeading">
+      <div class="dialog-head">
+        <h2 id="venuePreviewHeading">Просмотр вебки</h2>
+        <button id="venuePreviewClose" class="icon-button" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <p id="venuePreviewMeta" class="muted"></p>
+      <div id="venuePreviewStage" class="venue-preview-stage"></div>
+      <div class="venue-preview-controls">
+        <label>Поворот <select id="venuePreviewRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+        <label>Масштаб <output id="venuePreviewZoomValue">100%</output><input id="venuePreviewZoom" type="range" min="100" max="300" step="5" value="100"></label>
+        <label>Кадр левее / правее <input id="venuePreviewPanX" type="range" min="0" max="100" step="5" value="50"></label>
+        <label>Кадр выше / ниже <input id="venuePreviewPanY" type="range" min="0" max="100" step="5" value="50"></label>
+      </div>
+      <div class="dialog-actions"><button id="venuePreviewReset" class="button" type="button">Сбросить кадр</button></div>
+      <p id="venuePreviewHint" class="muted" role="status">Предпросмотр без звука. Кадр сохраняется в этом браузере для следующей отправки в OBS.</p>
+    </dialog>
   </main>
 </body>
 </html>

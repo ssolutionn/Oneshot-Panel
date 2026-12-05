@@ -572,10 +572,13 @@ function setupVenueSeating() {
     panel().setVenueBroadcast(venueBrowserBroadcast);
     renderSeats();
   });
-  const halls = [...EVENT.seating].reverse().map(hall => {
+  const halls = EVENT.seating.map(hall => {
+    const vr = hall.name === 'VR-зона';
     const groups = hall.groups.map(group => {
       const rowNumber = Math.floor((group.firstPc - 1) / LAN_SEATS) + 1;
-      const pcs = Array.from({ length: LAN_SEATS }, (_, index) => {
+      const indexes = Array.from({ length: LAN_SEATS }, (_, index) => index);
+      if (!vr && rowNumber % 2 === 1) indexes.reverse();
+      const pcs = indexes.map(index => {
         const pc = venuePcNumber(group, index), seat = group.side + (index + 1);
         const player = el('span', { class: 'venue-player-name' });
         const button = el('button', { type: 'button', class: 'venue-pc', 'data-pc': pc,
@@ -589,18 +592,21 @@ function setupVenueSeating() {
       });
       return el('div', { class: 'venue-row', 'data-broadcast': group.broadcast },
         el('span', { class: 'venue-row-label' }, el('strong', { text: `Ряд ${rowNumber}` }),
-          el('span', { text: `${rowNumber}row · Трансляция ${group.broadcast} · ${group.side}` })),
+          el('span', { class: 'venue-row-room', text: `${rowNumber}row` }),
+          el('span', { class: 'venue-broadcast-badge', text: `Трансляция ${group.broadcast} · ${group.side}` }),
+          el('span', { class: 'venue-row-direction', text: !vr && rowNumber % 2 === 1 || group.reversed ? 'Номера ←' : 'Номера →' })),
         el('div', { class: 'venue-pcs' }, ...pcs));
     });
-    const second = hall.name === 'Зал 2';
+    const second = vr;
     return el('div', { class: `venue-hall ${second ? 'venue-hall--second' : 'venue-hall--main'}` },
       el('div', { class: 'venue-hall-head' },
-        el('span', { class: 'venue-hall-orientation', text: second ? 'СЛЕВА · ВТОРАЯ КОМНАТА' : 'СПРАВА · ОСНОВНАЯ КОМНАТА' }),
+        el('span', { class: 'venue-hall-orientation', text: second ? 'СПРАВА · VR-ЗОНА' : 'СЛЕВА · КИБЕРЗОНА' }),
         el('h4', { text: hall.name }),
-        el('p', { text: second ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5' })),
+        el('p', { text: second ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5' }),
+        el('p', { class: 'venue-viewpoint', text: second ? '← СМОТРИМ СО СТОРОНЫ СПРАВА' : 'СМОТРИМ СО СТОРОНЫ СЛЕВА →' })),
       ...groups);
   });
-  $('venueHalls').append(halls[0], el('div', { class: 'venue-aisle', 'aria-hidden': 'true', text: 'ПРОХОД' }), halls[1]);
+  $('venueHalls').append(...halls);
   $('venuePlayer').addEventListener('change', event => {
     if (venueAssignment) panel().assignPlayer(venueAssignment.side, venueAssignment.index, event.target.value);
   });
@@ -630,6 +636,8 @@ function renderVenueSeating(lan, snapshot, cameras, links) {
   const currentPlayers = { a: snapshot.playersA, b: snapshot.playersB };
   const bySeat = new Map(links.map(link => [link.pc ?? link.seat, link]));
   venuePc ??= [...venuePcs.values()].find(position => position.broadcast === broadcast).pc;
+  for (const row of document.querySelectorAll('#venueHalls .venue-row'))
+    row.classList.toggle('is-muted', Number(row.dataset.broadcast) !== broadcast);
   for (const position of venuePcs.values()) {
     const connected = position.broadcast === broadcast;
     position.button.classList.toggle('is-connected', connected);
