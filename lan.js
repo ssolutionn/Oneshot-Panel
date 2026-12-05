@@ -586,7 +586,7 @@ function setupVenueSeating() {
           onclick: () => { venuePc = pc; renderSeats(); }
         }, el('span', { class: 'venue-pc-prefix', text: 'ПК' }),
         el('span', { class: 'venue-pc-number', text: String(pc) }),
-        el('i', { class: 'seat-dot', 'aria-hidden': 'true' }), player);
+        player);
         venuePcs.set(pc, { pc, index, seat, side: group.side.toLowerCase(), broadcast: group.broadcast, hall: hall.name, button, player });
         return button;
       });
@@ -600,7 +600,6 @@ function setupVenueSeating() {
     const second = vr;
     return el('div', { class: `venue-hall ${second ? 'venue-hall--second' : 'venue-hall--main'}` },
       el('div', { class: 'venue-hall-head' },
-        el('span', { class: 'venue-hall-orientation', text: second ? 'СПРАВА · VR-ЗОНА' : 'СЛЕВА · КИБЕРЗОНА' }),
         el('h4', { text: hall.name }),
         el('p', { text: second ? 'ПК 21–30 · 2 ряда по 5' : 'ПК 1–20 · 4 ряда по 5' }),
         el('p', { class: 'venue-viewpoint', text: second ? '← СМОТРИМ СО СТОРОНЫ СПРАВА' : 'СМОТРИМ СО СТОРОНЫ СЛЕВА →' })),

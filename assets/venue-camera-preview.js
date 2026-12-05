@@ -18,7 +18,40 @@ export function setupVenueCameraPreview() {
   const dialog = $('venuePreviewDialog');
   const stage = $('venuePreviewStage');
   const frame = window.oneshotEvent?.cameras?.frame || 'wide';
-  let place, camera, iframe;
+  let place, camera, iframe, routeTimer, routeRequest = '';
+
+  function showRoute(message, state = 'pending') {
+    $('venuePreviewRoute').textContent = message;
+    $('venuePreviewRoute').dataset.route = state;
+  }
+
+  function probeRoute() {
+    if (!place || !iframe?.isConnected) return;
+    iframe.contentWindow?.postMessage({ getStats: true, streamID: place.id, cib: routeRequest }, 'https://vdo.ninja');
+  }
+
+  window.addEventListener('message', event => {
+    if (!place || !iframe || event.source !== iframe.contentWindow || event.origin !== 'https://vdo.ninja') return;
+    const data = event.data;
+    if (!data || typeof data !== 'object' || data.cib !== routeRequest || !Object.hasOwn(data, 'stats')) return;
+    const stats = data.stats?.inbound?.[place.id] || data.stats;
+    if (!stats || typeof stats !== 'object') return showRoute('Ожидаем видеопоток для проверки маршрута.');
+    const tracks = Object.values(stats).filter(value => value && typeof value === 'object');
+    const video = tracks.some(track =>
+      [track._framesDecoded, track._decodeFrames, track.framesDecoded].some(n => Number.isFinite(n) && n > 0) ||
+      (track._type === 'video' || /video/i.test(track.type || '')) &&
+        Number.isFinite(track.FPS) && track.FPS > 0 && track._frameWidth > 0 && track._frameHeight > 0);
+    const connection = stats['Peer-to-Peer_Connection'] || {};
+    const local = connection.candidateType_local, remote = connection.candidateType_remote;
+    if (!video) return showRoute('Видеокадры ещё не поступают. Маршрут не подтверждён.');
+    if (local === 'relay' || remote === 'relay')
+      return showRoute('Видео идёт через TURN-сервер, то есть через Интернет.', 'relay');
+    if (local === 'host' && remote === 'host')
+      return showRoute('Видео идёт напрямую по host ↔ host. Вероятно, это локальная сеть.', 'local');
+    if (local && remote)
+      return showRoute(`Видео идёт напрямую (${local} ↔ ${remote}). Локальный путь не подтверждён.`, 'direct');
+    showRoute('Видеокадры есть. Ожидаем сведения о маршруте.');
+  });
 
   function key() {
     const base = JSON.stringify(['lan', place.id]);
@@ -66,6 +99,8 @@ export function setupVenueCameraPreview() {
 
   function open(nextPlace) {
     place = nextPlace;
+    routeRequest = `venue-route-${crypto.randomUUID()}`;
+    showRoute('Проверяем маршрут видео…');
     stage.dataset.camera = place.button?.dataset.camera || 'wait';
     camera = normalizeCamera(savedObject(CAMERA_STORE)[key()]);
     $('venuePreviewHeading').textContent = `Просмотр и кадр · ПК ${place.pc}`;
@@ -76,14 +111,18 @@ export function setupVenueCameraPreview() {
     iframe.allow = 'autoplay';
     iframe.referrerPolicy = 'no-referrer';
     iframe.src = cameraViewUrl({ id: place.id, room: place.room, camera }, {}, frame, true) + '&noaudio';
-    iframe.addEventListener('load', render);
+    iframe.addEventListener('load', () => { render(); probeRoute(); });
     stage.replaceChildren(iframe);
     dialog.showModal();
+    routeTimer = setInterval(probeRoute, 2000);
     requestAnimationFrame(render);
   }
 
   $('venuePreviewClose').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    clearInterval(routeTimer);
+    routeTimer = null;
+    routeRequest = '';
     iframe?.remove();
     iframe = null;
     place = null;

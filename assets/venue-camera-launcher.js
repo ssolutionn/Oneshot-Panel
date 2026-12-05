@@ -24,12 +24,11 @@ if (shortcut) {
 
 function mountMap() {
   const places = new Map(cameraLinks.map(link => [link.pc, link]));
-  const broadcast = $('cameraBroadcast');
   const matchPicker = $('cameraMatch');
   const preview = setupVenueCameraPreview();
   const selectedMatches = new Map();
   const halls = [];
-  let selected, matchBroadcast, matches = [];
+  let selected, matchBroadcast, matches = [], activeBroadcast = 0;
 
   function showRemembered() {
     let pc = 0;
@@ -51,8 +50,8 @@ function mountMap() {
   }
 
   function selectPlace(place) {
-    if (broadcast.value && Number(broadcast.value) !== place.broadcast) {
-      broadcast.value = String(place.broadcast);
+    if (activeBroadcast && activeBroadcast !== place.broadcast) {
+      activeBroadcast = place.broadcast;
       highlightBroadcast();
     }
     selected?.button.setAttribute('aria-pressed', 'false');
@@ -77,18 +76,12 @@ function mountMap() {
     showCameraStatus();
   }
 
-  for (const number of [...new Set(rows.map(row => row.broadcast))].sort((a, b) => a - b)) {
-    broadcast.add(new Option(`Трансляция ${number}`, String(number)));
-  }
   for (const hall of event.seating) {
     const vr = hall.name === 'VR-зона';
     const section = document.createElement('section');
     section.className = `venue-hall ${vr ? 'venue-hall--second' : 'venue-hall--main'}`;
     const header = document.createElement('div');
     header.className = 'venue-hall-head';
-    const orientation = document.createElement('span');
-    orientation.className = 'venue-hall-orientation';
-    orientation.textContent = vr ? 'СПРАВА · VR-ЗОНА' : 'СЛЕВА · КИБЕРЗОНА';
     const heading = document.createElement('h2');
     heading.textContent = hall.name;
     const range = document.createElement('p');
@@ -96,7 +89,7 @@ function mountMap() {
     const viewpoint = document.createElement('p');
     viewpoint.className = 'venue-viewpoint';
     viewpoint.textContent = vr ? '← СМОТРИМ СО СТОРОНЫ СПРАВА' : 'СМОТРИМ СО СТОРОНЫ СЛЕВА →';
-    header.append(orientation, heading, range, viewpoint);
+    header.append(heading, range, viewpoint);
     section.append(header);
     const groups = hall.groups.map(group => {
       const rowNumber = Math.floor((group.firstPc - 1) / LAN_SEATS) + 1;
@@ -110,9 +103,17 @@ function mountMap() {
       const rowDetails = document.createElement('span');
       rowDetails.className = 'venue-row-room';
       rowDetails.textContent = `${rowNumber}row`;
-      const broadcastBadge = document.createElement('span');
+      const broadcastBadge = document.createElement('button');
       broadcastBadge.className = 'venue-broadcast-badge';
+      broadcastBadge.type = 'button';
+      broadcastBadge.setAttribute('aria-pressed', 'false');
+      broadcastBadge.setAttribute('aria-label', `Выделить два ряда трансляции ${group.broadcast}`);
       broadcastBadge.textContent = `Трансляция ${group.broadcast} · ${group.side}`;
+      broadcastBadge.addEventListener('click', () => {
+        activeBroadcast = activeBroadcast === group.broadcast ? 0 : group.broadcast;
+        highlightBroadcast();
+        if (activeBroadcast) selectPlace(places.get(venuePcNumber(group, 0)));
+      });
       const direction = document.createElement('span');
       direction.className = 'venue-row-direction';
       direction.textContent = !vr && rowNumber % 2 === 1 ? 'Номера ←' : group.reversed ? 'Номера ←' : 'Номера →';
@@ -136,13 +137,10 @@ function mountMap() {
         const prefix = document.createElement('span');
         prefix.className = 'venue-pc-prefix';
         prefix.textContent = 'ПК';
-        const dot = document.createElement('i');
-        dot.className = 'seat-dot';
-        dot.setAttribute('aria-hidden', 'true');
         const seat = document.createElement('span');
         seat.className = 'venue-player-name';
         seat.textContent = place.seat;
-        button.append(prefix, number, dot, seat);
+        button.append(prefix, number, seat);
         Object.assign(place, { button, hall: hall.name, broadcast: group.broadcast, rowNumber });
         button.addEventListener('click', () => {
           selectPlace(place);
@@ -159,18 +157,15 @@ function mountMap() {
   }
 
   function highlightBroadcast() {
-    const channel = Number(broadcast.value);
+    const channel = activeBroadcast;
     for (const { section, groups } of halls) {
-      for (const group of groups) group.classList.toggle('is-muted', Boolean(channel && Number(group.dataset.broadcast) !== channel));
+      for (const group of groups) {
+        const matching = Number(group.dataset.broadcast) === channel;
+        group.classList.toggle('is-muted', Boolean(channel && !matching));
+        group.querySelector('.venue-broadcast-badge')?.setAttribute('aria-pressed', String(matching));
+      }
     }
   }
-  broadcast.addEventListener('change', () => {
-    highlightBroadcast();
-    const channel = Number(broadcast.value);
-    if (channel && channel !== selected.broadcast) {
-      selectPlace([...places.values()].find(place => place.broadcast === channel));
-    }
-  });
   matchPicker.addEventListener('change', () => {
     selectedMatches.set(matchBroadcast, matchPicker.value);
     showTeam();
