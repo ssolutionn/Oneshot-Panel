@@ -717,7 +717,8 @@ function unregenerate(side, slot) {
   document.dispatchEvent(new CustomEvent('oneshot:stream-id', { detail: { nick: player.nick } }));
 }
 function sharedVenue() {
-  return Boolean(venue?.cameras?.room && state.lan.prefix === venue.cameras.room);
+  return Boolean((venue?.cameras?.room && state.lan.prefix === venue.cameras.room) ||
+    (legacyTrurez && state.lan.prefix === 'trurez'));
 }
 function matchVenueBroadcast() {
   const broadcast = lanStageBroadcast($('matchStage').value);
@@ -1375,7 +1376,7 @@ function render() {
     el.addEventListener('click', async () => {
       const player = chosen(el.dataset.give)[Number(el.dataset.slot)];
       if (player) {
-        await copy(playerLine(player));
+        await copy(state.lan.on && player.rowRoom ? pushUrl(player) : playerLine(player));
         toast(`Ссылка для ${player.nick} скопирована — отправь игроку.`);
       }
     }));
