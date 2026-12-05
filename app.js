@@ -721,6 +721,26 @@ function activeVenueBroadcast() {
   if (venueBroadcasts.includes(fixed)) return fixed;
   return matchVenueBroadcast() || (venueBroadcasts.includes(preferredBroadcast) ? preferredBroadcast : venueBroadcasts[0]);
 }
+function venueLineup(team) {
+  const keys = defaultLineup(team);
+  if (!venue?.slug?.startsWith('trudovye-rezervy')) return keys;
+  const used = new Set(keys.filter(Boolean));
+  const remaining = team?.players.filter(player => player.nick && !used.has(player.key)) || [];
+  for (let i = 0; i < LAN_SEATS; i++) if (!keys[i]) keys[i] = remaining.shift()?.key || '';
+  return keys;
+}
+function venueMatchForBroadcast(broadcast) {
+  if (!venueBroadcasts.includes(broadcast)) return null;
+  const today = mskToday();
+  const matches = state.schedule.filter(match => !match.unavailable &&
+    lanStageBroadcast(match.stage) === broadcast && match.team1 && match.team2 &&
+    match.stage.startsWith(today));
+  if (!matches.length) return null;
+  const mskClock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).format(new Date());
+  return matches.filter(match => match.time <= mskClock).at(-1) || matches[0];
+}
 function seatLinks(all = false) {
   const broadcast = activeVenueBroadcast();
   const rows = sharedVenue() ? (all ? venueRows : venueRows.filter(row => row.broadcast === broadcast)) : [];
@@ -786,7 +806,11 @@ window.oneshotPanel = { snapshot, copy: text => copy(text), toast, showError, se
     if (!venueBroadcasts.includes(broadcast)) return;
     preferredBroadcast = broadcast;
     writeStorage(venueBroadcastStore, broadcast);
-    if (sharedVenue()) render();
+    if (sharedVenue()) {
+      const match = venueMatchForBroadcast(broadcast);
+      if (match && match.key !== state.matchKey) selectScheduledMatch(match);
+      render();
+    }
   },
   // The «Квалификации» tab matches FACEIT rooms to every sheet team, not only
   // the two picked for air. Read-only; stream IDs and rooms already applied.
@@ -860,8 +884,12 @@ function reconcileKeys(team, keys) {
   // Nobody of the saved lineup is left (a roster retyped for another event,
   // every nick replaced): start from the default five, not from five empty seats.
   // Seats the operator emptied on purpose stay empty.
-  if (!keys.length || team && keys.some(Boolean) && !keys.some(key => available.has(key))) return defaultLineup(team);
-  return keys.map(key => available.has(key) ? key : '');
+  if (!keys.length || team && keys.some(Boolean) && !keys.some(key => available.has(key))) return venueLineup(team);
+  const kept = keys.map(key => available.has(key) ? key : '');
+  if (!venue?.slug?.startsWith('trudovye-rezervy')) return kept;
+  const defaults = venueLineup(team);
+  const used = new Set(kept.filter(Boolean));
+  return Array.from({ length: LAN_SEATS }, (_, i) => kept[i] || (!used.has(defaults[i]) ? defaults[i] : ''));
 }
 function syncScheduledSelection() {
   // Keys include the start time. A correction in Sheets must also update a
@@ -1009,6 +1037,11 @@ async function refresh() {
     } else {
       state.schedule = lan ? lanSchedule(state.lan) : upcoming(schedule.status === 'fulfilled' ?
         parseSchedule(schedule.value) : state.schedule, names);
+    }
+
+    if (lan && venue?.slug?.startsWith('trudovye-rezervy') && !state.matchKey) {
+      const match = venueMatchForBroadcast(Number(preferredBroadcast) || venueBroadcasts[0]);
+      if (match) selectScheduledMatch(match);
     }
 
     if ((mlbbMode || customTournament) && !state.a && !state.b) {
@@ -1229,6 +1262,7 @@ function render() {
             <span class="player-subline">${player ?
               (player.pc ? `<b class="seat-id">ПК ${player.pc} · ${escapeHtml(player.room)} · ${player.seat}</b> · ` :
                 player.seat ? `<b class="seat-id">Место ${player.seat}</b> · ` : '') +
+              (venue?.slug?.startsWith('trudovye-rezervy') && player.slot === 0 ? '<b>место уточнить</b> · ' : '') +
               (player.gameRole ? `<b>${escapeHtml(player.gameRole)}</b> · ` : '') +
               (player.sheetId ? `<b class="new-id">${player.manualId ? 'Свой ID' : 'Новый ID'}</b> <button type="button" class="link-button"
                 data-unregen="${side}" data-slot="${i}"
@@ -1612,8 +1646,8 @@ function selectScheduledMatch(match) {
   if (match) {
     state.a = match.team1;
     state.b = match.team2;
-    state.keysA = defaultLineup(getTeam('a'));
-    state.keysB = defaultLineup(getTeam('b'));
+    state.keysA = venueLineup(getTeam('a'));
+    state.keysB = venueLineup(getTeam('b'));
     $('matchTime').value = match.time;
     $('matchStage').value = match.stage;
     // An event's match says its format; a veto already begun keeps its own.
