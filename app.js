@@ -78,6 +78,11 @@ const venueRows = venueCameraRows(venue);
 const venueBroadcasts = [...new Set(venueRows.map(row => row.broadcast))].sort((a, b) => a - b);
 const venueBroadcastStore = `oneshot-venue-broadcast-${venue?.slug}`;
 let preferredBroadcast = readStorage(venueBroadcastStore);
+if (venueBroadcasts.length) {
+  $('airBroadcastPicker').hidden = false;
+  $('airBroadcast').innerHTML = venueBroadcasts.map(n => `<option value="${n}">Трансляция ${n}</option>`).join('');
+  $('airBroadcast').addEventListener('change', () => window.oneshotPanel.setVenueBroadcast(Number($('airBroadcast').value)));
+}
 if (dotaMode && customTournament) document.documentElement.dataset.kind = 'sheets';
 function venueStageLabel(stage) {
   return venueRows.length ? stage.replace(/(^|[^\p{L}])Эфир(?=\s+\d+)/giu, '$1Трансляция') : stage;
@@ -1223,6 +1228,7 @@ function render() {
   const listed = state.schedule.find(m => m.key === state.matchKey && !m.unavailable);
   if (listed && (listed.team1 !== state.a || listed.team2 !== state.b)) state.matchKey = '';
   $('matchSelect').value = listed && state.matchKey ? state.matchKey : '';
+  if (venueBroadcasts.length) $('airBroadcast').value = String(activeVenueBroadcast());
 
   $('teamGrid').innerHTML = ['a', 'b'].map((side, index) => {
     const team = getTeam(side);

@@ -334,6 +334,9 @@ dialog textarea { margin:0; width:100%; }
 .lan-import-log li.bad { color:var(--warn-ink); }
 /* Webcam status (VDO.Ninja) */
 .cam-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:9px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+.cam-summary #airBroadcastPicker { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; }
+.cam-summary #airBroadcastPicker[hidden] { display:none; }
+.cam-summary #airBroadcast { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--field); color:var(--ink); font:inherit; }
 .cam-summary .check { font-size:11px; cursor:pointer; }
 .cam-total { color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
 .cam-total.all { color:var(--success-ink); font-weight:700; }
