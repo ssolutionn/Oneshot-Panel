@@ -1039,7 +1039,8 @@ async function refresh() {
         parseSchedule(schedule.value) : state.schedule, names);
     }
 
-    if (lan && venue?.slug?.startsWith('trudovye-rezervy') && !state.matchKey) {
+    if (lan && names.length && venue?.slug?.startsWith('trudovye-rezervy') &&
+        (!state.matchKey || !state.keysA.some(Boolean) && !state.keysB.some(Boolean))) {
       const match = venueMatchForBroadcast(Number(preferredBroadcast) || venueBroadcasts[0]);
       if (match) selectScheduledMatch(match);
     }
