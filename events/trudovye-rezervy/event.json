@@ -25,7 +25,7 @@
   "cameras": {
     "frame": "wide",
     "room": "trurez",
-    "rowRooms": "numbered"
+    "broadcastRooms": true
   },
   "rosterAsset": "assets/events/trudovye-rezervy/rosters-2026-portraits.json",
   "portraitCatalog": "assets/events/trudovye-rezervy/trurez-portraits.json",
@@ -35,7 +35,7 @@
       { "broadcast": 1, "side": "A", "firstPc": 1 },
       { "broadcast": 2, "side": "A", "firstPc": 6 },
       { "broadcast": 3, "side": "A", "firstPc": 11 },
-      { "broadcast": 1, "side": "B", "firstPc": 16 }
+      { "broadcast": 1, "side": "B", "firstPc": 16, "reversed": true }
     ] },
     { "name": "VR-зона", "groups": [
       { "broadcast": 3, "side": "B", "firstPc": 21 },

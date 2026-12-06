@@ -1194,7 +1194,8 @@ function renderVenueAirCameras() {
   if (!links.length) return;
   venueAirLinks = new Map(links.map(link => [link.pc, link]));
   const mapUrl = `/pc${game && pageEvent?.slug ? `?game=${encodeURIComponent(game)}&event=${encodeURIComponent(pageEvent.slug)}` : ''}`;
-  section.innerHTML = `<div class="venue-air-head"><div><span class="eyebrow">ПОСТОЯННЫЕ ССЫЛКИ</span><h2>Вебки · трансляция ${activeVenueBroadcast()}</h2><p>ПК включают отправку один раз. Нажми «Смотреть», чтобы проверить живое изображение.</p></div><a class="button small" href="${mapUrl}" target="_blank" rel="noopener">Карта всех 30 ПК</a></div><div class="venue-air-grid">` +
+  const director = `https://vdo.ninja/?director=${encodeURIComponent(links[0].room)}`;
+  section.innerHTML = `<div class="venue-air-head"><div><span class="eyebrow">ПОСТОЯННЫЕ ССЫЛКИ</span><h2>Вебки · трансляция ${activeVenueBroadcast()}</h2><p>ПК включают отправку один раз. Нажми «Смотреть», чтобы проверить живое изображение.</p></div><a class="button small" href="${director}" target="_blank" rel="noopener">Директорская</a><a class="button small" href="${mapUrl}" target="_blank" rel="noopener">Карта всех 30 ПК</a></div><div class="venue-air-grid">` +
     links.map(link => `<article class="venue-air-card"><div><strong>ПК ${link.pc}</strong><span>${escapeHtml(link.seat)} · ${escapeHtml(link.room)}</span></div><code>${escapeHtml(link.push.replace(/^https:\/\//, ''))}</code><div class="venue-air-actions"><button class="button small" type="button" data-air-preview="${link.pc}">Смотреть</button><button class="button small" type="button" data-air-copy="${link.pc}">Скопировать</button></div></article>`).join('') +
     '</div>';
 }

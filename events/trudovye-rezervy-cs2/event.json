@@ -25,7 +25,7 @@
   "cameras": {
     "frame": "wide",
     "room": "trurez",
-    "rowRooms": "numbered"
+    "broadcastRooms": true
   },
   "rosterAsset": "assets/events/trudovye-rezervy-cs2/rosters-2026.json",
   "seating": [
@@ -50,7 +50,8 @@
         {
           "broadcast": 1,
           "side": "B",
-          "firstPc": 16
+          "firstPc": 16,
+          "reversed": true
         }
       ]
     },
