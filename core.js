@@ -589,8 +589,9 @@ export function lanConfig(value) {
     const hasPoint = [x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1);
     if (label || hasPoint || id) seatMap[seat] = { ...(label ? { label } : {}), ...(hasPoint ? { x, y } : {}), ...(id ? { id } : {}) };
   }
+  const broadcasts = v.broadcasts || LAN_DEFAULT_BROADCASTS;
   return { on: v.on === true && Boolean(prefix), prefix, password, teams, matches: lanMatchesOf(v.matches, teams),
-    event: eventProfile(v.event), ...(Object.keys(seatMap).length ? { seatMap } : {}) };
+    event: eventProfile(v.event), broadcasts, ...(Object.keys(seatMap).length ? { seatMap } : {}) };
 }
 
 export function mergeLanSchedule(lan, schedule, format) {
@@ -714,7 +715,11 @@ export function lanSeatId(prefix, side, index) {
 export function lanStageBroadcast(stage) {
   return Number(String(stage ?? '').match(/(?:Эфир|Трансляция)\s+(\d+)/iu)?.[1]) || 0;
 }
-export const LAN_DEFAULT_BROADCASTS = [1, 2, 3];
+export const LAN_DEFAULT_BROADCASTS = [
+  { seats: { a: [0, 1, 2, 3, 4], b: [15, 16, 17, 18, 19] } },
+  { seats: { a: [5, 6, 7, 8, 9], b: [20, 21, 22, 23, 24] } },
+  { seats: { a: [10, 11, 12, 13, 14], b: [25, 26, 27, 28, 29] } }
+];
 export function venuePcNumber(group, index) {
   return group.firstPc + (group.reversed ? LAN_SEATS - 1 - index : index);
 }

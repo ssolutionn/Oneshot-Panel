@@ -99,6 +99,8 @@ if (EVENT_LAN !== state.lan.on) {
     prefix: state.lan.prefix || venue?.cameras?.room || newLanPrefix(crypto.getRandomValues(new Uint8Array(4))) });
   writeStorage(LAN_STORE, state.lan);
 }
+// Initialize per-broadcast match storage after LAN state is loaded.
+state.broadcastMatches = Object.fromEntries((state.lan.broadcasts || LAN_DEFAULT_BROADCASTS).map(n => [n, null]));
 const initialLanSchedule = globalThis.oneshotEvent?.schedule;
 const LAN_SCHEDULE_SEEN = `${LAN_STORE}-initial-schedule`;
 if (EVENT_LAN && initialLanSchedule?.length && !readStorage(LAN_SCHEDULE_SEEN)) {
@@ -261,6 +263,9 @@ if (savedMatch && savedMatch.source === sourceTag()) {
     }
   }
   if (savedMatch.tab === 'players') state.tab = 'players';
+  if (savedMatch.broadcastMatches && typeof savedMatch.broadcastMatches === 'object') {
+    state.broadcastMatches = { ...state.broadcastMatches, ...savedMatch.broadcastMatches };
+  }
   try {
     validateVeto(savedMatch.veto.actions,
       savedMatch.veto.format, savedMatch.veto.first);
@@ -284,7 +289,8 @@ function persist() {
     source: sourceTag(),
     a: state.a, b: state.b, keysA: state.keysA, keysB: state.keysB,
     matchKey: state.matchKey, time: $('matchTime').value,
-    stage: $('matchStage').value, tab: state.tab, veto: state.veto
+    stage: $('matchStage').value, tab: state.tab, veto: state.veto,
+    broadcastMatches: state.broadcastMatches
   });
 }
 function toast(message) {
@@ -811,11 +817,19 @@ window.oneshotPanel = { snapshot, copy: text => copy(text), toast, showError, se
   lan: () => ({ ...state.lan }), setLan, assignPlayer, seatLinks, sharedVenue, matchVenueBroadcast, activeVenueBroadcast,
   setVenueBroadcast: broadcast => {
     if (!venueBroadcasts.includes(broadcast)) return;
+    const previousBroadcast = preferredBroadcast;
     preferredBroadcast = broadcast;
     writeStorage(venueBroadcastStore, broadcast);
     if (sharedVenue()) {
-      const match = venueMatchForBroadcast(broadcast);
-      if (match && match.key !== state.matchKey) selectScheduledMatch(match);
+      // Load saved match for this broadcast or fall back to schedule-based.
+      const savedMatchKey = state.broadcastMatches[broadcast];
+      if (savedMatchKey) {
+        const match = state.schedule.find(m => m.key === savedMatchKey && !m.unavailable);
+        if (match) selectScheduledMatch(match);
+      } else {
+        const match = venueMatchForBroadcast(broadcast);
+        if (match && match.key !== state.matchKey) selectScheduledMatch(match);
+      }
       render();
     }
   },
@@ -1651,6 +1665,10 @@ $('swapBtn').addEventListener('click', () => {
 });
 function selectScheduledMatch(match) {
   if (isSeason3() && match && match.key !== state.matchKey) resetVeto();
+  // In shared venue mode, store match per broadcast.
+  if (sharedVenue() && match) {
+    state.broadcastMatches[activeVenueBroadcast()] = match.key;
+  }
   state.matchKey = match?.key || '';
   if (match && (match.team1 !== state.a || match.team2 !== state.b)) resetVeto();
   if (match) {

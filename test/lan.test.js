@@ -14,8 +14,17 @@ const ROSTER = `Team Alpha: nick1, nick2, nick3, nick4, nick5, sub1
 Bravo: b1, b2, b3, b4, b5`;
 
 test('LAN config: needs a short lowercase prefix to switch on', () => {
-  assert.deepEqual(lanConfig({ on: true, prefix: 'k7qz', password: ' pw ', teams: [] }),
-    { on: true, prefix: 'k7qz', password: 'pw', teams: [], matches: [], event: { name: '', accent: '', deep: '', black: '' } });
+  const config = lanConfig({ on: true, prefix: 'k7qz', password: ' pw ', teams: [] });
+  assert.deepEqual(config,
+    { on: true, prefix: 'k7qz', password: 'pw', teams: [], matches: [], event: { name: '', accent: '', deep: '', black: '' }, broadcasts: [
+      { seats: { a: [0, 1, 2, 3, 4], b: [15, 16, 17, 18, 19] } },
+      { seats: { a: [5, 6, 7, 8, 9], b: [20, 21, 22, 23, 24] } },
+      { seats: { a: [10, 11, 12, 13, 14], b: [25, 26, 27, 28, 29] } }
+    ] });
+  // Broadcasts default to three broadcasts of five seats per side
+  assert.equal(config.broadcasts.length, 3);
+  assert.deepEqual(config.broadcasts[0].seats.a, [0, 1, 2, 3, 4]);
+  assert.deepEqual(config.broadcasts[0].seats.b, [15, 16, 17, 18, 19]);
   for (const prefix of ['', 'K7QZ', 'a', 'has space', 'x'.repeat(13), 'a-b'])
     assert.equal(lanConfig({ on: true, prefix }).on, false, prefix);
   assert.equal(lanConfig(null).on, false);
