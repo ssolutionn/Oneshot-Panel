@@ -74,7 +74,17 @@ box(0,0,108,36,grad(0,0,0,36,'#19051491','#200312b5','#200212c9'))
 if(active)box(0,35,108,21,'#b4115a')
 if(won)box(0,35,108,21,'#fff')
 g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
-label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
+const marked=won && m.pick!==null
+label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),marked?45:54,26,22,'white',600,marked?84:100)
+if(marked){
+ const held=won[m.pick]>won[1-m.pick]
+ g.strokeStyle=held?'#84ffbd':'#ff899c'
+ g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round'
+ g.beginPath()
+ if(held){g.moveTo(89,18);g.lineTo(93,22);g.lineTo(101,12)}
+ else{g.moveTo(91,13);g.lineTo(100,22);g.moveTo(100,13);g.lineTo(91,22)}
+ g.stroke()
+}
 g.shadowBlur=g.shadowOffsetY=0
 if(won){
 label(teams[won[0]>won[1]?0:1]+' '+Math.max(...won)+':'+Math.min(...won),54,51,15,'#781340',600,100)
