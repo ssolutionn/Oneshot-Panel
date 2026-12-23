@@ -29,7 +29,7 @@ with sync_playwright() as p:
    for i in range(count):
     t=21+i*24/count
     labels=page.evaluate('renderAt',t)
-    assert ' – '.join(map(str,maps[i]['score'])) in labels,labels
+    assert labels[1:]==[str(maps[i]['score'][0]),'–',str(maps[i]['score'][1])],labels
     assert labels[0]==maps[i]['name'].upper(),labels
     assert not any('ПИК' in text or 'DECIDER' in text for text in labels),labels
    labels=page.evaluate('renderAt(48)')
@@ -65,5 +65,19 @@ with sync_playwright() as p:
   assert not errors,errors
  assert page.evaluate('lastFrame')>180
  print('PASS: three real animation loop boundaries, moving smoke, no script errors')
+ # Simulate older OBS APIs and unavailable decorative resources.
+ compat=b.new_page(viewport={'width':406,'height':56},ignore_https_errors=True)
+ compat.on('pageerror',lambda error:errors.append(str(error)))
+ compat.add_init_script('''window.structuredClone=undefined; Image.prototype.decode=undefined;
+ if(window.AbortSignal)AbortSignal.timeout=undefined;''')
+ compat.route('**/gviz/**',lambda route:route.abort())
+ compat.route('**/Mirage.jpg',lambda route:route.abort())
+ compat.route('**/Oswald.ttf',lambda route:route.abort())
+ compat.goto(base+'/ww#render')
+ assert compat.evaluate('window.ready')
+ compat.evaluate('(match)=>{setMatch(match);draw(22)}',{'teams':['WW','LUNTIKI'],'maps':maps})
+ assert compat.evaluate('document.querySelector("canvas").dataset.ready')=='true'
+ assert not errors,errors
+ print('PASS: startup without image.decode, structuredClone, AbortSignal.timeout, map image or web font')
  print('PASS: 0–3 completed maps, ordered exact scores, all opponent logos, no script errors')
  b.close()

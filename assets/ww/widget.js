@@ -18,7 +18,7 @@ function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
 function label(text,x,y,size,color='white',weight=600,width=100){
   g.fillStyle=color
   while(true){
-    g.font='normal '+weight+' '+size+'px O'
+    g.font='normal '+weight+' '+size+'px O, Arial, sans-serif'
     if(g.measureText(text).width<=width || size<=10)break
     size-=0.5
   }
@@ -27,6 +27,22 @@ function label(text,x,y,size,color='white',weight=600,width=100){
 function grad(x,y,X,Y,...colors){let b=g.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b}
 function e(t){t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t))}
 const logoSeconds=15,cycleSeconds=60,titleStart=56
+const mapImages=new Map
+function mapImage(index){
+ if(mapImages.has(index))return mapImages.get(index)
+ const image=document.createElement('canvas');image.width=108;image.height=56
+ const ctx=image.getContext('2d')
+ ctx.drawImage(a[index],0,62,600,210,0,0,108,56)
+ ctx.globalCompositeOperation='destination-in'
+ let fade=ctx.createLinearGradient(0,0,108,0)
+ fade.addColorStop(0,'#0000');fade.addColorStop(.13,'#000b');fade.addColorStop(.87,'#000b');fade.addColorStop(1,'#0000')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,108,56)
+ fade=ctx.createLinearGradient(0,0,0,56)
+ fade.addColorStop(0,'#000a');fade.addColorStop(.42,'#0007');fade.addColorStop(1,'#0000')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,108,56)
+ mapImages.set(index,image)
+ return image
+}
 // Cache a seamless cloud texture. Two cached layers move each frame.
 const smoke=document.createElement('canvas');smoke.width=512;smoke.height=128
 {
@@ -79,7 +95,7 @@ d.putImageData(im,0,0);return b
 let state=null, marks
 window.setMatch=data=>{
  if(data==null){state=null;return}
- const {teams,maps}=structuredClone(data)
+ const {teams,maps}=JSON.parse(JSON.stringify(data))
  if(teams.length!==2||maps.length!==3||!teams.every(v=>typeof v==='string'&&v.trim()))throw Error('Invalid BO3')
  const wins=[0,0];let last=-1,live=0
  for(const [i,m] of maps.entries()){
@@ -108,7 +124,6 @@ smokeFrame(elapsed)
 function edges(){
 g.drawImage(left,0,0,24,56);g.drawImage(right,386,0,20,56)
 }
-function lines(){for(let x of [108,216,324])box(x-.5,0,1,56,'#ffffff88')}
 function brand(){
 bg();edges()
 g.drawImage(shield,37,7,37,42)
@@ -125,23 +140,24 @@ function maps(){
 for(let i=0;i<3;i++){
 let m=list[i],art={Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11}[m.name]
 g.save();g.translate(i*108,0)
-if(Number.isInteger(art))g.drawImage(a[art],0,62,600,210,0,0,108,36)
-box(0,0,108,36,grad(0,0,0,36,'#19051491','#200312b5','#200212c9'))
-box(0,35,108,21,m.pick===0?'#a50e50':m.pick===1?'#254776':'#342531')
+if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
 g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
 label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
 g.shadowBlur=g.shadowOffsetY=0
-label(pickLabel(m),54,51,14,'white',600,100)
+label(pickLabel(m),54,48,14,m.pick===0?'#ffd1e9':m.pick===1?'#c8e4ff':'white',600,100)
 g.restore()
 }
-lines()
 }
 function score(index=null){
 const series=index===null,pair=series?wins:list[index].score
 edges()
-for(let i=0;i<2;i++)teamLogo(teams[i],54+216*i,28,76,46)
-label(series?'СЕРИЯ · BO3':list[index].name.toUpperCase(),162,16,14,'white',600,122)
-label(pair.join(' – '),162,50,30,'white',600,132)
+for(let i=0;i<2;i++)teamLogo(teams[i],54+216*i,32,76,44)
+label(series?'СЕРИЯ · BO3':list[index].name.toUpperCase(),162,13,13,'#ffe0f0',600,134)
+g.textBaseline='middle'
+label(String(pair[0]),127,32,34,'white',600,55)
+label('–',162,32,24)
+label(String(pair[1]),197,32,34,'white',600,55)
+g.textBaseline='alphabetic'
 }
 bg()
 g.save();g.beginPath();g.rect(0,0,324,56);g.clip()
@@ -149,10 +165,8 @@ function schedule(){
 edges()
 teamLogo(teams[0],54,28,52,40)
 teamLogo(teams[1],270,28,52,40)
-box(108,0,108,56,'#36041c77')
 label(state.date+' МСК',162,17,14)
 label(state.time||'BO3',162,48,28)
-lines()
 }
 // Every completed map gets its own slot, in map order, within the minute.
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
@@ -168,7 +182,7 @@ if(state.scheduled||state.summaryOnly){
 let u=id?e((t-starts[id])/.56):1
 if(u<1){g.save();g.translate(0,-56*u);screens[id-1]();g.restore()}
 g.translate(0,56*(1-u));screens[id]();g.restore()
-g.save();box(324,0,82,56,'#26001655')
+g.save()
 let phase=t/logoSeconds,n=Math.floor(phase),p=e((phase-n)*logoSeconds/.58)
 let v=n<=0?1:n%2?1-p:p
 function logoMix(opacity,dy,fn){
@@ -183,4 +197,27 @@ if(cover>0){g.save();g.beginPath();g.rect(406*(1-cover),0,406,56);g.clip();brand
 g.strokeStyle='#ffffffbb';g.lineWidth=1;g.strokeRect(.5,.5,405,55)
 g.restore()
 }
-window.ready=Promise.all([...a.map(i=>i.decode()),...Object.values(teamLogos).map(i=>i.decode().catch(()=>{})),document.fonts.load('600 26px O')]).then(()=>{let start=performance.now();function tick(now){draw((now-start)/1000);requestAnimationFrame(tick)}if(location.hash!='#render')requestAnimationFrame(tick);return true})
+// OBS can reject image decoding independently of a successful image load.
+// A failed decorative asset must not prevent the other scenes from starting.
+function imageReady(image){
+ return new Promise(resolve=>{
+  let timer
+  const finish=()=>{clearTimeout(timer);image.removeEventListener('load',finish);image.removeEventListener('error',finish);resolve()}
+  if(image.complete)return resolve()
+  image.addEventListener('load',finish,{once:true});image.addEventListener('error',finish,{once:true})
+  timer=setTimeout(finish,10000)
+ })
+}
+window.ready=Promise.all([...a.map(imageReady),...Object.values(teamLogos).map(imageReady),
+ Promise.race([document.fonts.load('600 26px O').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2500))])
+]).then(()=>{
+ for(let i=0;i<a.length;i++)if(!a[i].naturalWidth){
+  const fallback=document.createElement('canvas');fallback.width=1536;fallback.height=1536
+  a[i]=fallback
+ }
+ c.dataset.ready='true'
+ let start=performance.now()
+ function tick(now){draw((now-start)/1000);requestAnimationFrame(tick)}
+ if(location.hash!='#render')requestAnimationFrame(tick)
+ return true
+})

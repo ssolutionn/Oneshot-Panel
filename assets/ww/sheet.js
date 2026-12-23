@@ -55,21 +55,23 @@ function readMatch(row) {
 
 export function selectWW(rows) {
   const matches = rows.filter(r=>/^[1-6]$/.test(r[1])).map(readMatch).filter(Boolean);
-  return matches.find(m=>m.started && !m.done) || matches.find(m=>!m.done) || matches.at(-1) || null;
+  return matches.find(m=>m.started && !m.done) || matches.find(m=>!m.done) || matches[matches.length-1] || null;
 }
 
 export function followSheet(onMatch,onError=()=>{}) {
   async function refresh() {
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
     try {
       const url = new URL('https://docs.google.com/spreadsheets/d/'+CC3.id+'/gviz/tq');
       url.search = new URLSearchParams({gid:CC3.scheduleGid,range:'A6:Y13',headers:'1',tqx:'out:json',_t:String(Math.floor(Date.now()/30000))});
-      const res = await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+      const res = await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal});
       if (!res.ok) throw Error('Sheets');
       const rows = decodeGviz(await res.text());
       if (rows[0]?.[9] !== 'TEAM 1' || rows[0]?.[13] !== 'TEAM 2') throw Error('Columns');
       onMatch(selectWW(rows));
     } catch { onError(); }
-    finally { setTimeout(refresh,30000); }
+    finally { clearTimeout(timeout); setTimeout(refresh,30000); }
   }
   refresh();
 }
