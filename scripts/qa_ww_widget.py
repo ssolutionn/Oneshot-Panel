@@ -27,25 +27,26 @@ with sync_playwright() as p:
   assert labels[:6]==['MIRAGE','ПИК WW','DUST II','ПИК LUNTIKI','ANCIENT','DECIDER'],labels
   if count:
    for i in range(count):
-    t=21+i*24/count
+    t=12+i*12
     labels=page.evaluate('renderAt',t)
-    assert labels[1:]==[str(maps[i]['score'][0]),'–',str(maps[i]['score'][1])],labels
+    assert labels[1:]==list(map(str,maps[i]['score'])),labels
     assert labels[0]==maps[i]['name'].upper(),labels
     assert not any('ПИК' in text or 'DECIDER' in text for text in labels),labels
+    assert 'ПИК WW' in page.evaluate('renderAt',18+i*12)
    labels=page.evaluate('renderAt(48)')
-   assert 'СЕРИЯ · BO3' in labels
+   assert 'BO3' in labels
  for opponent in ['LUNTIKI','Nemesis','Y27']:
   put(maps,opponent)
   assert page.evaluate('(n)=>teamLogos[n].naturalWidth>0',opponent)
  put(maps)
- for name,t in [('boundary',59.5),('veto',3),('map1',22),('map2',30),('map3',38),('series',48)]:
+ for name,t in [('boundary',59.5),('veto',3),('map1',12),('map2',24),('map3',36),('series',48)]:
   labels=page.evaluate('renderAt',t)
   print(name,json.dumps(labels,ensure_ascii=False))
  assert not errors,errors
  # The same scene must keep moving behind the labels.
- page.evaluate('renderAt(24)')
+ page.evaluate('renderAt(5)')
  first=page.screenshot()
- page.evaluate('renderAt(25)')
+ page.evaluate('renderAt(6)')
  assert first!=page.screenshot(),'Smoke is static'
  # Exercise the real requestAnimationFrame loop across three minute boundaries.
  page.clock.install()

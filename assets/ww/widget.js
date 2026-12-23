@@ -27,6 +27,20 @@ function label(text,x,y,size,color='white',weight=600,width=100){
 function grad(x,y,X,Y,...colors){let b=g.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b}
 function e(t){t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t))}
 const logoSeconds=15,cycleSeconds=60,titleStart=56
+const panoramas=new Map
+function panorama(art){
+ if(panoramas.has(art))return panoramas.get(art)
+ const frame=document.createElement('canvas');frame.width=600;frame.height=104
+ const ctx=frame.getContext('2d')
+ if(Number.isInteger(art))ctx.drawImage(a[art],0,110,600,104,0,0,600,104)
+ ctx.fillStyle='#29051db0';ctx.fillRect(0,0,600,104)
+ ctx.globalCompositeOperation='destination-in'
+ const fade=ctx.createLinearGradient(490,0,600,0)
+ fade.addColorStop(0,'black');fade.addColorStop(1,'transparent')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,600,104)
+ panoramas.set(art,frame)
+ return frame
+}
 const mapImages=new Map
 function mapImage(index){
  if(mapImages.has(index))return mapImages.get(index)
@@ -136,28 +150,49 @@ let {teams,maps:list,wins,last}=state
 function pickLabel(m){
 return m.unknown?'ПИК НЕ УКАЗАН':m.pick===null?'DECIDER':'ПИК '+teams[m.pick]
 }
-function maps(){
-for(let i=0;i<3;i++){
-let m=list[i],art={Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11}[m.name]
-g.save();g.translate(i*108,0)
-if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
-g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
-label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
-g.shadowBlur=g.shadowOffsetY=0
-label(pickLabel(m),54,48,14,m.pick===0?'#ffd1e9':m.pick===1?'#c8e4ff':'white',600,100)
-g.restore()
-}
+const artFor=m=>({Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11})[m.name]
+function maps(selected=-1,open=0){
+ for(let i=0;i<3;i++){
+  if(open===1||i===selected)continue
+  const m=list[i],art=artFor(m)
+  g.save();g.globalAlpha*=1-open;g.translate(i*108,0)
+  if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
+  g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
+  label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
+  g.shadowBlur=g.shadowOffsetY=0
+  label(pickLabel(m),54,48,14,m.pick===0?'#ffd1e9':m.pick===1?'#c8e4ff':'white',600,100)
+  g.restore()
+ }
+ if(selected<0)return
+ const m=list[selected],art=artFor(m),w=108+216*open,x=selected*108*(1-open)
+ g.save();g.beginPath();g.rect(x,0,w,56);g.clip()
+ if(Number.isInteger(art)){
+  g.save();g.globalAlpha*=1-open;g.drawImage(mapImage(art),x,0,w,56);g.restore()
+  // Reveal a wider crop of the same photo as the card opens.
+  const crop=200+400*open
+  g.save();g.globalAlpha*=open
+  g.drawImage(panorama(art),(600-crop)/2,0,crop,104,x,0,w,56)
+  g.restore()
+ }
+ const reveal=e((open-.55)/.45)
+ if(reveal<1){
+  g.save();g.globalAlpha*=1-reveal
+  label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),x+w/2,26+9*open,22)
+  if(open<.5){g.globalAlpha*=1-open*2;label(pickLabel(m),x+w/2,48,14)}
+  g.restore()
+ }
+ if(reveal){g.save();g.globalAlpha*=reveal;score(selected);g.restore()}
+ g.restore()
 }
 function score(index=null){
-const series=index===null,pair=series?wins:list[index].score
-edges()
-for(let i=0;i<2;i++)teamLogo(teams[i],54+216*i,32,76,44)
-label(series?'СЕРИЯ · BO3':list[index].name.toUpperCase(),162,13,13,'#ffe0f0',600,134)
-g.textBaseline='middle'
-label(String(pair[0]),127,32,34,'white',600,55)
-label('–',162,32,24)
-label(String(pair[1]),197,32,34,'white',600,55)
-g.textBaseline='alphabetic'
+ const series=index===null,pair=series?wins:list[index].score
+ g.save();g.shadowColor='#170011';g.shadowBlur=5
+ teamLogo(teams[0],37,28,60,44)
+ teamLogo(teams[1],287,28,60,44)
+ label(series?'BO3':list[index].name.toUpperCase(),162,35,19,'white',600,78)
+ label(String(pair[0]),96,42,36,'white',600,48)
+ label(String(pair[1]),228,42,36,'white',600,48)
+ g.restore()
 }
 bg()
 g.save();g.beginPath();g.rect(0,0,324,56);g.clip()
@@ -170,18 +205,14 @@ label(state.time||'BO3',162,48,28)
 }
 // Every completed map gets its own slot, in map order, within the minute.
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
-const screens=[maps,...completed.map(i=>()=>score(i)),()=>score()]
-const starts=[0,...completed.map((_,i)=>20+i*24/completed.length),44]
-// The closing wipe uses negative time. It must return to the first screen.
-let id=0
-if(completed.length)for(let i=1;i<starts.length;i++)if(t>=starts[i])id=i
-if(state.scheduled||state.summaryOnly){
-  screens[0]=state.scheduled?schedule:()=>score()
-  id=0
-}
-let u=id?e((t-starts[id])/.56):1
-if(u<1){g.save();g.translate(0,-56*u);screens[id-1]();g.restore()}
-g.translate(0,56*(1-u));screens[id]();g.restore()
+// Each 12s slot opens from the veto and returns to it before the next pick.
+const slot=Math.floor((t-8)/12),local=t-8-slot*12
+if(state.scheduled)schedule()
+else if(state.summaryOnly||(completed.length&&t>=46))score()
+else if(slot>=0&&slot<completed.length&&local<9){
+ maps(completed[slot],e(Math.min(local,9-local)/.95))
+}else maps()
+g.restore()
 g.save()
 let phase=t/logoSeconds,n=Math.floor(phase),p=e((phase-n)*logoSeconds/.58)
 let v=n<=0?1:n%2?1-p:p
