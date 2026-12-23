@@ -27,6 +27,45 @@ function label(text,x,y,size,color='white',weight=600,width=100){
 function grad(x,y,X,Y,...colors){let b=g.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b}
 function e(t){t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t))}
 const logoSeconds=15,cycleSeconds=60,titleStart=56
+// Cache a seamless cloud texture. Two cached layers move each frame.
+const smoke=document.createElement('canvas');smoke.width=512;smoke.height=128
+{
+ const ctx=smoke.getContext('2d'),pixels=ctx.createImageData(512,128)
+ const hash=(x,y,period)=>{
+  x=((x%period)+period)%period
+  let n=Math.imul(x,374761393)+Math.imul(y,668265263)
+  n=Math.imul(n^(n>>>13),1274126177)
+  return ((n^(n>>>16))>>>0)/4294967295
+ }
+ function noise(x,y,period){
+  const X=Math.floor(x),Y=Math.floor(y),u=e(x-X),v=e(y-Y)
+  const a=hash(X,Y,period)*(1-u)+hash(X+1,Y,period)*u
+  const b=hash(X,Y+1,period)*(1-u)+hash(X+1,Y+1,period)*u
+  return a*(1-v)+b*v
+ }
+ for(let y=0;y<128;y++)for(let x=0;x<512;x++){
+  let density=0
+  for(let octave=0;octave<4;octave++){
+   const scale=2**octave
+   density+=noise(x/512*8*scale,y/128*4*scale,8*scale)*.55/scale
+  }
+  const i=(y*512+x)*4
+  pixels.data[i]=229;pixels.data[i+1]=91;pixels.data[i+2]=166
+  pixels.data[i+3]=Math.max(0,density-.35)*190*Math.sin(Math.PI*y/128)**2
+ }
+ ctx.putImageData(pixels,0,0)
+}
+function smokeFrame(time){
+ g.save();g.globalCompositeOperation='screen'
+ for(let layer=0;layer<2;layer++){
+  const width=512+layer*160,offset=(time*(9-layer*15))%width
+  const x=((offset%width)+width)%width-width
+  const y=-45+Math.sin(time*.14+layer*2)*12
+  g.globalAlpha=layer?.55:.8
+  for(let tile=0;tile<2;tile++)g.drawImage(smoke,x+tile*width,y,width,128)
+ }
+ g.restore()
+}
 function mask(i,x,y,w,h,alpha=false){
 let b=document.createElement('canvas');b.width=w;b.height=h
 let d=b.getContext('2d');d.drawImage(a[i],x,y,w,h,0,0,w,h)
@@ -55,6 +94,7 @@ window.setMatch=data=>{
  state={teams,maps,wins:data.series||wins,last,scheduled:data.scheduled,summaryOnly:data.summaryOnly,date:data.date,time:data.time}
 }
 function draw(t){
+const elapsed=t
 if(!marks)marks=[mask(0,375,250,1008,250),mask(0,370,532,375,131),mask(6,16,5,168,190,true),mask(0,108,183,89,98),mask(5,306,269,47,99),mask(5,1394,270,50,97)]
 let [title,season,shield,stack,left,right]=marks
 t%=cycleSeconds
@@ -63,6 +103,7 @@ g.clearRect(0,0,406,56);g.save();g.textAlign='center';g.imageSmoothingQuality='h
 function bg(){
 g.drawImage(a[5],300,603,1170,223,0,0,406,56)
 box(0,0,406,56,grad(0,0,406,0,'#31091a99','#69002b20','#43072788'))
+smokeFrame(elapsed)
 }
 function edges(){
 g.drawImage(left,0,0,24,56);g.drawImage(right,386,0,20,56)
@@ -98,12 +139,9 @@ lines()
 function score(index=null){
 const series=index===null,pair=series?wins:list[index].score
 edges()
-box(108,0,108,56,'#36041c77')
-for(let i=0;i<2;i++)teamLogo(teams[i],54+216*i,37)
-box(0,0,324,20,'#24051699')
-label(series?'СЕРИЯ · BO3':list[index].name.toUpperCase()+' · '+pickLabel(list[index]),162,16,14,'white',600,312)
-label(pair.join(' – '),162,50,28)
-lines()
+for(let i=0;i<2;i++)teamLogo(teams[i],54+216*i,28,76,46)
+label(series?'СЕРИЯ · BO3':list[index].name.toUpperCase(),162,16,14,'white',600,122)
+label(pair.join(' – '),162,50,30,'white',600,132)
 }
 bg()
 g.save();g.beginPath();g.rect(0,0,324,56);g.clip()
@@ -120,7 +158,9 @@ lines()
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
 const screens=[maps,...completed.map(i=>()=>score(i)),()=>score()]
 const starts=[0,...completed.map((_,i)=>20+i*24/completed.length),44]
-let id=completed.length?starts.findLastIndex(start=>t>=start):0
+// The closing wipe uses negative time. It must return to the first screen.
+let id=0
+if(completed.length)for(let i=1;i<starts.length;i++)if(t>=starts[i])id=i
 if(state.scheduled||state.summaryOnly){
   screens[0]=state.scheduled?schedule:()=>score()
   id=0
@@ -128,7 +168,7 @@ if(state.scheduled||state.summaryOnly){
 let u=id?e((t-starts[id])/.56):1
 if(u<1){g.save();g.translate(0,-56*u);screens[id-1]();g.restore()}
 g.translate(0,56*(1-u));screens[id]();g.restore()
-g.save();box(324,0,82,56,'#26001655');box(324,0,1,56,'#ffffffaa')
+g.save();box(324,0,82,56,'#26001655')
 let phase=t/logoSeconds,n=Math.floor(phase),p=e((phase-n)*logoSeconds/.58)
 let v=n<=0?1:n%2?1-p:p
 function logoMix(opacity,dy,fn){
