@@ -62,7 +62,10 @@
       "exit_code": 0,
       "seconds": 5.7,
       "tail": "PASS: firefox white document after load, delayed API, zero decoded frames, video readiness, disconnect/reconnect and cleanup\n"
+    },
+    "loading_chromium": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-23T12:43:53.064479+00:00"
+  "updated_at": "2026-12-23T12:43:54.824402+00:00"
 }
