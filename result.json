@@ -38,7 +38,10 @@
       "exit_code": 0,
       "seconds": 0.1,
       "tail": "anchor not found exactly once: \"  pending: null, sheetTeams: [], streamIds: {}, regenAsk: ''\"\n"
+    },
+    "real_obs": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-23T13:05:10.908711+00:00"
+  "updated_at": "2026-12-23T13:05:13.062039+00:00"
 }
