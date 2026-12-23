@@ -27,3 +27,20 @@ test('manual scores, pause, corrections and series end',()=>{
   for(const invalid of [[win,win,loss],[blank,win,blank],[['3','3'],blank,blank],[['','1'],blank,blank]])
     assert.throws(()=>result(maps,invalid,true));
 });
+
+import {selectWW} from '../assets/ww/sheet.js';
+test('WW overlay follows the sheet with WW on either side and no inferred LIVE',()=>{
+  const row = {1:'1',9:'LUNTIKI',13:'WW'};
+  assert.equal(selectWW([row]).scheduled,true);
+  Object.assign(row,{14:'0',15:'13',22:'WW pick Mirage (LUNTIKI CT) LUNTIKI pick Dust2 (WW T) Ancient was left over'});
+  const match = selectWW([row]);
+  assert.deepEqual(match.series,[1,0]);
+  assert.deepEqual(match.maps[0].score,[13,0]);
+  assert.equal(match.maps[1].pick,1);
+  assert.ok(!match.maps[1].live);
+  row[23]='2';
+  assert.equal(selectWW([row]).maps[1].live,true);
+  Object.assign(row,{16:'8',17:'13'});
+  assert.equal(selectWW([row]).done,true);
+  assert.deepEqual(selectWW([row,{1:'3',9:'WW',13:'Y27'}]).teams,['WW','Y27']);
+});

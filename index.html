@@ -226,7 +226,14 @@
           <div><span class="eyebrow">CYBERCLASH SEASON 3 · BO3</span><h2>WW · StRoGo</h2></div>
           <button class="button primary small" id="wwCopy" disabled>Копировать ссылку OBS</button>
         </div>
-        <p class="cv-intro">Браузер OBS · 406 × 56 · X 1500 · Y 8 при 1920 × 1080. Ссылка сохраняется при смене матча.</p>
+        <p class="cv-intro">Браузер OBS · 406 × 56 · X 1500 · Y 8 при 1920 × 1080. Для ручного ввода открой <button class="text-button" type="button" id="wwSetup">OBS → Виджет матча</button>.</p>
+        <div class="ww-row">
+          <b id="wwSheetStatus">Читаем таблицу…</b>
+        </div>
+        <p class="cv-intro">Автоматический виджет /ww · K и M — серия, O–T — результаты карт. По желанию вставь полный текст вето в одну ячейку W этой строки, а в X укажи номер текущей карты для LIVE. Для паузы очисти X.</p>
+        <details class="cv-intro"><summary>Ручной режим для старой ссылки</summary>
+        <p>Этот режим работает отдельно от /ww. Результаты и LIVE здесь задаются вручную.</p>
+        <button type="button" class="button small" id="wwDirect">Копировать ручную ссылку</button>
         <div class="ww-row">
           <select id="wwMatch" aria-label="Матч WW"></select>
           <button class="button small" id="wwBind">Привязать комнату вето</button>
@@ -241,7 +248,7 @@
             <button class="button primary small">Применить в эфир</button>
           </div>
         </form>
-        <p class="cv-intro" role="status" id="wwStatus"></p>
+        <p class="cv-intro" role="status" id="wwStatus"></p></details>
       </section>
       <section id="cvLive" class="veto-panel cv-live" aria-labelledby="cvLiveHeading">
         <div class="panel-heading">
@@ -673,12 +680,14 @@
       <section id="wwObs" class="veto-panel" hidden>
         <div class="panel-heading"><div><span class="eyebrow">WW · STROGO</span><h2>Виджет матча для OBS</h2></div>
         <button class="button small primary" id="wwObsCopy" disabled>Копировать ссылку OBS</button></div>
-        <p class="cv-intro">В OBS выбери «Источники» → «+» → «Браузер». Вставь ссылку в поле URL.</p>
+        <p class="cv-intro">В OBS выбери «Источники» → «+» → «Браузер». До выхода в эфир введи адрес в поле URL.</p>
+        <div class="ww-row"><strong id="wwAddress"></strong></div>
         <div class="ww-row"><b>Ширина 406</b><b>Высота 56</b><b>X 1500</b><b>Y 8</b></div>
         <p class="cv-intro">Для сцены 1920 × 1080 задай позицию через «Трансформировать» → «Изменить трансформацию». Привязка к левому верхнему углу.</p>
+        <p class="cv-intro">Код не нужен. Виджет читает матчи WW из Google Sheets каждые 30 секунд, даже если панель закрыта.</p>
         <div class="ww-row"><a id="wwPreview" target="_blank" rel="noreferrer" class="text-button">Открыть виджет ↗</a>
         <button type="button" id="wwManage" class="button small">Вето и счёт</button></div>
-        <p class="cv-intro" id="wwObsStatus">До завершения вето видна заставка. Ссылка одна на все матчи WW.</p>
+        <p class="cv-intro" id="wwObsStatus">Один адрес на весь турнир. Счёт заполняется в листе Playoffs (Schedule).</p>
       </section>
       <section id="obsDialog" class="obs-connection" aria-labelledby="obsHeading">
         <div class="obs-connection-head">

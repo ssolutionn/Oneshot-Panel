@@ -44,7 +44,7 @@ export async function startWW(panel, currentRoom) {
   const {key} = await bridgeSecrets(state.view);
   const url = new URL('/assets/ww/index.html', location.origin);
   url.hash = new URLSearchParams({channel:publisher.topic,view:state.view});
-  const status = message => { $('wwStatus').textContent = $('wwObsStatus').textContent = message; };
+  const status = message => { $('wwStatus').textContent = message; };
   let client, revision = 0, retry;
   async function publish() {
     clearTimeout(retry);
@@ -118,10 +118,17 @@ export async function startWW(panel, currentRoom) {
       save({...state,match:{...state.match,maps}});
     } catch (error) { status(error.message); }
   };
-  $('wwPreview').href = url.href;
+  const short = new URL('/ww',location.origin);
+  $('wwAddress').textContent = short.href;
+  $('wwPreview').href = short.href;
+  $('wwSetup').onclick = () => { $('obsNavBtn').click(); $('wwObs').scrollIntoView(); };
+  import('./sheet.js').then(({followSheet})=>followSheet(match=>{
+    $('wwSheetStatus').textContent = match ? match.teams.join(' — ')+' · '+match.date+' '+match.time+' МСК · '+match.series.join(' : ') : 'Ожидаем матч WW';
+  },()=>{ $('wwSheetStatus').textContent='Таблица недоступна. Повтор через 30 секунд.'; }));
+  $('wwDirect').onclick = () => { panel.copy(url.href); publish(); };
   for (const button of [$('wwCopy'),$('wwObsCopy')]) {
     button.disabled = false;
-    button.onclick = () => { panel.copy(url.href); publish(); };
+    button.onclick = () => panel.copy(short.href);
   }
   window.addEventListener('storage', event => {
     if (event.key !== STORE || !event.newValue) return;
