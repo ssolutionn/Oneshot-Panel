@@ -7,7 +7,7 @@ import { lanId, newLanPrefix, personKey, cardKey, mergeLanSchedule, lanPlayerSlo
 import { showView } from './live.js';
 import { DEFAULT_TOURNAMENT } from './assets/veto-short-links.js';
 import {
-  readZip, collectTeams, AssetStore, indexedAssets, normalizeAssets, mergeEventRosters, cardDocs, paletteFrom, DEFAULT_COLORS, ASSETS_STORE
+  readZip, collectTeams, AssetStore, indexedAssets, normalizeAssets, cardDocs, paletteFrom, DEFAULT_COLORS, ASSETS_STORE
 } from './lan-event.js';
 import { processImage, drawCardPreview, drawThumb } from './lan-images.js';
 
@@ -794,6 +794,8 @@ function exportEvent() {
 }
 let importingEvent = false;
 async function applyRosterFile(data) {
+  const {mergeEventRosters} = await import('./lan-event.js');
+  if (!mergeEventRosters) throw Error('Импорт отдельных составов недоступен в этой версии LAN.');
   const merged = mergeEventRosters(draft, data, store.assets);
   if (!await store.save(merged.assets)) throw new Error('браузеру не хватило места для фото');
   draft = merged.lan;

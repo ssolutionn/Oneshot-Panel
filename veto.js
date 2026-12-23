@@ -5,7 +5,7 @@
 // their own and views the other's, spectators view both. Same-browser tabs
 // also talk over a BroadcastChannel. Rules live in veto-room.js. English by
 // default, Russian with the flag (localStorage oneshot-veto-lang).
-import { MAP_POOL, teamLogo, teamHltv, DEFAULT_SOURCE, SEASON3_SOURCE, scheduleRange, personKey, decodeGviz, parseSchedule } from './core.js';
+import { CC3, MAP_POOL, teamLogo, teamHltv, DEFAULT_SOURCE, SEASON3_SOURCE, scheduleRange, personKey, decodeGviz, parseSchedule } from './core.js';
 import { seal, unseal, VDO_CONNECT_TIMEOUT, VDO_CONNECT_MAX_TIMEOUT, VDO_IDLE_TIMEOUT } from './vdo.js';
 import { ServerRoomLink } from './assets/veto-relay-links.js';
 import { checkRelay } from './assets/veto-relay-client.js';
@@ -250,7 +250,7 @@ const mskDay = (shift = 0) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'Euro
   .format(new Date(Date.now() + shift * 86400000));
 async function scheduleRows(id, gid) {
   const url = new URL(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq`);
-  const range = id === SEASON3_SOURCE.scheduleId ? scheduleRange(id, gid) : 'A1:Z300';
+  const range = id === CC3.id ? 'A6:N22' : id === SEASON3_SOURCE.scheduleId ? scheduleRange(id, gid) : 'A1:Z300';
   url.search = new URLSearchParams({ gid, range, headers: '1', tqx: 'out:json', _t: String(Date.now()) });
   const response = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error(`Google Sheets ${response.status}`);
@@ -292,11 +292,12 @@ function fillMatches() {
 }
 relabel.add(fillMatches);
 async function loadMatches() {
-  let source = SEASON3_SOURCE;
+  const cc3 = $('vtTournament').value === CC3.name;
+  let source = cc3 ? CC3 : SEASON3_SOURCE;
   try {
     const saved = JSON.parse(localStorage.getItem('webcam-desk-source'));
     const sheet = saved?.scheduleId || saved?.id;
-    if (/^[\w-]{20,100}$/.test(sheet || '') && /^\d+$/.test(saved.scheduleGid || '') &&
+    if (!cc3 && /^[\w-]{20,100}$/.test(sheet || '') && /^\d+$/.test(saved.scheduleGid || '') &&
         (saved.selected === true || sheet !== DEFAULT_SOURCE.scheduleId || saved.scheduleGid !== DEFAULT_SOURCE.scheduleGid)) source = saved;
   } catch { /* use the current season */ }
   const id = source.scheduleId || source.id, gid = source.scheduleGid;
@@ -309,7 +310,7 @@ async function loadMatches() {
     const rows = reads.flatMap(read => read.status === 'fulfilled' ? read.value : []);
     const key = date => Number(date.slice(3, 5)) * 100 + Number(date.slice(0, 2));
     const today = key(mskDay());
-    matches = parseSchedule(rows, { includePending: season3 }).filter(m => season3 || !m.date || key(m.date) >= today);
+    matches = parseSchedule(rows, { includePending: season3 || cc3 }).filter(m => cc3 || season3 || !m.date || key(m.date) >= today);
   } catch (error) { matches = error; }
   fillMatches();
 }
@@ -360,7 +361,7 @@ async function setupCreate() {
     choiceOptions();
   });
   const params = new URLSearchParams(location.hash.slice(1));
-  $('vtTournament').value = (params.get('tournament')||DEFAULT_TOURNAMENT).slice(0,60);
+  $('vtTournament').value = (params.get('tournament')||CC3.name).slice(0,60);
   const asked = params.has('new') ? [params.get('a') || '', params.get('b') || '', params.get('f')] : null;
   if (['server','vdo'].includes(params.get('via'))) $('vtTransport').value = params.get('via');
   if (['coin','0','1'].includes(params.get('start'))) $('vtStart').value = params.get('start');
@@ -376,7 +377,7 @@ async function setupCreate() {
     const last = store(LAST_KEY);
     const room = last?.room;
     const fresh = Date.now() - (Number(last?.at) || 0) < RESTORE_FOR;
-    if (fresh && room && room.chooser == null && Array.isArray(room.t) && last.links?.a && last.links?.b && last.links?.s && last.links?.o &&
+    if (fresh && last.tournament === $('vtTournament').value && room && room.chooser == null && Array.isArray(room.t) && last.links?.a && last.links?.b && last.links?.s && last.links?.o &&
         (!asked || (asked[0] === room.t[0] && asked[1] === room.t[1] && asked[2] === room.f && (!params.has('via') || Boolean(room.relay) === (params.get('via') === 'server')) &&
           (!params.has('tournament') || params.get('tournament') === (last.tournament||DEFAULT_TOURNAMENT)) &&
           (!params.has('start') || params.get('start') === String(room.starter ?? 'coin'))))) {
@@ -386,14 +387,14 @@ async function setupCreate() {
       $('vtTimer').value = String(room.m ?? 5);
       $('vtStart').value = String(room.starter ?? 'coin');
       $('vtTransport').value = room.relay ? 'server' : 'vdo';
-      $('vtTournament').value = last.tournament||DEFAULT_TOURNAMENT;
+      $('vtTournament').value = params.get('tournament') || CC3.name;
       showLinks({ ...last, restored: true });
     }
   } catch { /* odd saved data: start clean */ }
   choiceOptions();
   loadMatches();
   const logos = await teamLogos();
-  $('vtTeamList').replaceChildren(...Object.keys(logos).sort((a, b) => a.localeCompare(b))
+  $('vtTeamList').replaceChildren(...($('vtTournament').value === CC3.name ? CC3.teams : Object.keys(logos).sort((a, b) => a.localeCompare(b)))
     .map(name => Object.assign(document.createElement('option'), { value: name })));
 }
 

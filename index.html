@@ -221,6 +221,28 @@
     </div>
 
     <!-- web-only --><div id="vetoView" class="veto-view" role="tabpanel" aria-labelledby="vetoNavBtn" hidden>
+      <section class="veto-panel" id="ww" hidden>
+        <div class="panel-heading">
+          <div><span class="eyebrow">CYBERCLASH SEASON 3 · BO3</span><h2>WW · StRoGo</h2></div>
+          <button class="button primary small" id="wwCopy" disabled>Копировать ссылку OBS</button>
+        </div>
+        <p class="cv-intro">Браузер OBS · 406 × 56 · X 1500 · Y 8 при 1920 × 1080. Ссылка сохраняется при смене матча.</p>
+        <div class="ww-row">
+          <select id="wwMatch" aria-label="Матч WW"></select>
+          <button class="button small" id="wwBind">Привязать комнату вето</button>
+          <button class="button small" id="wwReset">На заставку</button>
+        </div>
+        <p class="cv-intro" id="wwSchedule"></p>
+        <strong id="wwTitle" class="ww-row"></strong>
+        <form id="wwForm" hidden>
+          <div id="wwMaps"></div>
+          <div class="ww-row">
+            <label><input type="checkbox" id="wwLive"> LIVE на первой незавершённой карте</label>
+            <button class="button primary small">Применить в эфир</button>
+          </div>
+        </form>
+        <p class="cv-intro" role="status" id="wwStatus"></p>
+      </section>
       <section id="cvLive" class="veto-panel cv-live" aria-labelledby="cvLiveHeading">
         <div class="panel-heading">
           <div><span class="eyebrow">CAPTAINS' ROOM · LIVE</span><h2 id="cvLiveHeading">Вето капитанов вживую</h2></div>

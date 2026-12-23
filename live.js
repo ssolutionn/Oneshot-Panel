@@ -1201,3 +1201,10 @@ if (!tournamentMode && !tournamentId) {
   import('./qualifications-controller.js');
   import('./bookies.js');
 }
+
+import {CC3} from './core.js';
+if (tournamentId === CC3.id) {
+  $('ww').hidden = false;
+  import('./assets/ww/operator.js').then(({startWW}) => startWW(panel, () => watch.live))
+    .catch(error => { $('wwStatus').textContent = error.message; });
+}

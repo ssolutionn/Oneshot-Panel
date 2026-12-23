@@ -6,7 +6,7 @@
 // that leaves the event's folder is an error in words, found when the event is
 // loaded, not a broken broadcast. The manifest holds NO secrets (FACEIT key,
 // RCON password, tokens): those stay in the server's environment.
-import { MAP_POOL } from '../core.js';
+import { LAN_LIMITS, LAN_SEATS, MAP_POOL, personKey } from '../core.js';
 import { TIMERS } from '../veto-room.js';
 
 export const EVENT_VERSION = 1;
@@ -38,7 +38,7 @@ export const DEFAULT_BRAND = Object.freeze({
   ban: '#ed1637', pick: '#2fbf71', decider: '#f2c14e', ct: '#7fb2f0', t: '#f0a95e'
 });
 
-const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
+const TOP = ['v', 'slug', 'name', 'short', 'kind', 'language', 'brand', 'modules', 'source', 'schedule', 'rosterAsset', 'portraitCatalog', 'nameplatesAsset', 'seating', 'veto', 'cameras', 'lobby', 'bookmakers', 'operators'];
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHEET_ID = /^[\w-]{20,100}$/;
@@ -120,6 +120,83 @@ export function validateEvent(value) {
     if (source !== undefined && !(isObject(source) && source.type === 'faceit' && Object.keys(source).length === 1)) bad('source', 'для kind=faceit источник не нужен (или {type:"faceit"})');
   }
 
+  const schedule = value.schedule ?? [];
+  if (value.schedule !== undefined) {
+    if (value.kind !== 'manual' || !Array.isArray(schedule) || schedule.length > LAN_LIMITS.matches) {
+      bad('schedule', `список до ${LAN_LIMITS.matches} матчей для kind=manual`);
+    } else {
+      const ids = new Set(), teams = new Set();
+      schedule.forEach((match, index) => {
+        const where = `schedule.${index + 1}`;
+        if (!isObject(match)) return bad(where, 'нужен объект матча');
+        for (const key of Object.keys(match)) {
+          if (!['id', 'time', 'stage', 'team1', 'team2'].includes(key)) bad(`${where}.${key}`, 'неизвестное поле');
+        }
+        if (typeof match.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(match.id) || ids.has(match.id)) bad(`${where}.id`, 'уникальный ID из 1–16 строчных букв или цифр');
+        ids.add(match.id);
+        if (typeof match.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(match.time)) bad(`${where}.time`, 'время в формате ЧЧ:ММ');
+        if (!text(match.stage, 100)) bad(`${where}.stage`, 'подпись матча до 100 символов');
+        const names = [match.team1, match.team2];
+        if (!names.every(name => name === '' || text(name, 60)) ||
+            (match.team1 && personKey(match.team1) === personKey(match.team2))) {
+          bad(`${where}.teams`, 'разные команды до 60 символов или пустые строки для неопределённых участников');
+        } else {
+          names.filter(Boolean).forEach(name => teams.add(personKey(name)));
+        }
+      });
+      if (teams.size > LAN_LIMITS.teams) bad('schedule', `не больше ${LAN_LIMITS.teams} команд`);
+    }
+  }
+
+  for (const asset of ['rosterAsset', 'portraitCatalog', 'nameplatesAsset']) {
+    if (value[asset] === undefined) continue;
+    const root = `assets/events/${value.slug}/`;
+    const format = asset === 'nameplatesAsset' ? /^[a-z0-9-]{1,60}\.zip$/ : /^[a-z0-9-]{1,60}\.json$/;
+    if (value.kind !== 'manual' || typeof value[asset] !== 'string' || !value[asset].startsWith(root) ||
+        !format.test(value[asset].slice(root.length))) {
+      bad(asset, `файл ${asset === 'nameplatesAsset' ? 'ZIP' : 'JSON'} внутри ${root} для kind=manual`);
+    }
+  }
+
+  if (value.seating !== undefined) {
+    if (value.kind !== 'manual' || !Array.isArray(value.seating) || !value.seating.length) {
+      bad('seating', 'список залов для kind=manual');
+    } else {
+      const groups = new Set(), pcs = new Set();
+      for (const [i, hall] of value.seating.entries()) {
+        const path = `seating.${i + 1}`;
+        if (!isObject(hall) || !text(hall.name, 60) || !Array.isArray(hall.groups) || !hall.groups.length ||
+            Object.keys(hall).some(key => !['name', 'groups'].includes(key))) {
+          bad(path, 'название зала и список рядов');
+          continue;
+        }
+        for (const [j, group] of hall.groups.entries()) {
+          const field = `${path}.groups.${j + 1}`;
+          if (!isObject(group) || !Number.isSafeInteger(group.broadcast) || group.broadcast < 1 ||
+              !['A', 'B'].includes(group.side) || !Number.isSafeInteger(group.firstPc) || group.firstPc < 1 ||
+              !Number.isSafeInteger(group.firstPc + LAN_SEATS - 1) ||
+              (group.reversed !== undefined && typeof group.reversed !== 'boolean') ||
+              Object.keys(group).some(key => !['broadcast', 'side', 'firstPc', 'reversed'].includes(key))) {
+            bad(field, 'номер трансляции, сторона, нижний номер ПК и необязательный обратный порядок');
+            continue;
+          }
+          const key = `${group.broadcast}/${group.side}`;
+          if (groups.has(key)) bad(field, 'этот ряд эфира уже задан');
+          groups.add(key);
+          for (let n = 0; n < LAN_SEATS; n++) {
+            const pc = group.firstPc + n;
+            if (pcs.has(pc)) bad(field, `ПК ${pc} указан дважды`);
+            pcs.add(pc);
+          }
+        }
+      }
+      for (const row of groups) {
+        const [broadcast, side] = row.split('/');
+        if (!groups.has(`${broadcast}/${side === 'A' ? 'B' : 'A'}`)) bad('seating', `для эфира ${broadcast} нужны обе стороны`);
+      }
+    }
+  }
+
   const veto = value.veto ?? {};
   if (!isObject(veto)) bad('veto', 'должен быть объектом');
   else {
@@ -133,8 +210,29 @@ export function validateEvent(value) {
   const cameras = value.cameras ?? {};
   if (!isObject(cameras)) bad('cameras', 'должен быть объектом');
   else {
-    for (const key of Object.keys(cameras)) if (key !== 'frame') bad(`cameras.${key}`, 'неизвестное поле');
+    for (const key of Object.keys(cameras)) if (!['frame', 'room', 'rowRooms', 'broadcastRooms', 'lanOnlyBroadcasts'].includes(key)) bad(`cameras.${key}`, 'неизвестное поле');
     if (cameras.frame !== undefined && !FRAMES.includes(cameras.frame)) bad('cameras.frame', FRAMES.join(', '));
+    if (cameras.room !== undefined && (value.kind !== 'manual' || !value.seating?.length ||
+        typeof cameras.room !== 'string' || !/^[a-z0-9]{2,12}$/.test(cameras.room))) {
+      bad('cameras.room', 'публичный префикс 2–12 символов для ЛАН с рассадкой');
+    }
+    if (cameras.rowRooms !== undefined && (!cameras.room || cameras.rowRooms !== 'numbered' ||
+        !Array.isArray(value.seating) || value.seating.some(hall => hall?.groups?.some(group =>
+          Number.isSafeInteger(group?.firstPc) && (group.firstPc - 1) % LAN_SEATS !== 0)))) {
+      bad('cameras.rowRooms', 'numbered: каждому ряду из пяти ПК свой номер комнаты');
+    }
+    if (cameras.broadcastRooms !== undefined && (cameras.broadcastRooms !== true || !cameras.room || !value.seating?.length)) {
+      bad('cameras.broadcastRooms', 'true: одна общая комната для каждой трансляции');
+    }
+    if (cameras.lanOnlyBroadcasts !== undefined) {
+      const broadcasts = new Set(Array.isArray(value.seating) ?
+        value.seating.flatMap(hall => Array.isArray(hall?.groups) ? hall.groups.map(group => group?.broadcast) : []) : []);
+      if (!cameras.room || !Array.isArray(cameras.lanOnlyBroadcasts) ||
+          new Set(cameras.lanOnlyBroadcasts).size !== cameras.lanOnlyBroadcasts.length ||
+          cameras.lanOnlyBroadcasts.some(n => !Number.isSafeInteger(n) || !broadcasts.has(n))) {
+        bad('cameras.lanOnlyBroadcasts', 'номера трансляций из рассадки для общей комнаты');
+      }
+    }
   }
 
   for (const key of ['lobby', 'bookmakers']) {
@@ -164,8 +262,16 @@ export function validateEvent(value) {
       },
       modules: Object.fromEntries(MODULES.map(m => [m.id, modules[m.id] ?? m.default])),
       source: value.kind === 'sheets' ? source : { type: value.kind },
+      schedule,
+      ...(value.rosterAsset ? { rosterAsset: value.rosterAsset } : {}),
+      ...(value.portraitCatalog ? { portraitCatalog: value.portraitCatalog } : {}),
+      ...(value.nameplatesAsset ? { nameplatesAsset: value.nameplatesAsset } : {}),
+      ...(value.seating ? { seating: value.seating } : {}),
       veto: { pool: veto.pool ?? [...MAP_POOL], format: veto.format ?? 'BO3', timerMinutes: veto.timerMinutes ?? 5, tournament: veto.tournament ?? value.name },
-      cameras: { frame: cameras.frame ?? 'inner43' },
+      cameras: { frame: cameras.frame ?? 'inner43', ...(cameras.room ? { room: cameras.room } : {}),
+        ...(cameras.rowRooms ? { rowRooms: cameras.rowRooms } : {}),
+        ...(cameras.broadcastRooms ? { broadcastRooms: true } : {}),
+        ...(cameras.lanOnlyBroadcasts?.length ? { lanOnlyBroadcasts: cameras.lanOnlyBroadcasts } : {}) },
       lobby: { faceit: value.lobby?.faceit ?? false },
       bookmakers: { match: value.bookmakers?.match ?? [] },
       operators: value.operators ?? []

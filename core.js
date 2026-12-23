@@ -1,3 +1,9 @@
+const CC3_ID = '10_mWKlEkYFhzUq8yFIQlVKV0ZNGeF-FlhTLIPPvmzjY';
+export const CC3 = {
+  name: 'CyberClash Season 3', game: 'cs2', slug: 'cc3', blocks: true, id: CC3_ID,
+  gid: '2028876249', scheduleGid: '1212769715',
+  teams: ['WW', 'LUNTIKI', 'Nemesis', 'Y27']
+};
 export const DEFAULT_SOURCE = {
   id: '1e__ijBjufD19SWBkSJL177vmmfMh2tdykYQHAS06S8I',
   gid: '1315978454',
@@ -217,6 +223,7 @@ function organizerColumns(v) {
   return Object.values(cols).every(i => i >= 0) ? cols : null;
 }
 function organizerDate(text) {
+  if (/^\d{2}\.\d{2}$/.test(text)) return text;
   const parts = text.toLowerCase().split(/\s+/);
   if (parts.length !== 2) return '';
   const [monthName, day] = /^\d/.test(parts[0]) ? parts.reverse() : parts;

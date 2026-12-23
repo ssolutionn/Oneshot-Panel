@@ -1,5 +1,5 @@
 import {
-  DEFAULT_SOURCE, SEASON3_SOURCE, WOMENS_CS2_NAME, MLBB_SOURCE, scheduleRange, decodeGviz, parseTeams, parseSchedule, scheduleDay,
+  CC3, DEFAULT_SOURCE, SEASON3_SOURCE, WOMENS_CS2_NAME, MLBB_SOURCE, scheduleRange, decodeGviz, parseTeams, parseSchedule, scheduleDay,
   parseSeason3Roster, season3Schedule, season3VdoAccess, validateSeason3VdoAccess,
   validMlbbSeed, connectMlbbCameras,
   defaultLineup, lineupCandidates, roleSuffix, selectedPlayers,
@@ -22,7 +22,8 @@ const mlbbMode = game === 'mlbb';
 const pageEvent = globalThis.oneshotEvent;
 const dotaMode = (game === 'dota2' && pageEvent?.kind === 'manual') || pageEvent?.slug === 'dota2';
 const reservesProfile = game && /^trudovye-rezervy-(?:dota2|cs2)$/.test(pageEvent?.slug || '');
-const customTournament = game ? tournamentProfile(game, location.search) : null;
+const customTournament = game && !location.hash.startsWith(SEASON3_ACCESS_HASH) ? tournamentProfile(game, location.search) : null;
+const cc3 = customTournament === CC3;
 const eventStorage = key => customTournament ? `${key}-${game}-${customTournament.id}` :
   reservesProfile ? `${key}-${key.startsWith('oneshot-camera-') ? 'trurez' : pageEvent.slug}` :
   dotaMode ? `${key}-dota2` : key;
@@ -135,6 +136,10 @@ if (mlbbMode || customTournament) {
     }
     history.replaceState(history.state,'',location.pathname+location.search+'#prep');
   }
+}
+if (cc3 && !validMlbbSeed(mlbbSeed)) {
+  mlbbSeed = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,'0')).join('');
+  writeStorage(MLBB_ACCESS_KEY,mlbbSeed);
 }
 if (game) {
   const active = $('tournamentNav')?.querySelector(`[data-tournament-game="${game}"]`);
@@ -979,8 +984,8 @@ async function refresh() {
     // LAN: the event's own teams and matches, no sheets.
     const lan = state.lan.on;
     const useMlbbCatalog = mlbbMode && !customTournament;
-    const rosterRange = customTournament ? 'A1:Z2000' : mlbbMode ? 'A6:R200' : season3 ? 'A7:R2000' : 'A1:L2000';
-    const scheduleSlice = gid => (customTournament?.blocks || (mlbbMode && !customTournament)) ? 'A6:Z500' :
+    const rosterRange = cc3 ? 'A1:L27' : customTournament ? 'A1:Z2000' : mlbbMode ? 'A6:R200' : season3 ? 'A7:R2000' : 'A1:L2000';
+    const scheduleSlice = gid => cc3 ? 'A6:N22' : (customTournament?.blocks || (mlbbMode && !customTournament)) ? 'A6:Z500' :
       season3 ? scheduleRange(scheduleId, gid) : 'A1:Z500';
     const playoffsGid = source.playoffsGid || organizer?.playoffsGid;
     const [roster, schedule, playoffs, assets] = lan ? [
@@ -1009,7 +1014,7 @@ async function refresh() {
     if (roster.status !== 'fulfilled') throw roster.reason;
     let accessHint = '';
     if (mlbbMode || customTournament) {
-      const teams = !customTournament || customTournament.blocks ? parseSeason3Roster(roster.value,{mlbb:true}) :
+      const teams = !customTournament || customTournament.blocks ? parseSeason3Roster(roster.value,{mlbb:!cc3}) :
         parseTeams(roster.value, { requireRoom: false });
       if (validMlbbSeed(mlbbSeed)) await connectMlbbCameras(teams,mlbbSeed);
       else {
@@ -1020,7 +1025,7 @@ async function refresh() {
         accessHint = 'Для камер и OBS открой закрытую ссылку оператора турнира.';
       }
       if (request !== refreshId) return;
-      if (customTournament && assets.status === 'fulfilled') {
+      if (customTournament && !cc3 && assets.status === 'fulfilled') {
         const { logos, portraits } = tournamentAssets(assets.value);
         state.logos = logos;
         state.portraitFiles = portraits;
@@ -1028,7 +1033,7 @@ async function refresh() {
       if (useMlbbCatalog && assets.status === 'fulfilled') state.portraitFiles = assets.value;
       for (const team of teams) for (const player of team.players) {
         player.portraitFile = state.portraitFiles?.[cardKey(team.name,player.nick)] || '';
-        if (customTournament) player.customPortrait = true;
+        if (customTournament && !cc3) player.customPortrait = true;
       }
       state.sheetTeams = teams;
     } else if (season3) {
@@ -1068,7 +1073,8 @@ async function refresh() {
 
     if ((mlbbMode || customTournament) && !state.a && !state.b) {
       const firstToday = state.schedule.find(match => !match.unavailable && match.date === mskToday());
-      if (firstToday) selectScheduledMatch(firstToday);
+      const initial = firstToday || (cc3 && state.schedule.find(m => !m.unavailable));
+      if (initial) selectScheduledMatch(initial);
     }
     const pair = state.a + '\n' + state.b;
     if (!names.includes(state.a)) {
@@ -1251,7 +1257,7 @@ function render() {
     const keys = state[side === 'a' ? 'keysA' : 'keysB'];
     const eligible = lineupCandidates(team);
     const unseated = state.lan.on ? eligible.filter(player => !keys.includes(player.key)) : [];
-    const logo = state.logos[mlbbMode || customTournament ? personKey(team.name) : team.name];
+    const logo = state.logos[mlbbMode || (customTournament && !cc3) ? personKey(team.name) : team.name];
     return `<article class="team-card">
       <div class="card-top">
         ${state.lan.on ? `<div class="team-letter" data-lan-logo="${escapeHtml(team.teamId)}">${index ? 'B' : 'A'}</div>` : logo ?
@@ -1961,9 +1967,9 @@ function setupTournaments() {
   const picker = $('activeTournament'), form = $('tournamentForm'), dialog = $('tournamentDialog');
   const field = name => form.elements.namedItem(name);
   let events = [];
-  if (customTournament) saveTournament(customTournament);
+  if (customTournament && !cc3) saveTournament(customTournament);
   $('tournamentBar').hidden = false;
-  $('editTournament').hidden = !customTournament;
+  $('editTournament').hidden = !customTournament || cc3;
   function renderPicker() {
     const currentId = state.lan.on ? reservesProfile ? pageEvent.slug : 'manual' : state.source.id;
     events = [...BUILTIN_TOURNAMENTS[game], ...savedTournaments(game)];
@@ -2047,5 +2053,5 @@ updateSourceLinks();
 renderOutput();
 renderVeto();
 loadTemplate();
-if (!dotaMode && !customTournament) loadLogos();
+if (!dotaMode && (!customTournament || cc3)) loadLogos();
 refresh();

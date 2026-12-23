@@ -1,4 +1,4 @@
-import { DEFAULT_SOURCE, SEASON3_SOURCE, WOMENS_CS2_NAME, MLBB_SOURCE, cardKey, personKey } from '../core.js';
+import { CC3, DEFAULT_SOURCE, SEASON3_SOURCE, WOMENS_CS2_NAME, MLBB_SOURCE, cardKey, personKey } from '../core.js';
 
 const ID = /^[\w-]{20,100}$/;
 const GID = /^\d{1,12}$/;
@@ -6,6 +6,7 @@ const GAMES = ['cs2', 'mlbb', 'dota2'];
 const CATALOG = 'oneshot-tournaments-v1';
 export const BUILTIN_TOURNAMENTS = {
   cs2: [
+    CC3,
     { name: WOMENS_CS2_NAME, season: '1', id: SEASON3_SOURCE.id },
     { name: 'CyberClash Season 2', season: '2', id: DEFAULT_SOURCE.id },
     { name: 'Трудовые резервы · CS2', id: 'trudovye-rezervy-cs2', slug: 'trudovye-rezervy-cs2' }
@@ -41,6 +42,7 @@ export function sheetTab(value) {
 export function tournamentProfile(game, search) {
   const params = new URLSearchParams(search);
   const id = params.get('event') || '';
+  if (game === 'cs2' && (id === CC3.slug || id === CC3.id || (!id && !params.has('season') && !params.has('event')))) return CC3;
   const gid = params.get('roster') || '';
   if (!GAMES.includes(game) || !ID.test(id) || !GID.test(gid) || BUILTIN_TOURNAMENTS[game].some(event => event.id === id)) return null;
   const name = (params.get('name') || '').trim().slice(0, 80);
@@ -55,7 +57,8 @@ export function tournamentProfile(game, search) {
 export function tournamentUrl(game, event, origin = location.origin) {
   const url = new URL('/', origin);
   url.searchParams.set('game',game);
-  if (event.gid) {
+  if (event.id === CC3.id) url.searchParams.set('event', CC3.slug);
+  else if (event.gid) {
     for (const [key, value] of Object.entries({ event:event.id, roster:event.gid, name:event.name,
       schedule:event.scheduleGid, playoffs:event.playoffsGid, assets:event.assetsGid, drive:event.drive,
       format:event.blocks ? 'blocks' : '' })) {
@@ -69,7 +72,7 @@ export function tournamentUrl(game, event, origin = location.origin) {
 export function savedTournaments(game, storage = localStorage) {
   try {
     const events = JSON.parse(storage.getItem(CATALOG))?.[game];
-    return Array.isArray(events) ? events.filter(row => row?.game === game && ID.test(row.id || '') && GID.test(row.gid || '')) : [];
+    return Array.isArray(events) ? events.filter(row => row?.game === game && row.id !== CC3.id && ID.test(row.id || '') && GID.test(row.gid || '')) : [];
   } catch { return []; }
 }
 

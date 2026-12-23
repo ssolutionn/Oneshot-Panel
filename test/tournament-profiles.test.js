@@ -33,3 +33,14 @@ test('short camera links resolve only to VDO.Ninja player invitations', () => {
     assert.throws(() => playerDestination(bad), /Некорректная ссылка игрока/);
   }
 });
+
+test('CyberClash Season 3 opens from CS2 picker and keeps explicit previous seasons', async () => {
+  const {CC3} = await import('../core.js');
+  const {BUILTIN_TOURNAMENTS} = await import('../assets/tournament-profiles.js');
+  assert.ok(BUILTIN_TOURNAMENTS.cs2.includes(CC3));
+  assert.equal(tournamentProfile('cs2',''),CC3);
+  const url = tournamentUrl('cs2',CC3,'https://panel.example');
+  assert.equal(url.search,'?game=cs2&event=cc3');
+  assert.equal(tournamentProfile('cs2',url.search),CC3);
+  for (const season of [1,2,3]) assert.equal(tournamentProfile('cs2','?season='+season),null);
+});

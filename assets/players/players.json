@@ -1043,6 +1043,182 @@
    "hltv": "https://www.hltv.org/player/22604/xia",
    "photo": "https://img-cdn.hltv.org/playerbodyshot/XhiOvHyYN_3_TjL8EOgxq2.png?ixlib=java-2.1.0&w=400&s=a696244c86f50e6491ed820a9b45fbfa",
    "file": "xia-22604.webp"
+  },
+  {
+   "team": "Nemesis",
+   "nick": "SELLTER",
+   "hltv": "https://www.hltv.org/player/18670/sellter",
+   "role": "1",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/7Nn8fE9_xEi3QniB6_yRxD.png?ixlib=java-2.1.0&w=400&s=6262aa2ebde2081e16f4e3d4d10e54da",
+   "file": "sellter-18670.png"
+  },
+  {
+   "team": "Nemesis",
+   "nick": "r3salt",
+   "hltv": "https://www.hltv.org/player/20709/r3salt",
+   "role": "2",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/mIJg2u1tyo5pIwrkSkqWCv.png?ixlib=java-2.1.0&w=400&s=7c091147fd2165c0143a956e6cbea408",
+   "file": "r3salt-20709.png"
+  },
+  {
+   "team": "Nemesis",
+   "nick": "mag1k3Y",
+   "hltv": "https://www.hltv.org/player/22536/mag1k3y",
+   "role": "3",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/hTLYCvz8waN75AD8T7yfpL.png?ixlib=java-2.1.0&w=400&s=55e21d7f59310fc2c7784ffcb3a5ec16",
+   "file": "mag1k3y-22536.png"
+  },
+  {
+   "team": "Nemesis",
+   "nick": "tex1y",
+   "hltv": "https://www.hltv.org/player/22930/tex1y",
+   "role": "4",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/Hrgronq0qBXzuGRTBTPVTK.png?ixlib=java-2.1.0&w=400&s=26a1b88ade51f47b4368d623b277e1dd",
+   "file": "tex1y-22930.png"
+  },
+  {
+   "team": "Nemesis",
+   "nick": "Sdaim",
+   "hltv": "https://www.hltv.org/player/23047/sdaim",
+   "role": "5",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/bPMFH4ijGuWhPbhMPve8Bc.png?ixlib=java-2.1.0&w=400&s=7bd2019f26b81ee84de84a86826dfdf6",
+   "file": "sdaim-23047.png"
+  },
+  {
+   "team": "Nemesis",
+   "nick": "brain",
+   "hltv": "https://www.hltv.org/coach/5615/brain",
+   "role": "C",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/uOWy2SpShr3fWeb29NZosx.png?ixlib=java-2.1.0&w=400&s=a6066914165fba88ec81fb2c24de502c",
+   "file": "brain-c5615.png"
+  },
+  {
+   "team": "WW",
+   "nick": "kelieN",
+   "hltv": "https://www.hltv.org/player/23048/kelien",
+   "role": "1",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/7Mnuy_U4nZHU7m3VVhUbPQ.png?ixlib=java-2.1.0&w=400&s=8e5b68cae83387983a4dbde8870ed4a3",
+   "file": "kelien-23048.png"
+  },
+  {
+   "team": "WW",
+   "nick": "tried",
+   "hltv": "https://www.hltv.org/player/23927/tried",
+   "role": "2",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/Or0jk_dXjlJzzpFbJ8jFgY.png?ixlib=java-2.1.0&w=400&s=e2aeb0e7fc82094040641b2ba1ac03dc",
+   "file": "tried-23927.png"
+  },
+  {
+   "team": "WW",
+   "nick": "m3wsu",
+   "hltv": "https://www.hltv.org/player/23682/m3wsu",
+   "role": "3"
+  },
+  {
+   "team": "WW",
+   "nick": "Ryujin",
+   "hltv": "https://www.hltv.org/player/19703/ryujin",
+   "role": "4",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/VwWnF455DIXW53MtWKF2Y6.png?ixlib=java-2.1.0&w=400&s=1904daa407b143f6743bbaab6cd98845",
+   "file": "ryujin-19703.png"
+  },
+  {
+   "team": "WW",
+   "nick": "StRoGo",
+   "hltv": "https://www.hltv.org/player/21690/strogo",
+   "role": "5",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/OBU2Kt-hvZx84z_2QYGjTf.png?ixlib=java-2.1.0&w=400&s=450f926823cd6c2b9b185121127b1eae",
+   "file": "strogo-21690.png"
+  },
+  {
+   "team": "Y27",
+   "nick": "Aliot",
+   "hltv": "https://www.hltv.org/player/23688/aliot",
+   "role": "1",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/VbQAQ8YEtlmV95yDxj5alY.png?ixlib=java-2.1.0&w=400&s=82613f617963caf91042475a635b0864",
+   "file": "aliot-23688.png"
+  },
+  {
+   "team": "Y27",
+   "nick": "larlo",
+   "hltv": "https://www.hltv.org/player/26756/larlo",
+   "role": "2"
+  },
+  {
+   "team": "Y27",
+   "nick": "desway",
+   "hltv": "https://www.hltv.org/player/26757/desway",
+   "role": "3"
+  },
+  {
+   "team": "Y27",
+   "nick": "relaxxie",
+   "hltv": "https://www.hltv.org/player/23684/relaxxie",
+   "role": "4",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/xl5WSZlHhqSKBZBCeFosr0.png?ixlib=java-2.1.0&w=400&s=7dbbb865c6ab31578a31a809a0221bd4",
+   "file": "relaxxie-23684.png"
+  },
+  {
+   "team": "Y27",
+   "nick": "seberya",
+   "hltv": "https://www.hltv.org/player/25396/seberya",
+   "role": "5"
+  },
+  {
+   "team": "Y27",
+   "nick": "riskyb0b",
+   "hltv": "https://www.hltv.org/player/22460/riskyb0b",
+   "role": "C",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/467isUgVVV84EG1Lq9DDbI.png?ixlib=java-2.1.0&w=400&s=16573a625c865dcd61e597b930af362d",
+   "file": "riskyb0b-22460.png"
+  },
+  {
+   "team": "LUNTIKI",
+   "nick": "synyx",
+   "hltv": "https://www.hltv.org/player/20402/synyx",
+   "role": "1",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/nPFLhyrR-Og-oN3YLqFfQ8.png?ixlib=java-2.1.0&w=400&s=dda1ed3132b4ca9032c3e6dadbc027de",
+   "file": "synyx-20402.png"
+  },
+  {
+   "team": "LUNTIKI",
+   "nick": "SquEzxc",
+   "hltv": "https://www.hltv.org/player/24924/squezxc",
+   "role": "2",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/F7K5Wg6IEs52EX7m0O8vQv.png?ixlib=java-2.1.0&w=400&s=7012e330a8192f5df7baa88782dbc710",
+   "file": "squezxc-24924.png"
+  },
+  {
+   "team": "LUNTIKI",
+   "nick": "pleynnn",
+   "hltv": "https://www.hltv.org/player/25710/pleynnn",
+   "role": "3",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/rluBPdflcn4Mmjbh8pz0-g.png?ixlib=java-2.1.0&w=400&s=dd2589ddb7aa20fc8f342d70d449105f",
+   "file": "pleynnn-25710.png"
+  },
+  {
+   "team": "LUNTIKI",
+   "nick": "tw1sterzaza",
+   "hltv": "https://www.hltv.org/player/25712/tw1sterzaza",
+   "role": "4",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/Ehb_wPsg63ND0lhq916UeU.png?ixlib=java-2.1.0&w=400&s=775e74d500c4b9dbd8d84ba10ce03f16",
+   "file": "tw1sterzaza-25712.png"
+  },
+  {
+   "team": "LUNTIKI",
+   "nick": "DAN9ARMATURA",
+   "hltv": "https://www.hltv.org/player/26073/dan9armatura",
+   "role": "5",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/2j_ScmU87RyQycO996wPtp.png?ixlib=java-2.1.0&w=400&s=db3a2cadeca4815f21e63fd92ebeaf55",
+   "file": "dan9armatura-26073.png"
+  },
+  {
+   "team": "LUNTIKI",
+   "nick": "Vert",
+   "hltv": "https://www.hltv.org/coach/17316/vert",
+   "role": "C",
+   "photo": "https://img-cdn.hltv.org/playerbodyshot/-qmXtFEhmXnTzh7X9AOIJf.png?ixlib=java-2.1.0&w=400&s=a14ac499dc107027c136d2e5e7fd0e9f",
+   "file": "vert-c17316.png"
   }
  ]
 }
