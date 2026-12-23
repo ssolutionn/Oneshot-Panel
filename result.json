@@ -110,7 +110,10 @@
       "exit_code": 0,
       "seconds": 5.7,
       "tail": "PASS: real browser notification API, test button, masked non-password token, click routing, worker failure fallback and denied-permission recovery\n"
+    },
+    "panel_chromium": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-23T13:07:47.508327+00:00"
+  "updated_at": "2026-12-23T13:07:49.267266+00:00"
 }
