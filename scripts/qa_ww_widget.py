@@ -30,11 +30,11 @@ with sync_playwright() as p:
     t=12+i*12
     labels=page.evaluate('renderAt',t)
     assert labels[1:]==list(map(str,maps[i]['score'])),labels
-    assert labels[0]==maps[i]['name'].upper(),labels
+    assert labels[0]==['MIRAGE','DUST II','ANCIENT'][i],labels
     assert not any('ПИК' in text or 'DECIDER' in text for text in labels),labels
     assert 'ПИК WW' in page.evaluate('renderAt',18+i*12)
-   labels=page.evaluate('renderAt(48)')
-   assert 'BO3' in labels
+   labels=page.evaluate('renderAt(50)')
+   assert labels[0]==('ИТОГ' if count==3 else 'СЕРИЯ'),labels
  for opponent in ['LUNTIKI','Nemesis','Y27']:
   put(maps,opponent)
   assert page.evaluate('(n)=>teamLogos[n].naturalWidth>0',opponent)

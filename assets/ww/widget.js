@@ -22,11 +22,11 @@ function label(text,x,y,size,color='white',weight=600,width=100){
     if(g.measureText(text).width<=width || size<=10)break
     size-=0.5
   }
-  g.fillText(text,Math.round(x),Math.round(y))
+  g.fillText(text,x,y)
 }
 function grad(x,y,X,Y,...colors){let b=g.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b}
 function e(t){t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t))}
-const logoSeconds=15,cycleSeconds=60,titleStart=56
+const logoSeconds=15,cycleSeconds=60,titleStart=57
 const panoramas=new Map
 function panorama(art){
  if(panoramas.has(art))return panoramas.get(art)
@@ -128,7 +128,7 @@ const elapsed=t
 if(!marks)marks=[mask(0,375,250,1008,250),mask(0,370,532,375,131),mask(6,16,5,168,190,true),mask(0,108,183,89,98),mask(5,306,269,47,99),mask(5,1394,270,50,97)]
 let [title,season,shield,stack,left,right]=marks
 t%=cycleSeconds
-if(t>=cycleSeconds-.68)t-=cycleSeconds
+if(t>=cycleSeconds-1.5)t-=cycleSeconds
 g.clearRect(0,0,406,56);g.save();g.textAlign='center';g.imageSmoothingQuality='high'
 function bg(){
 g.drawImage(a[5],300,603,1170,223,0,0,406,56)
@@ -155,7 +155,7 @@ function maps(selected=-1,open=0){
  for(let i=0;i<3;i++){
   if(open===1||i===selected)continue
   const m=list[i],art=artFor(m)
-  g.save();g.globalAlpha*=1-open;g.translate(i*108,0)
+  g.save();g.globalAlpha*=1-e(open/.46);g.translate(i*108,0)
   if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
   g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
   label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
@@ -174,22 +174,33 @@ function maps(selected=-1,open=0){
   g.drawImage(panorama(art),(600-crop)/2,0,crop,104,x,0,w,56)
   g.restore()
  }
- const reveal=e((open-.55)/.45)
- if(reveal<1){
-  g.save();g.globalAlpha*=1-reveal
-  label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),x+w/2,26+9*open,22)
-  if(open<.5){g.globalAlpha*=1-open*2;label(pickLabel(m),x+w/2,48,14)}
+ // Keep the title attached to the moving card, including on the return.
+ g.shadowColor='#170011';g.shadowBlur=4
+ label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),x+w/2,26+9*open,22-3*open,'white',600,100-22*open)
+ if(open<.45){
+  g.save();g.globalAlpha*=1-e(open/.45)
+  label(pickLabel(m),x+w/2,48,14,m.pick===0?'#ffd1e9':m.pick===1?'#c8e4ff':'white')
   g.restore()
  }
- if(reveal){g.save();g.globalAlpha*=reveal;score(selected);g.restore()}
+ if(open>.81){
+  g.globalAlpha*=e((open-.81)/.19)
+  score(selected)
+ }
  g.restore()
 }
 function score(index=null){
  const series=index===null,pair=series?wins:list[index].score
  g.save();g.shadowColor='#170011';g.shadowBlur=5
+ if(series){
+  teamLogo(teams[0],62,28,64,46)
+  teamLogo(teams[1],262,28,64,46)
+  label(pair.includes(2)?'ИТОГ':'СЕРИЯ',162,15,13,'#ffdaeb')
+  label(pair.join(' – '),162,49,31)
+  g.restore()
+  return
+ }
  teamLogo(teams[0],37,28,60,44)
  teamLogo(teams[1],287,28,60,44)
- label(series?'BO3':list[index].name.toUpperCase(),162,35,19,'white',600,78)
  label(String(pair[0]),96,42,36,'white',600,48)
  label(String(pair[1]),228,42,36,'white',600,48)
  g.restore()
@@ -209,8 +220,8 @@ const completed=list.flatMap((m,i)=>m.score?[i]:[])
 const slot=Math.floor((t-8)/12),local=t-8-slot*12
 if(state.scheduled)schedule()
 else if(state.summaryOnly||(completed.length&&t>=46))score()
-else if(slot>=0&&slot<completed.length&&local<9){
- maps(completed[slot],e(Math.min(local,9-local)/.95))
+else if(slot>=0&&slot<completed.length&&local<10){
+ maps(completed[slot],(1-Math.cos(Math.PI*Math.min(1,local/2.85,(10-local)/2.85)))/2)
 }else maps()
 g.restore()
 g.save()
@@ -223,7 +234,9 @@ g.save();g.globalAlpha*=opacity;g.translate(365,28+dy);g.scale(.84+.16*opacity,.
 logoMix(v,(1-v)*(n%2?-14:14),()=>g.drawImage(a[4],98,36,336,106,331,17,68,22))
 logoMix(1-v,v*(n%2?14:-14),()=>{g.drawImage(shield,330,10,31,36);g.drawImage(stack,366,10,33,36)})
 g.restore()
-let cover=t<0?1-e((t+.68)/.68):e((t-titleStart)/.68)
+// Change the underlying scene only while the title fills the overlay.
+const bridge=completed.length&&!state.summaryOnly?e((t-43)/1.6)*(1-e((t-47)/1.6)):0
+let cover=Math.max(bridge,t<0?1-e((t+1.5)/1.5):e((t-titleStart)/1.5))
 if(cover>0){g.save();g.beginPath();g.rect(406*(1-cover),0,406,56);g.clip();brand();g.restore()}
 g.strokeStyle='#ffffffbb';g.lineWidth=1;g.strokeRect(.5,.5,405,55)
 g.restore()
