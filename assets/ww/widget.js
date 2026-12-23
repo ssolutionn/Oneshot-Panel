@@ -1,6 +1,18 @@
 
 const c=document.querySelector('canvas'),g=c.getContext('2d'),a=['assets/title.jpg','assets/Mirage.jpg','assets/Dust2.jpg','assets/Ancient.jpg','assets/Vision.png','assets/schedule.jpg','assets/shield.png','assets/live.png','assets/Nuke.jpg','assets/Anubis.jpg','assets/Inferno.jpg','assets/Cache.jpg'].map(s=>{let i=new Image;i.src=new URL(s,document.currentScript.src).href;return i}),cyan='#00d3ef';
+const teamLogos=Object.fromEntries(Object.entries({WW:'ww',LUNTIKI:'luntiki',Nemesis:'nemesis',Y27:'y27'}).map(([name,file])=>{
+ const image=new Image
+ image.src=new URL('../teams/'+file+'.png',document.currentScript.src).href
+ return [name,image]
+}))
 g.scale(2,2)
+function teamLogo(name,x,y,w=48,h=32){
+ const image=teamLogos[name]
+ if(!image?.naturalWidth)return label(name,x,y+9,22,'white',600,100)
+ const scale=Math.min(w/image.naturalWidth,h/image.naturalHeight)
+ const width=image.naturalWidth*scale,height=image.naturalHeight*scale
+ g.drawImage(image,x-width/2,y-height/2,width,height)
+}
 function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
 // Size by measured width. Canvas maxWidth would squeeze long team names.
 function label(text,x,y,size,color='white',weight=600,width=100){
@@ -65,69 +77,55 @@ g.drawImage(season,285,13,87,30)
 }
 if(!state){brand();g.strokeStyle='#ffffffbb';g.strokeRect(.5,.5,405,55);g.restore();return}
 let {teams,maps:list,wins,last}=state
+function pickLabel(m){
+return m.unknown?'ПИК НЕ УКАЗАН':m.pick===null?'DECIDER':'ПИК '+teams[m.pick]
+}
 function maps(){
 for(let i=0;i<3;i++){
-let m=list[i],active=m.live,won=m.score,art={Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11}[m.name]
+let m=list[i],art={Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11}[m.name]
 g.save();g.translate(i*108,0)
 if(Number.isInteger(art))g.drawImage(a[art],0,62,600,210,0,0,108,36)
 box(0,0,108,36,grad(0,0,0,36,'#19051491','#200312b5','#200212c9'))
-if(active)box(0,35,108,21,'#b4115a')
-if(won)box(0,35,108,21,'#fff')
+box(0,35,108,21,m.pick===0?'#a50e50':m.pick===1?'#254776':'#342531')
 g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
-const marked=won && m.pick!==null
-label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),marked?45:54,26,22,'white',600,marked?84:100)
-if(marked){
- const held=won[m.pick]>won[1-m.pick]
- g.strokeStyle=held?'#84ffbd':'#ff899c'
- g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round'
- g.beginPath()
- if(held){g.moveTo(89,18);g.lineTo(93,22);g.lineTo(101,12)}
- else{g.moveTo(91,13);g.lineTo(100,22);g.moveTo(100,13);g.lineTo(91,22)}
- g.stroke()
-}
+label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
 g.shadowBlur=g.shadowOffsetY=0
-if(won){
-label(teams[won[0]>won[1]?0:1]+' '+Math.max(...won)+':'+Math.min(...won),54,51,15,'#781340',600,100)
-}else if(active){
-label('LIVE',20,51,15,'white',700,33)
-box(40,39,1,13,'#ffffff99')
-label(m.unknown?'КАРТА '+(i+1):m.pick===null?'DECIDER':teams[m.pick],74,51,15,'white',600,60)
-}else label(m.unknown?(i===2?'DECIDER':'BO3'):m.pick===null?'DECIDER':teams[m.pick]+' PICK',54,51,15)
+label(pickLabel(m),54,51,14,'white',600,100)
 g.restore()
 }
 lines()
 }
-function score(series){
-if(last<0&&!series)return maps()
-let pair=series?wins:list[last].score
-edges();box(108,0,108,56,'#36041c77')
-for(let i=0;i<2;i++){
-let win=pair[i]>pair[1-i],x=216*i
-if(win)box(x,0,108,56,'#dc1f7255')
-label(teams[i],x+54,37,24,'white',600,100)
-}
-label(series?'BO3':list[last].name.toUpperCase(),162,17,14)
-label(pair.join(' – '),162,48,28)
+function score(index=null){
+const series=index===null,pair=series?wins:list[index].score
+edges()
+box(108,0,108,56,'#36041c77')
+for(let i=0;i<2;i++)teamLogo(teams[i],54+216*i,37)
+box(0,0,324,20,'#24051699')
+label(series?'СЕРИЯ · BO3':list[index].name.toUpperCase()+' · '+pickLabel(list[index]),162,16,14,'white',600,312)
+label(pair.join(' – '),162,50,28)
 lines()
 }
 bg()
 g.save();g.beginPath();g.rect(0,0,324,56);g.clip()
 function schedule(){
 edges()
-label(teams[0],54,37,24)
-label(teams[1],270,37,24)
+teamLogo(teams[0],54,28,52,40)
+teamLogo(teams[1],270,28,52,40)
 box(108,0,108,56,'#36041c77')
 label(state.date+' МСК',162,17,14)
 label(state.time||'BO3',162,48,28)
 lines()
 }
-const screens=[maps,()=>score(false),()=>score(true),maps]
-let id=last<0||t<30?0:t<40?1:t<50?2:3
+// Every completed map gets its own slot, in map order, within the minute.
+const completed=list.flatMap((m,i)=>m.score?[i]:[])
+const screens=[maps,...completed.map(i=>()=>score(i)),()=>score()]
+const starts=[0,...completed.map((_,i)=>20+i*24/completed.length),44]
+let id=completed.length?starts.findLastIndex(start=>t>=start):0
 if(state.scheduled||state.summaryOnly){
-  screens[0]=state.scheduled?schedule:()=>score(true)
+  screens[0]=state.scheduled?schedule:()=>score()
   id=0
 }
-let u=id?e((t-[0,30,40,50][id])/.56):1
+let u=id?e((t-starts[id])/.56):1
 if(u<1){g.save();g.translate(0,-56*u);screens[id-1]();g.restore()}
 g.translate(0,56*(1-u));screens[id]();g.restore()
 g.save();box(324,0,82,56,'#26001655');box(324,0,1,56,'#ffffffaa')
@@ -145,4 +143,4 @@ if(cover>0){g.save();g.beginPath();g.rect(406*(1-cover),0,406,56);g.clip();brand
 g.strokeStyle='#ffffffbb';g.lineWidth=1;g.strokeRect(.5,.5,405,55)
 g.restore()
 }
-window.ready=Promise.all([...a.map(i=>i.decode()),document.fonts.load('600 26px O')]).then(()=>{let start=performance.now();function tick(now){draw((now-start)/1000);requestAnimationFrame(tick)}if(location.hash!='#render')requestAnimationFrame(tick);return true})
+window.ready=Promise.all([...a.map(i=>i.decode()),...Object.values(teamLogos).map(i=>i.decode().catch(()=>{})),document.fonts.load('600 26px O')]).then(()=>{let start=performance.now();function tick(now){draw((now-start)/1000);requestAnimationFrame(tick)}if(location.hash!='#render')requestAnimationFrame(tick);return true})
