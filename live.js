@@ -1204,7 +1204,8 @@ if (!tournamentMode && !tournamentId) {
 
 import {CC3} from './core.js';
 if (tournamentId === CC3.id) {
-  $('ww').hidden = false;
+  $('ww').hidden = $('wwObs').hidden = false;
+  $('wwManage').onclick = () => { showView('veto'); $('ww').scrollIntoView(); };
   import('./assets/ww/operator.js').then(({startWW}) => startWW(panel, () => watch.live))
     .catch(error => { $('wwStatus').textContent = error.message; });
 }

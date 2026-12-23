@@ -588,7 +588,7 @@ test('BO3 matches exact requested HLTV text', () => {
     actions = appendVeto(actions, 'BO3', 0, map, 'CT');
   }
   assert.equal(vetoText(['6yuBoJlbl', 'HYPERSPIRIT'], actions),
-    '6yuBoJlbl removed Anubis\nHYPERSPIRIT removed Nuke\n6yuBoJlbl pick Dust2 (HYPERSPIRIT CT)\nHYPERSPIRIT pick Cache (6yuBoJlbl CT)\n6yuBoJlbl removed Inferno\nHYPERSPIRIT removed Mirage\nAncient was left over');
+    '6yuBoJlbl vs HYPERSPIRIT\n\n6yuBoJlbl removed Anubis\nHYPERSPIRIT removed Nuke\n6yuBoJlbl pick Dust2 (HYPERSPIRIT CT)\nHYPERSPIRIT pick Cache (6yuBoJlbl CT)\n6yuBoJlbl removed Inferno\nHYPERSPIRIT removed Mirage\nAncient was left over');
 });
 
 for (const format of Object.keys(VETO_RULES)) {
@@ -600,7 +600,7 @@ for (const format of Object.keys(VETO_RULES)) {
       }
       assert.deepEqual(validateVeto(actions, format, first), ['Nuke']);
       assert.equal(vetoText(['A', 'B'], actions, format, first)
-        .split('\n').length, 7);
+        .split('\n').length, 9);
       assert.equal(actions[0].team, first);
       assert.equal(actions[1].team, 1 - first);
       assert.throws(() =>

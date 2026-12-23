@@ -2,7 +2,16 @@
 const c=document.querySelector('canvas'),g=c.getContext('2d'),a=['assets/title.jpg','assets/Mirage.jpg','assets/Dust2.jpg','assets/Ancient.jpg','assets/Vision.png','assets/schedule.jpg','assets/shield.png','assets/live.png','assets/Nuke.jpg','assets/Anubis.jpg','assets/Inferno.jpg','assets/Cache.jpg'].map(s=>{let i=new Image;i.src=s;return i}),cyan='#00d3ef';
 g.scale(2,2)
 function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
-function label(t,x,y,s,f='white',w=600){g.font=w+' '+s+'px O';g.fillStyle=f;g.fillText(t,x,y,s===15?(x===74?52:x===62?76:100):s===24?84:102)}
+// Size by measured width. Canvas maxWidth would squeeze long team names.
+function label(text,x,y,size,color='white',weight=600,width=100){
+  g.fillStyle=color
+  while(true){
+    g.font='normal '+weight+' '+size+'px O'
+    if(g.measureText(text).width<=width || size<=10)break
+    size-=0.5
+  }
+  g.fillText(text,Math.round(x),Math.round(y))
+}
 function grad(x,y,X,Y,...colors){let b=g.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b}
 function e(t){t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t))}
 const logoSeconds=4,titleSeconds=4
@@ -61,18 +70,19 @@ for(let i=0;i<3;i++){
 let m=list[i],active=m.live,won=m.score,art={Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11}[m.name]
 g.save();g.translate(i*108,0)
 if(Number.isInteger(art))g.drawImage(a[art],0,62,600,210,0,0,108,36)
-box(0,0,108,36,grad(0,0,0,36,'#2405174a','#260216ad','#220016ba'))
-if(active)box(0,35,108,21,'#cf2478')
+box(0,0,108,36,grad(0,0,0,36,'#19051491','#200312b5','#200212c9'))
+if(active)box(0,35,108,21,'#b4115a')
 if(won)box(0,35,108,21,'#fff')
-g.shadowColor='#150210';g.shadowBlur=5;g.shadowOffsetY=1
+g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
 label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
 g.shadowBlur=g.shadowOffsetY=0
 if(won){
 g.strokeStyle='#8e104e';g.lineWidth=2.2;g.beginPath();g.moveTo(12,45);g.lineTo(16,49);g.lineTo(23,41);g.stroke()
-label(teams[won[0]>won[1]?0:1]+' '+Math.max(...won)+':'+Math.min(...won),62,51,15,'#781340')
+label(teams[won[0]>won[1]?0:1]+' '+Math.max(...won)+':'+Math.min(...won),64,51,15,'#781340',600,79)
 }else if(active){
-g.drawImage(a[7],2,80,198,94,11,37,36,17)
-label(m.pick===null?'DECIDER':teams[m.pick],74,51,15)
+label('LIVE',20,51,15,'white',700,33)
+box(40,39,1,13,'#ffffff99')
+label(m.pick===null?'DECIDER':teams[m.pick],74,51,15,'white',600,60)
 }else label(m.pick===null?'DECIDER':teams[m.pick]+' PICK',54,51,15)
 g.restore()
 }
@@ -85,10 +95,10 @@ edges();box(108,0,108,56,'#36041c77')
 for(let i=0;i<2;i++){
 let win=pair[i]>pair[1-i],x=216*i
 if(win){box(x,0,108,56,'#dc1f7255');g.beginPath();g.strokeStyle='white';g.lineWidth=2;g.moveTo(x+4,28);g.lineTo(x+9,33);g.lineTo(x+17,23);g.stroke()}
-label(teams[i],x+(win?62:54),37,24)
+label(teams[i],x+(win?62:54),37,24,'white',600,win?84:100)
 }
 label(series?'BO3':list[last].name.toUpperCase(),162,17,14)
-label(pair.join(' - '),162,48,28)
+label(pair.join(' – '),162,48,28)
 lines()
 }
 bg()

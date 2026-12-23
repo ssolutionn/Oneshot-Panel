@@ -501,7 +501,8 @@ async def run(args):
         await coin_shown(cap_a, cap_b, spectator)
         assert await spectator.locator("#vtActions button").count() == 0
         result = await play(cap_a, cap_b, [spectator], shot="veto-site-confirm.png")
-        lines = result.splitlines()
+        assert result.startswith("UPGRADE vs Lavked\n\n"), result
+        lines = result.splitlines()[2:]
         assert len(lines) == 7 and lines[-1].endswith("was left over"), result
         assert re.match(r"^(UPGRADE|Lavked) pick \w+ \((UPGRADE|Lavked) CT\)$", lines[2]), result
         await expect(spectator.locator(".vt-map[data-status=ban]")).to_have_count(4)
@@ -594,7 +595,8 @@ async def run(args):
             link_a, link_b, link_s = await make_links(admin, "PRIVATE", "Honvéd", fmt)
             a, b, s = await open_page(link_a), await open_page(link_b), await open_page(link_s)
             result = await play(a, b, [s], keyboard=keyboard)
-            lines = result.splitlines()
+            assert result.startswith("PRIVATE vs Honvéd\n\n"), result
+            lines = result.splitlines()[2:]
             assert len(lines) == maps, result
             if fmt == "BO1":
                 assert all("removed" in line for line in lines[:6]) and lines[6].endswith("was left over")

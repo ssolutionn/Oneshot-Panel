@@ -670,6 +670,16 @@
       </section>
     </div><!-- /web-only -->
     <!-- web-only --><div id="obsView" class="obs-view" role="tabpanel" aria-labelledby="obsNavBtn" hidden>
+      <section id="wwObs" class="veto-panel" hidden>
+        <div class="panel-heading"><div><span class="eyebrow">WW · STROGO</span><h2>Виджет матча для OBS</h2></div>
+        <button class="button small primary" id="wwObsCopy" disabled>Копировать ссылку OBS</button></div>
+        <p class="cv-intro">В OBS выбери «Источники» → «+» → «Браузер». Вставь ссылку в поле URL.</p>
+        <div class="ww-row"><b>Ширина 406</b><b>Высота 56</b><b>X 1500</b><b>Y 8</b></div>
+        <p class="cv-intro">Для сцены 1920 × 1080 задай позицию через «Трансформировать» → «Изменить трансформацию». Привязка к левому верхнему углу.</p>
+        <div class="ww-row"><a id="wwPreview" target="_blank" rel="noreferrer" class="text-button">Открыть виджет ↗</a>
+        <button type="button" id="wwManage" class="button small">Вето и счёт</button></div>
+        <p class="cv-intro" id="wwObsStatus">До завершения вето видна заставка. Ссылка одна на все матчи WW.</p>
+      </section>
       <section id="obsDialog" class="obs-connection" aria-labelledby="obsHeading">
         <div class="obs-connection-head">
           <span class="obs-connection-title"><span class="eyebrow">OBS CONNECTION</span><h2 id="obsHeading">Подключение к OBS</h2></span>
@@ -999,5 +1009,15 @@
   <!-- web-only --><script type="module" src="/live.js"></script>
   <script type="module" src="/lan.js"></script>
   <script type="module" src="/cs2.js"></script><!-- /web-only -->
+<dialog id="camCodeDialog" aria-labelledby="camCodePlayer">
+  <form method="dialog">
+    <span class="eyebrow">ВЕБКА ИГРОКА · 15 МИНУТ</span>
+    <h2 id="camCodePlayer"></h2>
+    <p>Открой на компьютере игрока <b id="camCodeHost"></b></p>
+    <output id="camCodeValue" role="status"></output>
+    <p>Введи код, открой VDO.Ninja и разреши камеру. После подключения оставь вкладку открытой. Код передавай только этому игроку.</p>
+    <div class="dialog-actions"><button type="button" class="button" id="camCodeCopy">Копировать</button><button class="button primary">Закрыть</button></div>
+  </form>
+</dialog>
 </body>
 </html>

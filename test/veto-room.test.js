@@ -286,6 +286,7 @@ test('BO3: coin winner orders, picks get the opponent\'s side, decider is left',
   const state = replay(s, verified);
   assert.equal(nextTurn(s, state).kind, 'done');
   assert.equal(resultText(s, state), [
+    'UPGRADE vs Lavked', '',
     'UPGRADE removed Ancient', 'Lavked removed Anubis',
     'UPGRADE pick Mirage (Lavked CT)', 'Lavked pick Nuke (UPGRADE T)',
     'UPGRADE removed Cache', 'Lavked removed Dust2', 'Inferno was left over'

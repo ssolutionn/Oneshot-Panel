@@ -1109,5 +1109,6 @@ export function vetoText(teams, actions, format = 'BO3', first = 0) {
     `${line(teams[action.team])} removed ${action.map}` :
     `${line(teams[action.team])} pick ${action.map} (${line(teams[1 - action.team])} ${action.side})`);
   if (actions.length === 6) lines.push(`${remaining[0]} was left over`);
+  if (lines.length) lines.unshift(teams.map(line).join(' vs '), '');
   return lines.join('\n');
 }

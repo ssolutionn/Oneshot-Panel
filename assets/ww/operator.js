@@ -44,7 +44,7 @@ export async function startWW(panel, currentRoom) {
   const {key} = await bridgeSecrets(state.view);
   const url = new URL('/assets/ww/index.html', location.origin);
   url.hash = new URLSearchParams({channel:publisher.topic,view:state.view});
-  const status = message => { $('wwStatus').textContent = message; };
+  const status = message => { $('wwStatus').textContent = $('wwObsStatus').textContent = message; };
   let client, revision = 0, retry;
   async function publish() {
     clearTimeout(retry);
@@ -118,8 +118,11 @@ export async function startWW(panel, currentRoom) {
       save({...state,match:{...state.match,maps}});
     } catch (error) { status(error.message); }
   };
-  $('wwCopy').disabled = false;
-  $('wwCopy').onclick = () => { panel.copy(url.href); publish(); };
+  $('wwPreview').href = url.href;
+  for (const button of [$('wwCopy'),$('wwObsCopy')]) {
+    button.disabled = false;
+    button.onclick = () => { panel.copy(url.href); publish(); };
+  }
   window.addEventListener('storage', event => {
     if (event.key !== STORE || !event.newValue) return;
     state = JSON.parse(event.newValue);
