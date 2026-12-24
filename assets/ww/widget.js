@@ -171,19 +171,24 @@ function maps(selected=-1,open=0){
   // Reveal a wider crop of the same photo as the card opens.
   const crop=200+400*open
   g.save();g.globalAlpha*=open
-  g.drawImage(panorama(art),(600-crop)/2,0,crop,104,x,0,w,56)
+  g.drawImage(panorama(art),(600-crop)*selected/2,0,crop,104,x,0,w,56)
   g.restore()
  }
  // Keep the title attached to the moving card, including on the return.
  g.shadowColor='#170011';g.shadowBlur=4
- label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),x+w/2,26+9*open,22-3*open,'white',600,100-22*open)
+ g.save()
+ g.translate(x+w/2,26+9*open)
+ const scale=1-3*open/22
+ g.scale(scale,scale)
+ label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),0,0,22)
+ g.restore()
  if(open<.45){
   g.save();g.globalAlpha*=1-e(open/.45)
   label(pickLabel(m),x+w/2,48,14,m.pick===0?'#ffd1e9':m.pick===1?'#c8e4ff':'white')
   g.restore()
  }
- if(open>.81){
-  g.globalAlpha*=e((open-.81)/.19)
+ if(open>.78){
+  g.globalAlpha*=e((open-.78)/.22)
   score(selected)
  }
  g.restore()
@@ -194,13 +199,17 @@ function score(index=null){
  if(series){
   teamLogo(teams[0],62,28,64,46)
   teamLogo(teams[1],262,28,64,46)
-  label(pair.includes(2)?'ИТОГ':'СЕРИЯ',162,15,13,'#ffdaeb')
-  label(pair.join(' – '),162,49,31)
+  label(pair.join(' – '),162,42,36)
   g.restore()
   return
  }
- teamLogo(teams[0],37,28,60,44)
- teamLogo(teams[1],287,28,60,44)
+ const enter=e((Math.min(local,10-local)-1.82)/.68)
+ if(enter>0){
+  g.save();g.globalAlpha*=enter;g.translate(0,-50*(1-enter))
+  teamLogo(teams[0],37,28,60,44)
+  teamLogo(teams[1],287,28,60,44)
+  g.restore()
+ }
  label(String(pair[0]),96,42,36,'white',600,48)
  label(String(pair[1]),228,42,36,'white',600,48)
  g.restore()
@@ -221,7 +230,7 @@ const slot=Math.floor((t-8)/12),local=t-8-slot*12
 if(state.scheduled)schedule()
 else if(state.summaryOnly||(completed.length&&t>=46))score()
 else if(slot>=0&&slot<completed.length&&local<10){
- maps(completed[slot],(1-Math.cos(Math.PI*Math.min(1,local/2.85,(10-local)/2.85)))/2)
+ maps(completed[slot],(1-Math.cos(Math.PI*Math.min(1,local/1.8,(10-local)/1.8)))/2)
 }else maps()
 g.restore()
 g.save()

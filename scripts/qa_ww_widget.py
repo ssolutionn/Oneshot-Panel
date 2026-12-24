@@ -34,7 +34,7 @@ with sync_playwright() as p:
     assert not any('ПИК' in text or 'DECIDER' in text for text in labels),labels
     assert 'ПИК WW' in page.evaluate('renderAt',18+i*12)
    labels=page.evaluate('renderAt(50)')
-   assert labels[0]==('ИТОГ' if count==3 else 'СЕРИЯ'),labels
+   assert labels==[['1 – 0'],['1 – 1'],['2 – 1']][count-1],labels
  for opponent in ['LUNTIKI','Nemesis','Y27']:
   put(maps,opponent)
   assert page.evaluate('(n)=>teamLogos[n].naturalWidth>0',opponent)
