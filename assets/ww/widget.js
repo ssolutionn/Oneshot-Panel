@@ -41,6 +41,26 @@ function panorama(art){
  panoramas.set(art,frame)
  return frame
 }
+// Reapply the same live background over the edge of the card viewport.
+const edge=document.createElement('canvas')
+edge.width=96;edge.height=112
+const edgeCtx=edge.getContext('2d')
+const edgeMask=edgeCtx.createLinearGradient(0,0,96,0)
+for(let i=0;i<=16;i++)edgeMask.addColorStop(i/16,'rgba(0,0,0,'+e(Math.min(1,i/13))+')')
+const revealLayer=document.createElement('canvas')
+revealLayer.width=648;revealLayer.height=112
+const revealCtx=revealLayer.getContext('2d')
+function revealMap(art,x,w){
+ const mask=revealCtx.createLinearGradient(2*x,0,2*(x+w),0)
+ const rim=32/w
+ mask.addColorStop(0,'transparent');mask.addColorStop(rim,'black')
+ mask.addColorStop(1-rim,'black');mask.addColorStop(1,'transparent')
+ revealCtx.globalCompositeOperation='copy'
+ revealCtx.drawImage(panorama(art),0,0,648,112)
+ revealCtx.globalCompositeOperation='destination-in'
+ revealCtx.fillStyle=mask;revealCtx.fillRect(0,0,648,112)
+ g.drawImage(revealLayer,0,0,324,56)
+}
 const mapImages=new Map
 function mapImage(index){
  if(mapImages.has(index))return mapImages.get(index)
@@ -156,7 +176,7 @@ function maps(selected=-1,open=0,slide=0){
   if(slide===1||i===selected)continue
   const m=list[i],art=artFor(m)
   // Neighbors on one side travel as a single strip under the viewport clip.
-  const distance=i<selected ? -(20+98*selected) : 216-98*selected
+  const distance=i<selected ? -(20+98*selected) : 234-98*selected
   g.save();g.translate(10+i*98+distance*slide,0)
   if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
   g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
@@ -169,11 +189,10 @@ function maps(selected=-1,open=0,slide=0){
  const m=list[selected],art=artFor(m),w=108+216*open,x=(10+selected*98)*(1-open)
  g.save();g.beginPath();g.rect(x,0,w,56);g.clip()
  if(Number.isInteger(art)){
-  g.save();g.globalAlpha*=1-open;g.drawImage(mapImage(art),x,0,w,56);g.restore()
+  g.save();g.globalAlpha*=1-open;g.drawImage(mapImage(art),x+w/2-54,0,108,56);g.restore()
   // Reveal a wider crop of the same photo as the card opens.
-  const crop=200+400*open
   g.save();g.globalAlpha*=open
-  g.drawImage(panorama(art),(600-crop)*selected/2,0,crop,104,x,0,w,56)
+  revealMap(art,x,w)
   g.restore()
  }
  // Keep the title attached to the moving card, including on the return.
@@ -223,7 +242,11 @@ function score(index=null){
  g.restore()
 }
 bg()
-g.save();g.beginPath();g.rect(0,0,324,56);g.clip()
+edgeCtx.globalCompositeOperation='copy'
+edgeCtx.drawImage(c,588,0,96,112,0,0,96,112)
+edgeCtx.globalCompositeOperation='destination-in'
+edgeCtx.fillStyle=edgeMask;edgeCtx.fillRect(0,0,96,112)
+g.save();g.beginPath();g.rect(0,0,342,56);g.clip()
 function schedule(){
 edges()
 teamLogo(teams[0],54,28,52,40)
@@ -247,6 +270,15 @@ else if(slot>=0&&slot<completed.length&&local<10){
 }else maps()
 g.restore()
 g.save()
+ g.drawImage(edge,294,0,48,56)
+ const vision=e((t-1.5)/1.1)*(1-e((t-15)/1.1))+e((t-28)/1.1)*(1-e((t-41)/1.1))
+ if(vision>0){
+  g.save();g.globalAlpha=e(vision)
+  g.drawImage(a[4],98,36,336,106,331,17+18*(1-vision),68,22)
+  g.restore()
+ }
+ g.globalAlpha=1-e(vision)
+ g.translate(0,-24*vision)
  const u=travel,unfold=e(u/.6)
  if(u){g.save();g.globalAlpha*=u;edges();g.restore()}
  g.drawImage(shield,346-309*u,7,37,42)
