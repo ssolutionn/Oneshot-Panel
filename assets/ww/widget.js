@@ -151,11 +151,13 @@ function pickLabel(m){
 return m.unknown?'ПИК НЕ УКАЗАН':m.pick===null?'DECIDER':'ПИК '+teams[m.pick]
 }
 const artFor=m=>({Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11})[m.name]
-function maps(selected=-1,open=0,neighbors=1){
+function maps(selected=-1,open=0,slide=0){
  for(let i=0;i<3;i++){
-  if(open===1||i===selected)continue
+  if(slide===1||i===selected)continue
   const m=list[i],art=artFor(m)
-  g.save();g.globalAlpha*=neighbors;g.translate(10+i*98,0)
+  // Neighbors on one side travel as a single strip under the viewport clip.
+  const distance=i<selected ? -(20+98*selected) : 216-98*selected
+  g.save();g.translate(10+i*98+distance*slide,0)
   if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
   g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
   label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
@@ -233,14 +235,15 @@ label(state.time||'BO3',162,48,28)
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
 // Each 12s slot opens from the veto and returns to it before the next pick.
 const slot=Math.floor((t-8)/12),local=t-8-slot*12
-const age=Math.min(local,10-local),motion=Math.max(0,age-.62)
+const age=Math.min(local,10-local),motion=Math.max(0,age-.14)
 const bridge=completed.length&&!state.summaryOnly?e((t-43)/1.8)*(1-e((t-47)/1.8)):0
 const travel=Math.max(bridge,t<0?1-e((t+1.5)/1.5):e((t-titleStart)/1.5))
 g.globalAlpha*=1-e(travel/.52)
 if(state.scheduled)schedule()
 else if(state.summaryOnly||(completed.length&&t>=46))score()
 else if(slot>=0&&slot<completed.length&&local<10){
- maps(completed[slot],(1-Math.cos(Math.PI*Math.min(1,motion/1.72)))/2,1-e(age/.62))
+ const progress=seconds=>(1-Math.cos(Math.PI*Math.min(1,seconds/1.72)))/2
+ maps(completed[slot],progress(motion),progress(age))
 }else maps()
 g.restore()
 g.save()
