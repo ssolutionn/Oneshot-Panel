@@ -29,6 +29,13 @@ test('manual scores, pause, corrections and series end',()=>{
 });
 
 import {selectWW} from '../assets/ww/sheet.js';
+test('WW reads a multiline Sheets paste without crossing into another veto',()=>{
+  const row={1:'1',9:'WW',13:'LUNTIKI',22:'Map Veto'};
+  const rows=[row,...['Upper Semifinal 1','WW vs LUNTIKI · BO3','','WW removed Dust2','LUNTIKI removed Nuke','WW pick Inferno (LUNTIKI CT)','LUNTIKI pick Mirage (WW CT)','WW removed Cache','LUNTIKI removed Anubis','Ancient was left over'].map(line=>({22:line}))];
+  assert.deepEqual(selectWW(rows).maps.map(m=>[m.name,m.pick]),[['Inferno',0],['Mirage',1],['Ancient',null]]);
+  rows.splice(-1,0,{22:'Map Veto'});
+  assert.equal(selectWW(rows).scheduled,true);
+});
 test('WW overlay follows the sheet with WW on either side and no inferred LIVE',()=>{
   const row = {1:'1',9:'LUNTIKI',13:'WW'};
   assert.equal(selectWW([row]).scheduled,true);

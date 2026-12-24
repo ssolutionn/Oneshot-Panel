@@ -22,12 +22,22 @@ function vetoMaps(value,teams) {
   return maps.every(m=>MAP_POOL.includes(m.name)) && new Set(maps.map(m=>m.name)).size===3 ? maps : null;
 }
 
-function readMatch(row) {
+function readMatch(row, index, rows) {
   const sides = [team(row[9]),team(row[13])];
   if (!sides.includes('WW') || !sides.every(Boolean) || sides[0]===sides[1]) return null;
   const reverse = sides[1]==='WW';
   const teams = reverse ? sides.reverse() : sides;
-  const veto = vetoMaps(row[22],teams);
+  // A normal multiline paste into Sheets spreads the veto down column W.
+  const lines=[row[22]];
+  if (/^map veto$/i.test(String(row[22]).trim())) {
+    for (const next of rows.slice(index+1,index+16)) {
+      const line=String(next[22]??'').trim();
+      if (/^map veto\b/i.test(line)) break;
+      lines.push(line);
+      if (/was left over/i.test(line)) break;
+    }
+  }
+  const veto = vetoMaps(lines.join(' '),teams);
   const maps = veto || [1,2,3].map(n=>({name:'КАРТА '+n,pick:null,unknown:true}));
   const wins = [0,0];
   let played = 0;
@@ -54,7 +64,7 @@ function readMatch(row) {
 }
 
 export function selectWW(rows) {
-  const matches = rows.filter(r=>/^[1-6]$/.test(r[1])).map(readMatch).filter(Boolean);
+  const matches = rows.map((r,i)=>/^[1-6]$/.test(r[1]) && readMatch(r,i,rows)).filter(Boolean);
   return matches.find(m=>m.started && !m.done) || matches.find(m=>!m.done) || matches[matches.length-1] || null;
 }
 
@@ -64,7 +74,7 @@ export function followSheet(onMatch,onError=()=>{}) {
     const timeout=setTimeout(()=>controller.abort(),12000);
     try {
       const url = new URL('https://docs.google.com/spreadsheets/d/'+CC3.id+'/gviz/tq');
-      url.search = new URLSearchParams({gid:CC3.scheduleGid,range:'A6:Y13',headers:'1',tqx:'out:json',_t:String(Math.floor(Date.now()/30000))});
+      url.search = new URLSearchParams({gid:CC3.scheduleGid,range:'A6:Y28',headers:'1',tqx:'out:json',_t:String(Math.floor(Date.now()/30000))});
       const res = await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal});
       if (!res.ok) throw Error('Sheets');
       const rows = decodeGviz(await res.text());

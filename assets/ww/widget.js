@@ -258,10 +258,9 @@ edgeCtx.fillStyle=edgeMask;edgeCtx.fillRect(0,0,96,112)
 g.save();g.beginPath();g.rect(0,0,342,56);g.clip()
 function schedule(){
 edges()
-teamLogo(teams[0],54,28,52,40)
-teamLogo(teams[1],270,28,52,40)
-label(state.date+' МСК',162,17,14)
-label(state.time||'BO3',162,48,28)
+teamLogo(teams[0],62,28,64,44)
+teamLogo(teams[1],262,28,64,44)
+label('VS',162,39,28)
 }
 // Every completed map gets its own slot, in map order, within the minute.
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
