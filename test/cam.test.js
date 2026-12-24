@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {camTarget, connectMlbbCameras, playerLine, playerText, pushUrl, viewUrl, vdoPushId} from '../core.js';
+import {connectMlbbCameras, playerLine, playerText, pushUrl, viewUrl, vdoPushId} from '../core.js';
 
 test('CC3 gives players compact direct VDO links matching OBS', async () => {
   const teams = ['Team WW','LUNTIKI','Nemesis','Y27'].map(name => ({name,players:[{nick:'Ace',key:name+':ace'}]}));
@@ -15,8 +15,4 @@ test('CC3 gives players compact direct VDO links matching OBS', async () => {
     assert.ok(playerLine(p).endsWith(link));
     assert.ok(playerText(t,t.players).endsWith(link));
   }
-});
-test('legacy links still resolve only to VDO', () => {
-  assert.equal(camTarget('#C'+'A'.repeat(39)),pushUrl({room:'mlbb_'+'0'.repeat(14),id:'mlbb_'+'0'.repeat(24),password:'0'.repeat(20),cameraOnly:true}));
-  assert.equal(camTarget('#!'),null);
 });

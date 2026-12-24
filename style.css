@@ -1192,7 +1192,5 @@ div.event-guide { border-style:solid; margin:0 0 14px; }
 #wwLive { width:auto; vertical-align:middle; }
 #wwMatch { max-width:100%; width:auto; }
 .player-subline .cam-code { font-size:12px; font-weight:650; padding:3px 0; }
-#camCodeValue { display:block; padding:14px 6px; margin:16px 0; font:700 clamp(16px,4vw,26px) monospace; text-align:center; background:var(--field); border-radius:8px; color:var(--ink); user-select:all; }
-#camCodeDialog p { line-height:1.55; overflow-wrap:anywhere; }
 #wwObs .panel-heading { flex-wrap:wrap; gap:10px; }
 #wwAddress { font:600 clamp(14px,2.5vw,21px) monospace; user-select:all; overflow-wrap:anywhere; }

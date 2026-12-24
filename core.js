@@ -848,24 +848,6 @@ export function observerText(a, b, pa, pb) {
 function markdown(value) {
   return line(value).replace(/[\\[\]*_~`<>#!()]/g, '\\$&');
 }
-// Keep previously issued /cam links usable.
-export function camTarget(hash) {
-  if (!/^#[CP][a-zA-Z0-9_-]+$/.test(hash)) return null;
-  try {
-    const raw = atob(hash.slice(2).replaceAll('-', '+').replaceAll('_', '/'));
-    if (hash[1] === 'C') {
-      if (raw.length !== 29) return null;
-      const hex = Array.from(raw, c => c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
-      return pushUrl({room:'mlbb_'+hex.slice(0,14), id:'mlbb_'+hex.slice(14,38), password:hex.slice(38), cameraOnly:true});
-    }
-    const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
-    if (!Array.isArray(data) || data.length !== 4 || !data.slice(0,3).every(v => typeof v === 'string')) return null;
-    const [room, id, password, flags] = data;
-    if (!Number.isInteger(flags) || flags < 0 || flags > 7) return null;
-    return room && id ? pushUrl({room, id, password, cameraOnly:flags & 1, lanOnly:!!(flags & 2), rowRoom:!!(flags & 4)}) : null;
-  } catch { return null; }
-}
-
 // One player's line, the same as in the team text: for a direct message.
 export function playerLine(p) {
   return `**${markdown(p.nick)}** ${pushUrl(p)}`;

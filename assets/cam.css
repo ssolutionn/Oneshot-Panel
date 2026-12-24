@@ -1,8 +1,0 @@
-*{box-sizing:border-box}body{background:#150e16;color:#fff;min-height:100svh;display:grid;place-items:center;margin:0;font:16px/1.45 system-ui}
-main{width:min(94vw,460px);padding:clamp(18px,5vw,34px);border-radius:18px;border:1px solid #583347;background:#281923}
-header{font-size:12px;letter-spacing:.12em;color:#ff9cc9;font-weight:700}
-h1{font-size:clamp(24px,6vw,32px);margin:12px 0 24px}
-input,button{width:100%;border:1px solid #98627c;border-radius:8px;padding:14px;color:white}
-input{margin-top:8px;text-transform:uppercase;background:#160a12;font:600 clamp(15px,4.6vw,23px) monospace;letter-spacing:.05em}
-button{background:#bf185f;font:600 16px system-ui;cursor:pointer;border:none}
-p{font-size:14px;color:#dccad5;margin:10px 0 20px}main>p{margin:20px 0 0}output{display:block;color:#ffb3d4;margin-top:10px}

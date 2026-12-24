@@ -1297,8 +1297,7 @@ function render() {
               (player.sheetId ? `<b class="new-id">${player.manualId ? 'Свой ID' : 'Новый ID'}</b> <button type="button" class="link-button"
                 data-unregen="${side}" data-slot="${i}"
                 title="Вернуть ID из таблицы (${escapeHtml(player.sheetId)})">вернуть</button> · ` : '') +
-              (cameraReady && cc3 ? '<button type="button" class="link-button cam-code" data-camera-code="'+side+'" data-slot="'+i+'">Код вебки</button>' :
-               cameraReady ? escapeHtml(state.lan.on && player.rowRoom ? pushUrl(player).replace(/^https:\/\//, '') : viewUrl(player)) : 'Открой закрытую ссылку оператора') :
+              (cameraReady ? escapeHtml(state.lan.on && player.rowRoom ? pushUrl(player).replace(/^https:\/\//, '') : viewUrl(player)) : 'Открой закрытую ссылку оператора') :
               'Место не заполнено'}</span>
             <button class="link-button camera-adjust" type="button" id="camera-${side}-${i}" data-camera="${side}" data-slot="${i}" ${!cameraReady ? 'disabled' : ''}>${state.lan.on && player?.rowRoom ? 'Смотреть и настроить' : 'Кадр'}${player?.camera?.rotation ? ' · '+player.camera.rotation+'°' : ''}</button>
           </div>
@@ -1390,30 +1389,6 @@ function render() {
       }
       state.regenAsk = '';
       regenerate(el.dataset.regen, Number(el.dataset.slot));
-    }));
-  $('teamGrid').querySelectorAll('[data-camera-code]').forEach(el =>
-    el.addEventListener('click', async () => {
-      const player = chosen(el.dataset.cameraCode)[Number(el.dataset.slot)];
-      if (!player) return;
-      const dialog = $('camCodeDialog');
-      const code = $('camCodeValue');
-      const request = Symbol();
-      dialog.requestId = request;
-      $('camCodePlayer').textContent = player.nick;
-      $('camCodeHost').textContent = location.host+'/cam';
-      code.textContent = 'Получаю код…';
-      $('camCodeCopy').disabled = true;
-      dialog.showModal();
-      try {
-        const {issueCameraCode} = await import('./assets/camera-code.js');
-        const value = await issueCameraCode(player);
-        if (dialog.requestId !== request) return;
-        code.textContent = value.replaceAll('-', ' ');
-        $('camCodeCopy').disabled = false;
-        $('camCodeCopy').onclick = () => copy(player.nick+' · '+location.origin+'/cam\n'+code.textContent);
-      } catch {
-        if (dialog.requestId === request) code.textContent = 'Код недоступен. Отправь ссылку кнопкой «Игроку».';
-      }
     }));
   // «Игроку»: this player's own line with the PUSH link, ready for a DM.
   $('teamGrid').querySelectorAll('[data-give]').forEach(el =>
