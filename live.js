@@ -2,7 +2,7 @@
 // match to OBS (directly or through the OBS dock), copying the JSON, webcam
 // status from VDO.Ninja and the live veto overlay. app.js keeps working
 // without this file (the Claude artifact has none of it).
-import { buildObs, DEFAULT_CARD_BASE, WOMENS_CS2_NAME } from './core.js';
+import { CC3, buildObs, DEFAULT_CARD_BASE, WOMENS_CS2_NAME } from './core.js';
 import { ObsClient, OBS_DEFAULT_URL, applyMatch, emitVeto } from './obs.js';
 import { VdoLink, CamWatch, bridgeSecrets, newBridgeCode, normalizeCode, VDO_CONNECT_TIMEOUT, VDO_CONNECT_MAX_TIMEOUT, VDO_IDLE_TIMEOUT } from './vdo.js';
 import { mountQrReader, parseObsQr, parsePairingQr } from './assets/obs-qr.js';
@@ -57,6 +57,7 @@ if (tournamentMode || EVENT?.kind === 'manual') {
 }
 if (tournamentId) for (const id of ['teamsNavBtn','matchesNavBtn','seatsNavBtn','eventNavBtn',
   'viewLobby','qualificationsNavBtn','bookiesNavBtn','serverNavBtn']) $(id).hidden = true;
+if (tournamentId === CC3.id) $('bookiesNavBtn').hidden = false;
 function labelBroadcast() {
   if (!panel.lan().on) return;
   const broadcast = panel.activeVenueBroadcast();
@@ -1202,8 +1203,8 @@ if (!tournamentMode && !tournamentId) {
   import('./bookies.js');
 }
 
-import {CC3} from './core.js';
 if (tournamentId === CC3.id) {
+  import('./bookies.js');
   $('ww').hidden = $('wwObs').hidden = false;
   $('wwManage').onclick = () => { showView('veto'); $('ww').scrollIntoView(); };
   import('./assets/ww/operator.js').then(({startWW}) => startWW(panel, () => watch.live))

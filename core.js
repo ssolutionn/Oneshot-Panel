@@ -839,15 +839,44 @@ export function observerText(a, b, pa, pb) {
 function markdown(value) {
   return line(value).replace(/[\\[\]*_~`<>#!()]/g, '\\$&');
 }
-// One player's line, the same as in the team text: for a direct message.
-export function playerLine(p) {
-  return `**${markdown(p.nick)}** ${pushUrl(p)}`;
+// The fragment stays out of server requests. Encoding is not encryption.
+export function camLink(p, origin) {
+  const flags = (p.cameraOnly ? 1 : 0) | (p.lanOnly === true ? 2 : 0) | (p.rowRoom === true ? 4 : 0);
+  const compact = flags === 1 && /^mlbb_[a-f0-9]{14}$/.test(p.room) &&
+    /^mlbb_[a-f0-9]{24}$/.test(p.id) && /^[a-f0-9]{20}$/.test(p.password);
+  const data = compact ? Uint8Array.from((p.room.slice(5) + p.id.slice(5) + p.password).match(/../g), pair => parseInt(pair,16))
+    : new TextEncoder().encode(JSON.stringify([p.room, p.id, p.password || '', flags]));
+  const token = btoa(Array.from(data, b => String.fromCharCode(b)).join(''))
+    .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  return new URL('/cam#' + (compact ? 'C' : 'P') + token, origin).href;
 }
-export function playerText(team, players) {
+
+export function camTarget(hash) {
+  if (!/^#[CP][a-zA-Z0-9_-]+$/.test(hash)) return null;
+  try {
+    const raw = atob(hash.slice(2).replaceAll('-', '+').replaceAll('_', '/'));
+    if (hash[1] === 'C') {
+      if (raw.length !== 29) return null;
+      const hex = Array.from(raw, c => c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+      return pushUrl({room:'mlbb_'+hex.slice(0,14), id:'mlbb_'+hex.slice(14,38), password:hex.slice(38), cameraOnly:true});
+    }
+    const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
+    if (!Array.isArray(data) || data.length !== 4 || !data.slice(0,3).every(v => typeof v === 'string')) return null;
+    const [room, id, password, flags] = data;
+    if (!Number.isInteger(flags) || flags < 0 || flags > 7) return null;
+    return room && id ? pushUrl({room, id, password, cameraOnly:flags & 1, lanOnly:!!(flags & 2), rowRoom:!!(flags & 4)}) : null;
+  } catch { return null; }
+}
+
+// One player's line, the same as in the team text: for a direct message.
+export function playerLine(p, origin = null) {
+  return `**${markdown(p.nick)}** ${origin ? camLink(p, origin) : pushUrl(p)}`;
+}
+export function playerText(team, players, origin = null) {
   const instructions = players.some(player => player?.cameraOnly) ?
     'Open your link, allow camera access and click Start.' : 'Open your link and turn on your camera.';
   return `## ${markdown(team.name)}\n${instructions}\n\n` +
-    players.filter(Boolean).map(playerLine).join('\n');
+    players.filter(Boolean).map(p => playerLine(p, origin)).join('\n');
 }
 
 export function validateMetadata(time, stage) {

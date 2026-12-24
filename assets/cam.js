@@ -1,3 +1,4 @@
+import {camTarget} from '../core.js';
 import {resolveCameraCode} from './camera-code.js';
 const input=document.querySelector('input'), button=document.querySelector('button'), status=document.querySelector('output');
 document.querySelector('form').onsubmit=async event=>{
@@ -13,3 +14,8 @@ document.querySelector('form').onsubmit=async event=>{
     input.select();
   }
 };
+if (location.hash) {
+  const target = camTarget(location.hash);
+  if (target) location.replace(target);
+  else status.textContent = 'Ссылка повреждена. Попроси новую ссылку или введи код.';
+}
