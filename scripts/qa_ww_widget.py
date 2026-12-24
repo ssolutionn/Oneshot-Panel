@@ -29,7 +29,7 @@ with sync_playwright() as p:
    for i in range(count):
     t=12+i*12
     labels=page.evaluate('renderAt',t)
-    assert labels[1:]==list(map(str,maps[i]['score'])),labels
+    assert labels[1:]==[['13','9'],['13','8'],['16','14']][i],labels
     assert labels[0]==['MIRAGE','DUST II','ANCIENT'][i],labels
     assert not any('ПИК' in text or 'DECIDER' in text for text in labels),labels
     assert 'ПИК WW' in page.evaluate('renderAt',18+i*12)

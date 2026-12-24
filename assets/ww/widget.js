@@ -199,19 +199,25 @@ function score(index=null){
  if(series){
   teamLogo(teams[0],62,28,64,46)
   teamLogo(teams[1],262,28,64,46)
+  const rise=state.summaryOnly?1:e((t-48.45)/.65)
+  g.globalAlpha*=rise;g.translate(0,12*(1-rise))
   label(pair.join(' – '),162,42,36)
   g.restore()
   return
  }
- const enter=e((Math.min(local,10-local)-1.82)/.68)
+ const leftSide=list[index].pick===1?1:0
+ const age=Math.min(local,10-local)
+ const enter=e((age-1.48)/.72)
  if(enter>0){
   g.save();g.globalAlpha*=enter;g.translate(0,-50*(1-enter))
-  teamLogo(teams[0],37,28,60,44)
-  teamLogo(teams[1],287,28,60,44)
+  teamLogo(teams[leftSide],37,28,60,44)
+  teamLogo(teams[1-leftSide],287,28,60,44)
   g.restore()
  }
- label(String(pair[0]),96,42,36,'white',600,48)
- label(String(pair[1]),228,42,36,'white',600,48)
+ const rise=e((age-2.04)/.62)
+ g.globalAlpha*=rise;g.translate(0,14*(1-rise))
+ label(String(pair[leftSide]),96,42,36,'white',600,48)
+ label(String(pair[1-leftSide]),228,42,36,'white',600,48)
  g.restore()
 }
 bg()
@@ -227,6 +233,9 @@ label(state.time||'BO3',162,48,28)
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
 // Each 12s slot opens from the veto and returns to it before the next pick.
 const slot=Math.floor((t-8)/12),local=t-8-slot*12
+const bridge=completed.length&&!state.summaryOnly?e((t-43)/1.8)*(1-e((t-47)/1.8)):0
+const travel=Math.max(bridge,t<0?1-e((t+1.5)/1.5):e((t-titleStart)/1.5))
+g.globalAlpha*=1-e(travel/.52)
 if(state.scheduled)schedule()
 else if(state.summaryOnly||(completed.length&&t>=46))score()
 else if(slot>=0&&slot<completed.length&&local<10){
@@ -235,18 +244,27 @@ else if(slot>=0&&slot<completed.length&&local<10){
 g.restore()
 g.save()
 let phase=t/logoSeconds,n=Math.floor(phase),p=e((phase-n)*logoSeconds/.58)
-let v=n<=0?1:n%2?1-p:p
+let v=(n<=0?1:n%2?1-p:p)*e(t/1.1)*(completed.length&&!state.summaryOnly?1-e((t-41.6)/1.1):1)
 function logoMix(opacity,dy,fn){
 if(!opacity)return
 g.save();g.globalAlpha*=opacity;g.translate(365,28+dy);g.scale(.84+.16*opacity,.84+.16*opacity);g.translate(-365,-28);fn();g.restore()
 }
 logoMix(v,(1-v)*(n%2?-14:14),()=>g.drawImage(a[4],98,36,336,106,331,17,68,22))
-logoMix(1-v,v*(n%2?14:-14),()=>{g.drawImage(shield,330,10,31,36);g.drawImage(stack,366,10,33,36)})
+logoMix(1-v,v*(n%2?14:-14),()=>{
+ const u=travel,unfold=e(u/.6)
+ if(u){g.save();g.globalAlpha*=u;edges();g.restore()}
+ g.drawImage(shield,330-293*u,10-3*u,31+6*u,36+6*u)
+ if(u<.6){g.save();g.globalAlpha*=1-unfold;g.drawImage(stack,366-279*u,10,33,36);g.restore()}
+ if(u>0){
+  g.save();g.globalAlpha*=unfold
+  g.drawImage(title,366-275*u,8,33+128*u,40)
+  g.globalAlpha*=e((u-.55)/.45)
+  box(398-130*u,10,1,36,'#ffffff88')
+  g.drawImage(season,414-129*u,13,87,30)
+  g.restore()
+ }
+})
 g.restore()
-// Change the underlying scene only while the title fills the overlay.
-const bridge=completed.length&&!state.summaryOnly?e((t-43)/1.6)*(1-e((t-47)/1.6)):0
-let cover=Math.max(bridge,t<0?1-e((t+1.5)/1.5):e((t-titleStart)/1.5))
-if(cover>0){g.save();g.beginPath();g.rect(406*(1-cover),0,406,56);g.clip();brand();g.restore()}
 g.strokeStyle='#ffffffbb';g.lineWidth=1;g.strokeRect(.5,.5,405,55)
 g.restore()
 }
