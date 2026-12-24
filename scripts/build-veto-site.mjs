@@ -41,7 +41,7 @@ await writeFile(to('core.js'), core);
 // Only the assets the veto page loads.
 const assets = [
   'assets/favicon-night.png', 'assets/card/cyberclash-logo.png',
-  'assets/veto-backdrop.jpg', 'assets/veto-appearance.js',
+  'assets/veto-backdrop.jpg', 'assets/veto-appearance.js', 'assets/pkl',
   'assets/veto-relay-protocol.js', 'assets/veto-relay-client.js', 'assets/veto-relay-links.js',
   'assets/veto-short-protocol.js', 'assets/veto-short-links.js',
   'assets/fonts/Oswald-Variable.ttf', 'assets/fonts/OFL-Oswald.txt',

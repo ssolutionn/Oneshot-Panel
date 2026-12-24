@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Map veto · CyberClash</title>
-  <link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon-night.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/pkl/cyberclash-s3.svg">
   <link rel="preload" href="/assets/fonts/Oswald-Variable.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/assets/veto-backdrop.jpg" as="image">
+  <link rel="preload" href="/assets/pkl/backdrop.png" as="image">
   <link rel="stylesheet" href="/veto.css">
   <script type="module" src="/veto.js"></script>
   <script type="module" src="/assets/veto-appearance.js"></script>
@@ -15,7 +15,7 @@
 <body>
   <div class="vt-smoke-background" aria-hidden="true"></div>
   <header class="vt-top">
-    <img class="vt-event" src="/assets/card/cyberclash-logo.png" alt="CyberClash" width="265" height="134">
+    <img class="vt-event" src="/assets/pkl/cyberclash-s3-horizontal.png" alt="CyberClash · Season 3" width="612" height="343">
     <div class="vt-heading">
       <span class="vt-eyebrow" id="vtEyebrow">MAP VETO · CS2</span>
       <h1 id="vtTitle" data-i18n="title">Map veto</h1>
@@ -43,6 +43,7 @@
           <legend data-i18n="settings">Veto settings</legend>
           <label class="vt-wide"><span data-i18n="match">Match from the schedule</span><select id="vtMatch"><option value="" data-i18n="loadingSchedule">Loading the schedule…</option></select></label>
           <label class="vt-wide"><span data-i18n="tournament">Tournament</span><input id="vtTournament" value="CyberClash" maxlength="60" required autocomplete="off"></label>
+          <label class="vt-wide"><span data-i18n="matchStage">Stage</span><input id="vtMatchStage" maxlength="100" autocomplete="off"></label>
           <label><span data-i18n="team1">Team 1</span><input id="vtTeamA" list="vtTeamList" required autocomplete="off"></label>
           <label><span data-i18n="team2">Team 2</span><input id="vtTeamB" list="vtTeamList" required autocomplete="off"></label>
           <label><span data-i18n="format">Format</span>
@@ -131,8 +132,8 @@
 
       <section class="vt-result" id="vtResult" hidden aria-labelledby="vtResultHeading">
         <h2 id="vtResultHeading" data-i18n="resultHeading">Veto result</h2>
-        <pre id="vtResultText"></pre>
-        <button class="vt-button" type="button" data-copy="vtResultText" data-i18n="copyHltv">Copy for HLTV</button>
+        <pre id="vtReport"><span id="vtReportHeading"></span><span id="vtResultText"></span></pre>
+        <button class="vt-button" type="button" data-copy="vtReport" data-i18n="copyHltv">Copy for HLTV</button>
       </section>
 
       <ol class="vt-log" id="vtLog" aria-label="Moves"></ol>

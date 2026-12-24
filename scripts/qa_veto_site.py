@@ -506,7 +506,9 @@ async def run(args):
         assert maps[0] == lines[0].split(" removed ")[1], (maps, lines)
         if args.browser == "chromium":
             await spectator.get_by_role("button", name="Скопировать для HLTV").click()
-            assert await spectator.evaluate("navigator.clipboard.readText()") == result
+            copied = await spectator.evaluate("navigator.clipboard.readText()")
+            assert copied.startswith("Map Veto\n") and copied.endswith(" · BO3\n\n" + result)
+            assert copied == await spectator.locator("#vtReport").text_content()
         spectator_pages = {spectator}
         assert not [s for s in senders if s in spectator_pages], "spectators must only listen"
         await expect(spectator.locator(".vt-progress-step")).to_have_count(7)

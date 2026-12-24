@@ -38,8 +38,8 @@ void main(){
   vec3 base=texture2D(artwork,clamp(v*0.94+0.03+drift,0.0,1.0)).rgb;
   float fog=fbm(p+q*2.6+vec2(-t*0.017,t*0.011));
   float glow=smoothstep(0.32,0.84,fog);
-  vec3 cyan=vec3(0.0,0.68,0.81);
-  vec3 c=base*0.70+cyan*glow*0.40;
+  vec3 raspberry=vec3(0.68,0.055,0.32);
+  vec3 c=base*0.92+raspberry*glow*0.10;
   float edge=1.0-smoothstep(0.15,1.1,distance(v,vec2(0.55,0.4)));
   c*=0.72+edge*0.28;
   gl_FragColor=vec4(c,1.0);
@@ -67,7 +67,7 @@ function canvasSmoke(image) {
       ctx.drawImage(base,x,y);
       const glow=ctx.createRadialGradient(
         w*(.55+Math.sin(seconds*.13)*.12),h*.35,0,w*.55,h*.45,w*.65);
-      glow.addColorStop(0,'#00cfe820');glow.addColorStop(1,'#00121c38');
+      glow.addColorStop(0,'#ce237a10');glow.addColorStop(1,'#3d082a20');
       ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
       return surface;
     },
@@ -136,7 +136,7 @@ function appearance(){
   const ru=document.documentElement.lang==='ru';nav.setAttribute('aria-label',ru?'Порядок вето':'Veto progress');
   const cards=[...maps.querySelectorAll('.vt-map')].map(el=>({
    status:el.dataset.status,
-   side:/(?:^| · )(?:CT|T)$/.test(el.querySelector('.vt-map-side')?.textContent||'')
+   side:!!el.querySelector('.vt-map-side [data-side]')
   }));
   const taken=cards.filter(c=>c.status==='ban'||c.status==='pick').length;
   if(cards.some(c=>c.status==='decider')&&previous!==null&&previous<6&&reveal){
@@ -180,7 +180,7 @@ function smokeBackdrop(){
  function resume(){last=0;if(!document.hidden&&!reduced.matches&&renderer&&!frame)frame=requestAnimationFrame(draw)}
  const image=new Image();image.onload=()=>{
   try{renderer=makeSmoke(image);if(renderer)mount.dataset.renderer=renderer.kind;const surface=renderer?.draw(0);if(surface)mount.replaceChildren(surface);resume()}catch{/* visual fallback only */}
- };image.src='/assets/veto-backdrop.jpg';
+ };image.src='/assets/pkl/backdrop.png';
  document.addEventListener('visibilitychange',resume);
  reduced.addEventListener?.('change',resume);
  addEventListener('pagehide',()=>{cancelAnimationFrame(frame);renderer?.dispose()},{once:true});

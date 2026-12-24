@@ -419,6 +419,17 @@ export function mapBoard(room, state) {
   }
   return [...cards.values()];
 }
+// Optional display metadata travels only in the admin link fragment.
+export function adminStage(link) {
+  return (new URLSearchParams(new URL(link).hash.slice(1)).get('stage') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+}
+export function withStage(link, stage) {
+  return stage?.trim() ? link + '&stage=' + encodeURIComponent(stage.trim().slice(0, 100)) : link;
+}
+export function vetoHeading(room, link) {
+  return ['Map Veto', adminStage(link), room.t.join(' vs ') + ' · ' + room.f].filter(Boolean).join('\n') + '\n\n';
+}
+
 export function resultText(room, state) {
   return nextTurn(room, state).kind === 'done' ? vetoText(room.t, state.actions, room.f, state.first) : '';
 }

@@ -6,7 +6,7 @@
 import { unseal, VDO_CONNECT_TIMEOUT, VDO_CONNECT_MAX_TIMEOUT, VDO_IDLE_TIMEOUT } from './vdo.js';
 import { connectServerWatch } from './assets/veto-relay-links.js';
 import {
-  decodeLink, encodeLink, roomSecrets, acceptKey, verifyRoomMessage, verifyLog, mergeLog, replay, nextTurn, COIN_MOVES
+  decodeLink, encodeLink, withStage, adminStage, roomSecrets, acceptKey, verifyRoomMessage, verifyLog, mergeLog, replay, nextTurn, COIN_MOVES
 } from './veto-room.js';
 
 const VDO = 'https://vdo.ninja/';
@@ -21,7 +21,7 @@ export function adminRoom(link) {
   const decoded = decodeLink(url.hash);
   if (!decoded) return null;
   const room = { ...decoded, me: 'o', k: undefined };
-  return { room, adminLink: encodeLink(url.origin + url.pathname, room) };
+  return { room, adminLink: withStage(encodeLink(url.origin + url.pathname, room), adminStage(url)) };
 }
 
 // The room's veto in the panel's team order (teams: the panel's two names);

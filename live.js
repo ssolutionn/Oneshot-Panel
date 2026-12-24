@@ -6,7 +6,7 @@ import { buildObs, DEFAULT_CARD_BASE } from './core.js';
 import { ObsClient, OBS_DEFAULT_URL, applyMatch, emitVeto } from './obs.js';
 import { VdoLink, CamWatch, bridgeSecrets, newBridgeCode, normalizeCode, VDO_CONNECT_TIMEOUT, VDO_CONNECT_MAX_TIMEOUT, VDO_IDLE_TIMEOUT } from './vdo.js';
 import { mountQrReader, parseObsQr, parsePairingQr } from './assets/obs-qr.js';
-import { createRoom, captainMessage, spectatorMessage, nextTurn, clock, formatClock, resultText } from './veto-room.js';
+import { createRoom, captainMessage, spectatorMessage, nextTurn, clock, formatClock, resultText, withStage, adminStage, vetoHeading } from './veto-room.js';
 import { RoomWatch, adminRoom, roomToPanel, roomMoves } from './veto-watch.js';
 import { ServerDisplayLink } from './assets/veto-relay-links.js';
 import { checkRelay } from './assets/veto-relay-client.js';
@@ -677,6 +677,7 @@ function playerVetoLink(s) {
   const params = new URLSearchParams({ a: s.a?.name || '', b: s.b?.name || '', f: $('cvFormat').value, m: $('cvTimer').value });
   params.set('via', $('cvTransport').value === 'server' ? 'server' : 'vdo');
   params.set('tournament',$('cvTournament').value.trim()||DEFAULT_TOURNAMENT);
+  params.set('stage', s.stage || '');
   params.set('start', $('cvStart').value);
   $('playerVeto').href = vetoSite() + '#new&' + params;
 }
@@ -768,6 +769,7 @@ $('cvCreate').addEventListener('click', async () => {
     let made = await createRoom(vetoSite(), [s.a.name, s.b.name], $('cvFormat').value, Number($('cvTimer').value), relay,
       $('cvStart').value === 'coin' ? null : Number($('cvStart').value));
     made=await friendlyCaptainLinks(made,vetoSite(),$('cvTournament').value);
+    made.links.o = withStage(made.links.o, s.stage);
     if (cvMatch(panel.snapshot()) !== cvMatch(s)) throw new Error('За время подключения матч изменился. Создай ссылки для выбранного матча ещё раз.');
     const last = { ...made,match: cvMatch(s), at: Date.now() };
     cvSave(last);
@@ -1015,6 +1017,7 @@ $('cvRestart').addEventListener('click', async () => {
     let made = await createRoom(site.origin + site.pathname, room.t, room.f, room.m ?? 5, room.relay || '', room.chooser ?? null);
     made=await friendlyCaptainLinks(made,site.href,cv.made?.tournament||$('cvTournament').value);
     const s = panel.snapshot();
+    made.links.o = withStage(made.links.o, adminStage(site));
     cvSave({ ...made,match: JSON.stringify(room.t), at: Date.now() });
     watchSave({ pasted: null, syncOff: null });
     if (sameMatch(room, s)) panel.setVeto({ format: room.f, first: s.veto.first, actions: [], pending: null });
@@ -1029,7 +1032,7 @@ $('cvRestart').addEventListener('click', async () => {
 });
 $('cvCopyResult').addEventListener('click', () => {
   const live = watch.live;
-  if (live) panel.copy(resultText(live.room, live.state));
+  if (live) panel.copy(vetoHeading(live.room, watch.adminLink) + resultText(live.room, live.state));
 });
 $('cvWatchGo').addEventListener('click', async () => {
   let found;
