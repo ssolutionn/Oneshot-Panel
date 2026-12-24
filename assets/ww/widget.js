@@ -26,7 +26,7 @@ function label(text,x,y,size,color='white',weight=600,width=100){
 }
 function grad(x,y,X,Y,...colors){let b=g.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b}
 function e(t){t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t))}
-const logoSeconds=15,cycleSeconds=60,titleStart=57
+const cycleSeconds=60,titleStart=57
 const panoramas=new Map
 function panorama(art){
  if(panoramas.has(art))return panoramas.get(art)
@@ -151,11 +151,11 @@ function pickLabel(m){
 return m.unknown?'ПИК НЕ УКАЗАН':m.pick===null?'DECIDER':'ПИК '+teams[m.pick]
 }
 const artFor=m=>({Mirage:1,Dust2:2,Ancient:3,Nuke:8,Anubis:9,Inferno:10,Cache:11})[m.name]
-function maps(selected=-1,open=0){
+function maps(selected=-1,open=0,neighbors=1){
  for(let i=0;i<3;i++){
   if(open===1||i===selected)continue
   const m=list[i],art=artFor(m)
-  g.save();g.globalAlpha*=1-e(open/.46);g.translate(i*108,0)
+  g.save();g.globalAlpha*=neighbors;g.translate(10+i*98,0)
   if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
   g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
   label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
@@ -164,7 +164,7 @@ function maps(selected=-1,open=0){
   g.restore()
  }
  if(selected<0)return
- const m=list[selected],art=artFor(m),w=108+216*open,x=selected*108*(1-open)
+ const m=list[selected],art=artFor(m),w=108+216*open,x=(10+selected*98)*(1-open)
  g.save();g.beginPath();g.rect(x,0,w,56);g.clip()
  if(Number.isInteger(art)){
   g.save();g.globalAlpha*=1-open;g.drawImage(mapImage(art),x,0,w,56);g.restore()
@@ -206,7 +206,7 @@ function score(index=null){
   return
  }
  const leftSide=list[index].pick===1?1:0
- const age=Math.min(local,10-local)
+ const age=motion
  const enter=e((age-1.48)/.72)
  if(enter>0){
   g.save();g.globalAlpha*=enter;g.translate(0,-50*(1-enter))
@@ -233,37 +233,29 @@ label(state.time||'BO3',162,48,28)
 const completed=list.flatMap((m,i)=>m.score?[i]:[])
 // Each 12s slot opens from the veto and returns to it before the next pick.
 const slot=Math.floor((t-8)/12),local=t-8-slot*12
+const age=Math.min(local,10-local),motion=Math.max(0,age-.62)
 const bridge=completed.length&&!state.summaryOnly?e((t-43)/1.8)*(1-e((t-47)/1.8)):0
 const travel=Math.max(bridge,t<0?1-e((t+1.5)/1.5):e((t-titleStart)/1.5))
 g.globalAlpha*=1-e(travel/.52)
 if(state.scheduled)schedule()
 else if(state.summaryOnly||(completed.length&&t>=46))score()
 else if(slot>=0&&slot<completed.length&&local<10){
- maps(completed[slot],(1-Math.cos(Math.PI*Math.min(1,local/1.8,(10-local)/1.8)))/2)
+ maps(completed[slot],(1-Math.cos(Math.PI*Math.min(1,motion/1.72)))/2,1-e(age/.62))
 }else maps()
 g.restore()
 g.save()
-let phase=t/logoSeconds,n=Math.floor(phase),p=e((phase-n)*logoSeconds/.58)
-let v=(n<=0?1:n%2?1-p:p)*e(t/1.1)*(completed.length&&!state.summaryOnly?1-e((t-41.6)/1.1):1)
-function logoMix(opacity,dy,fn){
-if(!opacity)return
-g.save();g.globalAlpha*=opacity;g.translate(365,28+dy);g.scale(.84+.16*opacity,.84+.16*opacity);g.translate(-365,-28);fn();g.restore()
-}
-logoMix(v,(1-v)*(n%2?-14:14),()=>g.drawImage(a[4],98,36,336,106,331,17,68,22))
-logoMix(1-v,v*(n%2?14:-14),()=>{
  const u=travel,unfold=e(u/.6)
  if(u){g.save();g.globalAlpha*=u;edges();g.restore()}
- g.drawImage(shield,330-293*u,10-3*u,31+6*u,36+6*u)
- if(u<.6){g.save();g.globalAlpha*=1-unfold;g.drawImage(stack,366-279*u,10,33,36);g.restore()}
+ g.drawImage(shield,346-309*u,7,37,42)
+
  if(u>0){
   g.save();g.globalAlpha*=unfold
-  g.drawImage(title,366-275*u,8,33+128*u,40)
+  g.drawImage(title,394-303*u,8,161,40)
   g.globalAlpha*=e((u-.55)/.45)
   box(398-130*u,10,1,36,'#ffffff88')
   g.drawImage(season,414-129*u,13,87,30)
   g.restore()
  }
-})
 g.restore()
 g.strokeStyle='#ffffffbb';g.lineWidth=1;g.strokeRect(.5,.5,405,55)
 g.restore()
