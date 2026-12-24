@@ -1,1 +1,3 @@
-@font-face{font-family:O;src:url(assets/Oswald.ttf);font-weight:200 700}body{margin:0;overflow:hidden}canvas{width:100vw;display:block}
+@font-face{font-family:O;src:url(assets/Oswald-SemiBold.ttf) format('truetype');font-weight:600}
+body{margin:0;overflow:hidden}
+canvas{display:block;width:min(100vw,725vh);height:auto;margin:0 auto}

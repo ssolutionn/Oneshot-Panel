@@ -73,7 +73,7 @@ with sync_playwright() as p:
  if(window.AbortSignal)AbortSignal.timeout=undefined;''')
  compat.route('**/gviz/**',lambda route:route.abort())
  compat.route('**/Mirage.jpg',lambda route:route.abort())
- compat.route('**/Oswald.ttf',lambda route:route.abort())
+ compat.route('**/Oswald-SemiBold.ttf',lambda route:route.abort())
  compat.goto(base+'/ww#render')
  assert compat.evaluate('window.ready')
  compat.evaluate('(match)=>{setMatch(match);draw(22)}',{'teams':['WW','LUNTIKI'],'maps':maps})

@@ -15,7 +15,7 @@ function teamLogo(name,x,y,w=48,h=32){
 }
 function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
 // Size by measured width. Canvas maxWidth would squeeze long team names.
-function label(text,x,y,size,color='white',weight=600,width=100){
+function label(text,x,y,size,color='white',weight=600,width=84){
   g.fillStyle=color
   while(true){
     g.font='normal '+weight+' '+size+'px O, Arial, sans-serif'
