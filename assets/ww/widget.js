@@ -64,7 +64,7 @@ function revealMap(art,x,w){
 const leftEdge=document.createElement('canvas')
 leftEdge.width=116;leftEdge.height=112
 const leftCtx=leftEdge.getContext('2d')
-const leftMask=leftCtx.createLinearGradient(28,0,116,0)
+const leftMask=leftCtx.createLinearGradient(0,0,74,0)
 for(let i=0;i<=16;i++)leftMask.addColorStop(i/16,'rgba(0,0,0,'+(1-e(i/16))+')')
 const mapImages=new Map
 function mapImage(index){
@@ -181,8 +181,8 @@ function maps(selected=-1,open=0,slide=0){
   if(slide===1||i===selected)continue
   const m=list[i],art=artFor(m)
   // Neighbors on one side travel as a single strip under the viewport clip.
-  const distance=i<selected ? -(32+94*selected) : 230-94*selected
-  g.save();g.translate(18+i*94+distance*slide,0)
+  const distance=i<selected ? -(14+98*selected) : 242-98*selected
+  g.save();g.translate(2+i*98+distance*slide,0)
   if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
   g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
   label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
@@ -191,7 +191,7 @@ function maps(selected=-1,open=0,slide=0){
   g.restore()
  }
  if(selected<0)return
- const m=list[selected],art=artFor(m),w=108+216*open,x=(18+selected*94)*(1-open)
+ const m=list[selected],art=artFor(m),w=108+216*open,x=(2+selected*98)*(1-open)
  g.save();g.beginPath();g.rect(x,0,w,56);g.clip()
  if(Number.isInteger(art)){
   g.save();g.globalAlpha*=1-open;g.drawImage(mapImage(art),x+w/2-54,0,108,56);g.restore()
