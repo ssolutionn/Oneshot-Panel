@@ -287,12 +287,12 @@ g.save()
  g.drawImage(edge,294,0,48,56)
  const vision=e((t-1.5)/1.1)*(1-e((t-15)/1.1))+e((t-28)/1.1)*(1-e((t-41)/1.1))
  if(vision>0){
-  g.save();g.globalAlpha=e(vision)
-  g.drawImage(a[4],98,36,336,106,326,16+18*(1-vision),68,22)
+  g.save();g.globalAlpha=e(vision/.75)
+  g.drawImage(a[4],98,36,336,106,322.5,16+46*(1-vision),68,22)
   g.restore()
  }
- g.globalAlpha=1-e(vision)
- g.translate(0,-24*vision)
+ g.globalAlpha=e((1-vision)/.75)
+ g.translate(0,-46*vision)
  const u=travel,unfold=e(u/.6)
  if(u){g.save();g.globalAlpha*=u;edges();g.restore()}
  g.drawImage(shield,346-309*u,7,37,42)
