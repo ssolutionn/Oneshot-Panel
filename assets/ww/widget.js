@@ -288,7 +288,7 @@ g.save()
  const vision=e((t-1.5)/1.1)*(1-e((t-15)/1.1))+e((t-28)/1.1)*(1-e((t-41)/1.1))
  if(vision>0){
   g.save();g.globalAlpha=e(vision)
-  g.drawImage(a[4],98,36,336,106,331,17+18*(1-vision),68,22)
+  g.drawImage(a[4],98,36,336,106,326,16+18*(1-vision),68,22)
   g.restore()
  }
  g.globalAlpha=1-e(vision)
