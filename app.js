@@ -692,7 +692,7 @@ function regenerate(side, slot) {
   applyIds();
   render();
   const fresh = chosen(side)[slot];
-  copy(playerLine(fresh, camOrigin())).then(() => toast(
+  copy(playerLine(fresh)).then(() => toast(
     `Новая ссылка для ${fresh.nick} скопирована — отправь игроку. Старая больше не его. ` +
     'В OBS камеру обновит «Отправить в OBS» (или новый JSON).'));
   document.dispatchEvent(new CustomEvent('oneshot:stream-id', { detail: { team: team.name, nick: fresh.nick } }));
@@ -1016,7 +1016,7 @@ async function refresh() {
     if (mlbbMode || customTournament) {
       const teams = !customTournament || customTournament.blocks ? parseSeason3Roster(roster.value,{mlbb:!cc3}) :
         parseTeams(roster.value, { requireRoom: false });
-      if (validMlbbSeed(mlbbSeed)) await connectMlbbCameras(teams,mlbbSeed);
+      if (validMlbbSeed(mlbbSeed)) await connectMlbbCameras(teams,mlbbSeed,{cc3});
       else {
         for (const team of teams) {
           team.room = team.password = '';
@@ -1420,7 +1420,7 @@ function render() {
     el.addEventListener('click', async () => {
       const player = chosen(el.dataset.give)[Number(el.dataset.slot)];
       if (player) {
-        await copy(playerLine(player, camOrigin()));
+        await copy(playerLine(player));
         toast(`Ссылка для ${player.nick} скопирована — отправь игроку.`);
       }
     }));
@@ -1440,12 +1440,12 @@ function render() {
       const side = el.dataset.copyTeam, players = chosen(side);
       const error = validatePlayers(players);
       if (error) return toast(error);
-      copy(playerText(getTeam(side), players, camOrigin()));
+      copy(playerText(getTeam(side), players));
     }));
   $('teamGrid').querySelectorAll('[data-copy-roster]').forEach(el =>
     el.addEventListener('click', () => {
       const team = getTeam(el.dataset.copyRoster);
-      if (team) copy(playerText(team, cameraRoster(team), camOrigin()));
+      if (team) copy(playerText(team, cameraRoster(team)));
     }));
   $('teamGrid').querySelectorAll('.team-logo img').forEach(dropBrokenImage);
   renderVenueAirCameras();
@@ -1456,19 +1456,6 @@ function render() {
     ['a', 'b'].includes(focusPlayer) && /^[0-4]$/.test(focusSlot || '') ?
       $('teamGrid').querySelector(`[data-player="${focusPlayer}"][data-slot="${focusSlot}"]`) : null;
   focusTarget?.focus({ preventScroll: true });
-}
-
-const camLinks = $('camLinks');
-function camOrigin() {
-  return camLinks?.checked ? location.origin : null;
-}
-if (camLinks && /^https?:$/.test(location.protocol) && document.querySelector('script[src="/app.js"]')) {
-  $('camLinkOption').hidden = false;
-  camLinks.checked = readStorage('oneshot-cam-links') ?? cc3;
-  camLinks.addEventListener('change', () => {
-    writeStorage('oneshot-cam-links', camLinks.checked);
-    renderOutput();
-  });
 }
 
 function renderOutput() {
@@ -1502,8 +1489,8 @@ function renderOutput() {
     'Команда, жирный ник и отдельная PUSH-ссылка' :
     'Порядок слотов 1–10: команда и ник, без ссылок';
   $('output').value = error ? '' : playersTab ?
-    playerText(getTeam('a'), chosen('a'), camOrigin()) + '\n\n' +
-      playerText(getTeam('b'), chosen('b'), camOrigin()) :
+    playerText(getTeam('a'), chosen('a')) + '\n\n' +
+      playerText(getTeam('b'), chosen('b')) :
     observerText(getTeam('a'), getTeam('b'), chosen('a'), chosen('b'));
   $('copyFoot').textContent = playersTab ?
     'Только выбранные игроки. Ссылки директора сюда не попадают.' :

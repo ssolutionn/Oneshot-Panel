@@ -140,7 +140,7 @@ export function parseSeason3Roster(rows, { mlbb = false } = {}) {
 }
 
 export const validMlbbSeed = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-export async function connectMlbbCameras(teams, seed) {
+export async function connectMlbbCameras(teams, seed, {cc3 = false} = {}) {
   if (!validMlbbSeed(seed)) throw new Error('Нужна закрытая ссылка оператора MLBB.');
   const enc = new TextEncoder();
   const raw = Uint8Array.from(seed.match(/../g), pair => Number.parseInt(pair,16));
@@ -149,10 +149,16 @@ export async function connectMlbbCameras(teams, seed) {
     byte=>byte.toString(16).padStart(2,'0')).join('');
   for (const team of teams) {
     const secret = await digest('team:'+(team.mlbbTeamId || personKey(team.name)));
-    const room = 'mlbb_'+secret.slice(0,14), password = secret.slice(14,34);
+    const tag = team.name.replace(/^team\s+/i,'').replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,12);
+    const room = cc3 ? 'CC3_'+(tag || secret.slice(0,6)) : 'mlbb_'+secret.slice(0,14);
+    // Encode the same 80 password bits in 14 URL-safe characters.
+    const password = cc3 ? btoa(String.fromCharCode(...secret.slice(14,34).match(/../g).map(x => parseInt(x,16))))
+      .replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '') : secret.slice(14,34);
     Object.assign(team,{room,password});
     await Promise.all(team.players.map(async player=>{
-      const id = 'mlbb_'+(await digest('player:'+player.key)).slice(0,24);
+      const token = await digest('player:'+player.key);
+      const id = cc3 ? (player.nick.replace(/[^a-z0-9]/gi,'').slice(0,12) || 'cam')+'_'+token.slice(0,5) : 'mlbb_'+token.slice(0,24);
+      if (cc3) player.cc3Camera = true;
       Object.assign(player,{room,password,id,cameraOnly:true});
     }));
   }
@@ -382,6 +388,9 @@ export function pushUrl(p) {
     // VDO aliases make the link easy to enter on a venue PC. Room guests
     // can see one another; the legacy &broadcast flag would hide them.
     return `https://vdo.ninja/?room=${encodeURIComponent(p.room)}&id=${encodeURIComponent(p.id)}${roomPassword(p)}`;
+  }
+  if (p.cc3Camera) {
+    return `https://vdo.ninja/?r=${encodeURIComponent(p.room)}&id=${encodeURIComponent(p.id)}&p=${encodeURIComponent(p.password)}&bc&do&m&sm&wc&ado=0`;
   }
   // Muting does not prevent VDO from requesting microphone access at startup.
   const capture = p.cameraOnly ? '&webcam&ado=0' : '';
@@ -839,18 +848,7 @@ export function observerText(a, b, pa, pb) {
 function markdown(value) {
   return line(value).replace(/[\\[\]*_~`<>#!()]/g, '\\$&');
 }
-// The fragment stays out of server requests. Encoding is not encryption.
-export function camLink(p, origin) {
-  const flags = (p.cameraOnly ? 1 : 0) | (p.lanOnly === true ? 2 : 0) | (p.rowRoom === true ? 4 : 0);
-  const compact = flags === 1 && /^mlbb_[a-f0-9]{14}$/.test(p.room) &&
-    /^mlbb_[a-f0-9]{24}$/.test(p.id) && /^[a-f0-9]{20}$/.test(p.password);
-  const data = compact ? Uint8Array.from((p.room.slice(5) + p.id.slice(5) + p.password).match(/../g), pair => parseInt(pair,16))
-    : new TextEncoder().encode(JSON.stringify([p.room, p.id, p.password || '', flags]));
-  const token = btoa(Array.from(data, b => String.fromCharCode(b)).join(''))
-    .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-  return new URL('/cam#' + (compact ? 'C' : 'P') + token, origin).href;
-}
-
+// Keep previously issued /cam links usable.
 export function camTarget(hash) {
   if (!/^#[CP][a-zA-Z0-9_-]+$/.test(hash)) return null;
   try {
@@ -869,14 +867,14 @@ export function camTarget(hash) {
 }
 
 // One player's line, the same as in the team text: for a direct message.
-export function playerLine(p, origin = null) {
-  return `**${markdown(p.nick)}** ${origin ? camLink(p, origin) : pushUrl(p)}`;
+export function playerLine(p) {
+  return `**${markdown(p.nick)}** ${pushUrl(p)}`;
 }
-export function playerText(team, players, origin = null) {
+export function playerText(team, players) {
   const instructions = players.some(player => player?.cameraOnly) ?
     'Open your link, allow camera access and click Start.' : 'Open your link and turn on your camera.';
   return `## ${markdown(team.name)}\n${instructions}\n\n` +
-    players.filter(Boolean).map(p => playerLine(p, origin)).join('\n');
+    players.filter(Boolean).map(playerLine).join('\n');
 }
 
 export function validateMetadata(time, stage) {

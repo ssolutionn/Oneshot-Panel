@@ -36,6 +36,6 @@ export async function resolveCameraCode(value) {
   if (data?.type !== 'cc3-webcam') throw Error('Проверь код камеры.');
   const url = new URL(data.link);
   if (url.origin !== 'https://vdo.ninja' || url.username || url.password || url.pathname !== '/' ||
-      !url.searchParams.get('push') || !url.searchParams.get('room')) throw Error('Неверная ссылка камеры.');
+      !(url.searchParams.get('push') || url.searchParams.get('id')) || !(url.searchParams.get('room') || url.searchParams.get('r'))) throw Error('Неверная ссылка камеры.');
   return url.href;
 }
