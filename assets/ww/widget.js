@@ -61,6 +61,11 @@ function revealMap(art,x,w){
  revealCtx.fillStyle=mask;revealCtx.fillRect(0,0,648,112)
  g.drawImage(revealLayer,0,0,324,56)
 }
+const leftEdge=document.createElement('canvas')
+leftEdge.width=116;leftEdge.height=112
+const leftCtx=leftEdge.getContext('2d')
+const leftMask=leftCtx.createLinearGradient(28,0,116,0)
+for(let i=0;i<=16;i++)leftMask.addColorStop(i/16,'rgba(0,0,0,'+(1-e(i/16))+')')
 const mapImages=new Map
 function mapImage(index){
  if(mapImages.has(index))return mapImages.get(index)
@@ -176,8 +181,8 @@ function maps(selected=-1,open=0,slide=0){
   if(slide===1||i===selected)continue
   const m=list[i],art=artFor(m)
   // Neighbors on one side travel as a single strip under the viewport clip.
-  const distance=i<selected ? -(20+98*selected) : 234-98*selected
-  g.save();g.translate(10+i*98+distance*slide,0)
+  const distance=i<selected ? -(32+94*selected) : 230-94*selected
+  g.save();g.translate(18+i*94+distance*slide,0)
   if(Number.isInteger(art))g.drawImage(mapImage(art),0,0)
   g.shadowColor='#150210';g.shadowBlur=3;g.shadowOffsetY=1
   label(m.name==='Dust2'?'DUST II':m.name.toUpperCase(),54,26,22)
@@ -186,7 +191,7 @@ function maps(selected=-1,open=0,slide=0){
   g.restore()
  }
  if(selected<0)return
- const m=list[selected],art=artFor(m),w=108+216*open,x=(10+selected*98)*(1-open)
+ const m=list[selected],art=artFor(m),w=108+216*open,x=(18+selected*94)*(1-open)
  g.save();g.beginPath();g.rect(x,0,w,56);g.clip()
  if(Number.isInteger(art)){
   g.save();g.globalAlpha*=1-open;g.drawImage(mapImage(art),x+w/2-54,0,108,56);g.restore()
@@ -242,6 +247,10 @@ function score(index=null){
  g.restore()
 }
 bg()
+leftCtx.globalCompositeOperation='copy'
+leftCtx.drawImage(c,0,0,116,112,0,0,116,112)
+leftCtx.globalCompositeOperation='destination-in'
+leftCtx.fillStyle=leftMask;leftCtx.fillRect(0,0,116,112)
 edgeCtx.globalCompositeOperation='copy'
 edgeCtx.drawImage(c,588,0,96,112,0,0,96,112)
 edgeCtx.globalCompositeOperation='destination-in'
@@ -270,6 +279,11 @@ else if(slot>=0&&slot<completed.length&&local<10){
 }else maps()
 g.restore()
 g.save()
+ if(!state.scheduled&&!state.summaryOnly&&(!completed.length||t<46)){
+  const expanding=slot>=0&&slot<completed.length&&local<10
+  g.save();g.globalAlpha=expanding?1-e(motion/1.5):1
+  g.drawImage(leftEdge,0,0,58,56);g.restore()
+ }
  g.drawImage(edge,294,0,48,56)
  const vision=e((t-1.5)/1.1)*(1-e((t-15)/1.1))+e((t-28)/1.1)*(1-e((t-41)/1.1))
  if(vision>0){
