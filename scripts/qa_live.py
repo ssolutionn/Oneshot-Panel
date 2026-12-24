@@ -556,11 +556,20 @@ async def run(args):
               close() {}
               static get permission() { return 'granted'; }
               static requestPermission() { return Promise.resolve('granted'); }
-            };""")
+            };
+            Object.defineProperty(navigator,'serviceWorker',{value:{
+              addEventListener(){},
+              register:async()=>({active:{state:'activated'},showNotification:async(title,options)=>window.__notes.push({title,...options})})
+            }});""")
         await lobby.route("https://open.faceit.com/**", faceit)
         await lobby.goto(base + "/#lobby")
         await expect(lobby.locator("#lobbyView")).to_be_visible()
-        await expect(lobby.locator("#notifyBtn")).to_have_text("Уведомления включены")
+        await expect(lobby.locator("#notifyBtn")).to_have_text("Проверить уведомления")
+        await lobby.click('#notifyBtn')
+        await expect(lobby.locator('#notifyStatus')).to_contain_text('Тестовое уведомление отправлено')
+        assert (await lobby.evaluate('window.__notes'))[0]['tag']=='oneshot-notification-test'
+        await lobby.evaluate('window.__notes=[]')
+        assert await lobby.locator('#faceitKey').get_attribute('type')=='text'
         await lobby.fill("#faceitUrl", f"https://www.faceit.com/ru/championship/{CHAMP}/CyberClash")
         await lobby.fill("#faceitKey", "qa-key")
         await lobby.click("#lobbyStart")

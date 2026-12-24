@@ -115,27 +115,68 @@ const CAMERA_STORE='oneshot-camera-settings-v1';
 function cameraKey(player) {
   return JSON.stringify([state.source.id,state.source.gid,player.key]);
 }
-let cameraEditor=null,cameraPreview=null,cameraPreviewTimer;
+let cameraEditor=null,cameraPreview=null,cameraPreviewTimer,cameraPreviewPoll,cameraPreviewCss='',cameraPreviewAck=false,cameraPreviewRequest='',cameraPreviewSequence=0;
 function editorPlayer() {
   const player=cameraEditor ? chosen(cameraEditor.side)[cameraEditor.slot] : null;
   return player && cameraKey(player)===cameraEditor.key ? player : null;
 }
+function cameraPreviewStyle(camera) {
+  // Only the video paints above our backdrop, including while VDO connects.
+  return cameraCss(camera)+'body *{visibility:hidden!important;}body video{visibility:visible!important;}';
+}
+function cameraPreviewLoading(loading) {
+  $('cameraPreviewBox').dataset.loading=String(loading);
+  $('cameraPreviewBox').parentElement.dataset.loading=String(loading);
+}
+function probeCameraPreview() {
+  const player=editorPlayer();
+  if(!player || !cameraPreview?.isConnected)return;
+  const css=cameraPreviewStyle(player.camera);
+  if(css!==cameraPreviewCss){
+    cameraPreviewCss=css;
+    cameraPreviewRequest='camera-preview-'+(++cameraPreviewSequence);
+    cameraPreviewAck=false;
+  }
+  const target=cameraPreview.contentWindow;
+  // A document's load event does not mean VDO's async API is listening yet.
+  // Retry unacknowledged styles. The separate stats request is queued after
+  // the style message, so its correlated reply acknowledges that ordering.
+  if(!cameraPreviewAck)target?.postMessage({style:css},'https://vdo.ninja');
+  target?.postMessage({getStats:true,streamID:player.id,cib:cameraPreviewRequest},'https://vdo.ninja');
+}
+window.addEventListener('message',event=>{
+  if(!cameraPreview || event.source!==cameraPreview.contentWindow || event.origin!=='https://vdo.ninja')return;
+  const data=event.data;
+  if(!data || typeof data!=='object')return;
+  if(data.action==='view-connection' && data.value===false){
+    cameraPreviewCss='';cameraPreviewRequest='';cameraPreviewAck=false;cameraPreviewLoading(true);return;
+  }
+  if(!cameraPreviewRequest || data.cib!==cameraPreviewRequest || !Object.hasOwn(data,'stats'))return;
+  cameraPreviewAck=true;
+  const ready=data.stats && typeof data.stats==='object' && Object.values(data.stats).some(track=>
+    track && typeof track==='object' && (
+      [track._framesDecoded,track._decodeFrames,track.framesDecoded].some(n=>Number.isFinite(n) && n>0) ||
+      (track._type==='video' || /video/i.test(track.type || '')) && Number.isFinite(track.FPS) && track.FPS>0 &&
+        track._frameWidth>0 && track._frameHeight>0));
+  cameraPreviewLoading(!ready);
+});
 function updateCameraPreview() {
   const player=editorPlayer();
   if(!player){$('cameraDialog').close();return;}
   const config=normalizeCamera(player.camera),rect=cameraFrame(state.cameraFrame);
   $('cameraRotation').value=String(config.rotation);
+  $('cameraZoom').value=String(Math.round(config.zoom*100));
+  $('cameraZoomValue').value=Math.round(config.zoom*100)+'%';
   $('cameraPreviewBox').dataset.rotation=String(config.rotation);
   for(const [name,value] of Object.entries({left:rect.x/1920*100,top:rect.y/1080*100,
     width:rect.width/1920*100,height:rect.height/1080*100,
     'rotated-width':rect.height/rect.width*100,'rotated-height':rect.width/rect.height*100})) {
     $('cameraPreviewBox').style.setProperty('--camera-'+name,value+'%');
   }
-  clearTimeout(cameraPreviewTimer);
-  cameraPreviewTimer=setTimeout(()=>{
-    if(cameraPreview && editorPlayer())cameraPreview.contentWindow?.postMessage(
-      {style:cameraCss(editorPlayer().camera)},'https://vdo.ninja');
-  },100);
+  if(!cameraPreviewTimer)cameraPreviewTimer=setTimeout(()=>{
+    cameraPreviewTimer=null;
+    probeCameraPreview();
+  },50);
 }
 function saveCamera(patch) {
   const player=editorPlayer();
@@ -158,25 +199,44 @@ function openCamera(side,slot) {
   $('cameraHeading').textContent='Кадр: '+getTeam(side).name+' / '+player.nick;
   $('cameraSaveHint').textContent='Предпросмотр без звука. Игрок должен включить свою вебку.';
   cameraPreview=document.createElement('iframe');
+  cameraPreviewCss='';
+  const preview=cameraPreview;
   cameraPreview.title='Предпросмотр камеры '+player.nick;
   cameraPreview.allow='autoplay';
   cameraPreview.referrerPolicy='no-referrer';
-  cameraPreview.src=cameraViewUrl(player)+'&noaudio';
-  cameraPreview.addEventListener('load',updateCameraPreview);
+  const url=new URL(cameraViewUrl(player));
+  url.searchParams.set('b64css',btoa(cameraPreviewStyle(player.camera)));
+  url.searchParams.set('darkmode','');url.searchParams.set('noaudio','');
+  cameraPreview.src=url.href;
+  cameraPreviewLoading(true);
+  cameraPreview.addEventListener('load',()=>{
+    if(cameraPreview===preview && preview.isConnected){
+      cameraPreviewCss='';cameraPreviewRequest='';cameraPreviewAck=false;
+      cameraPreviewLoading(true);
+      updateCameraPreview();
+    }
+  });
   $('cameraPreviewBox').replaceChildren(cameraPreview);
+  cameraPreviewPoll=setInterval(probeCameraPreview,1000);
   $('cameraDialog').showModal();
   updateCameraPreview();
 }
 $('closeCamera').addEventListener('click',()=>$('cameraDialog').close());
 $('cameraDialog').addEventListener('close',()=>{
   clearTimeout(cameraPreviewTimer);
+  clearInterval(cameraPreviewPoll);
+  cameraPreviewTimer=null;
   cameraPreview?.remove();cameraPreview=null;cameraEditor=null;
 });
 $('cameraRotation').addEventListener('change',()=>saveCamera({rotation:Number($('cameraRotation').value)}));
 $('cameraRotate').addEventListener('click',()=>{
   const player=editorPlayer();if(player)saveCamera({rotation:(normalizeCamera(player.camera).rotation+90)%360});
 });
-$('cameraReset').addEventListener('click',()=>saveCamera({rotation:0,panX:50,panY:50}));
+$('cameraReset').addEventListener('click',()=>saveCamera({rotation:0,panX:50,panY:50,zoom:1}));
+$('cameraZoom').addEventListener('input',()=>saveCamera({zoom:Number($('cameraZoom').value)/100}));
+for(const button of document.querySelectorAll('[data-camera-zoom]'))button.addEventListener('click',()=>{
+  const player=editorPlayer();if(player)saveCamera({zoom:normalizeCamera(player.camera).zoom+Number(button.dataset.cameraZoom)/100});
+});
 for(const button of document.querySelectorAll('[data-camera-pan]')) {
   button.addEventListener('click',()=>{
     const player=editorPlayer();if(!player)return;
