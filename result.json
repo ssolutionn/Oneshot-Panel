@@ -74,7 +74,10 @@
       "exit_code": 0,
       "seconds": 8.2,
       "tail": "PASS: webkit white document after load, delayed API, zero decoded frames, video readiness, disconnect/reconnect and cleanup\n"
+    },
+    "editor_firefox": {
+      "status": "running"
     }
   },
-  "updated_at": "2026-12-24T21:31:02.231533+00:00"
+  "updated_at": "2026-12-24T21:31:03.787785+00:00"
 }
