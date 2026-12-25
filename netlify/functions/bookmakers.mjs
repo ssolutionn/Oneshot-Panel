@@ -5,6 +5,7 @@
 // URLs live in bookmakers.js; nothing from the request reaches a URL but the
 // id. Cloudflare (functions/api/bookmakers.js) and server.js use it too.
 import { BOOKMAKERS, parseFeed } from '../../bookmakers.js';
+import {snapshot,backgroundIds} from '../../assets/bookmaker-background.js';
 import { international } from '../../assets/bookmaker-international.js';
 import { readWinline } from '../../assets/bookmaker-winline.js';
 import { readPublicText } from '../../assets/bookmaker-transport.js';
@@ -54,7 +55,10 @@ export async function checkBookmaker(id, fetchImpl = publicFetch, now = Date.now
   const started = Date.now();
   const events = [], errors = [];
   let ok;
-  if (bookmaker.region) {
+  if (bookmaker.kind==='zenit') {
+    ok=false;
+    errors.push('Нет свежей фоновой проверки Зенита');
+  } else if (bookmaker.region) {
     try {
       const data = await international(bookmaker,url => readPublicText(url,fetchImpl,{
         timeoutMs:10000,maxBytes:4*1024*1024,headers:HEADERS
@@ -75,6 +79,14 @@ export async function checkBookmaker(id, fetchImpl = publicFetch, now = Date.now
       else errors.push(`${bookmaker.feeds[i].live ? 'лайв' : 'линия'}: ${safeError(result.reason)}`);
     }
     ok = errors.length < bookmaker.feeds.length;
+  }
+  if (!ok && backgroundIds.includes(id)) {
+    try {
+      const url='https://raw.githubusercontent.com/ssolutionn/Oneshot-Panel/bookmaker-history/feeds/'+id+'.json?v='+Math.floor(now/60000);
+      const data=await readPublicText(url,fetchImpl,{timeoutMs:5000,maxBytes:512*1024});
+      const saved=snapshot(id,JSON.parse(data),now);
+      if (saved) return {status:200,body:saved};
+    } catch { /* Keep the original error. */ }
   }
   // The same match can sit in both line and live for a moment: live wins.
   const unique = new Map();

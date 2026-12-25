@@ -110,3 +110,17 @@ test('archive keeps earlier provider observations when regional lists rotate, dr
   assert.deepEqual(second.books.egw.events[0].quotes.map(q=>q.name),['Rainbet','Thunderpick']);
   assert.ok(!JSON.stringify(second).includes('secret'));
 });
+
+test('Zenit menu needs actual games and old background data cannot become fresh',async()=>{
+  const {zenitMenu,snapshot}=await import('../assets/bookmaker-background.js');
+  const dict={league:{1:'CS2. CyberClash. Матчи из 3-х карт'},cmd:{2:'WW',3:'LUNTIKI'}};
+  const result={dict,games:{}};
+  assert.deepEqual(zenitMenu({code:'OK',result}),[]);
+  result.games[5]={id:5,lid:1,c1_id:2,c2_id:3,time:1798200000};
+  const data={id:'zenit',ok:true,checkedAt:Date.now(),events:zenitMenu({code:'OK',result})};
+  assert.equal(snapshot('zenit',data,data.checkedAt+1800001),null);
+  const {body}=await checkBookmaker('zenit',async()=>Response.json(data));
+  assert.equal(body.events[0].tournament,dict.league[1]);
+  assert.deepEqual(body.events[0].odds,[null,null]);
+  assert.equal(body.background,true);
+});

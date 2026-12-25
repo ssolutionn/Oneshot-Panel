@@ -11,6 +11,8 @@ on:
       - "scripts/read_bookmaker_observations.py"
       - "assets/bookmaker-history.js"
       - "assets/bookmaker-international.js"
+      - "assets/bookmaker-background.js"
+      - "scripts/bookmaker_background.mjs"
       - "bookmakers.js"
 concurrency:
   group: bookmaker-daily-archive
@@ -33,6 +35,7 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: Read fixed public feeds from the actual Cloudflare API
         run: python3 scripts/read_bookmaker_observations.py
+      - run: node scripts/bookmaker_background.mjs
       - name: Save only public match data to the archive branch
         env:
           GH_TOKEN: ${{ github.token }}

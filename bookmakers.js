@@ -19,6 +19,7 @@ const OLIMP = live =>
 const BETCITY = live => `https://ad.betcity.ru/d/${live ? 'on_air' : 'off'}/events?rev=6&ver=69&lng=1&csn=ooca9s&ids_sp=73`;
 
 export const BOOKMAKERS = [
+  {id:'zenit',name:'Зенит',page:'https://zenit.win/line/556',kind:'zenit',feeds:[]},
   {
     id: 'fonbet', name: 'Фонбет', kind: 'fonbet', page: 'https://fon.bet/sports/esports',
     feeds: [false, true].map(live => ({ live, urls: FONBET_HOSTS.map(h => showEvents(h, 1600, live)) })),
@@ -106,7 +107,6 @@ export const MANUAL = [
   { id: 'ligastavok', name: 'Лига Ставок', url: 'https://www.ligastavok.ru/bets/cybersport', reason: 'Публичный серверный запрос отклонён; линия не проверена' },
   { id: 'betboom', name: 'BetBoom', url: 'https://betboom.ru/sport/esport/3/39428', reason: 'Турнир найден; получение матчей и коэффициентов ещё не подключено' },
   { id: 'melbet', name: 'Мелбет', url: 'https://melbet.ru/', reason: 'Публичный серверный запрос отклонён; линия не проверена' },
-  { id: 'zenit', name: 'Зенит', url: 'https://zenit.win/line/556', reason: 'Линия видна в браузере; серверное чтение ещё не подтверждено' },
   { id: 'betm', name: 'БЕТ-М', url: 'https://bet-m.ru/', reason: 'Публичный серверный запрос отклонён; линия не проверена' }
 ];
 

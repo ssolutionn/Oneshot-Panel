@@ -1,6 +1,7 @@
 // Scheduled GitHub job only: persists sanitized public observations to a data-only
 // branch. The website has no write endpoint and never receives this job's token.
 import {readFile} from 'node:fs/promises';
+import {snapshot} from '../assets/bookmaker-background.js';
 import {BOOKMAKERS} from '../bookmakers.js';
 import {emptyDay, mergeDay, moscowDay, validDay, normalizeDay} from '../assets/bookmaker-history.js';
 
@@ -20,6 +21,10 @@ export async function persistObservations(observations, api, now = Date.now()) {
     let value = stored ? normalizeDay(JSON.parse(Buffer.from(stored.content,'base64').toString('utf8')),day) : emptyDay(day);
     for (const o of observations) if (BOOKMAKERS.some(b => b.id === o?.id)) value = mergeDay(value,o,now);
     tree.push({path,mode:'100644',type:'blob',content:JSON.stringify(value,null,2)+'\n'});
+  }
+  for (const row of observations) {
+    const clean=snapshot(row.id,row,now);
+    if (clean) tree.push({path:'feeds/'+clean.id+'.json',mode:'100644',type:'blob',content:JSON.stringify(clean)});
   }
   if (!tree.length) return;
   const nextTree = await api('POST','git/trees',{...(commit ? {base_tree:commit.tree.sha} : {}),tree});

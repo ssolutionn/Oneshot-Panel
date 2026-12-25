@@ -278,7 +278,7 @@ function render() {
       // Read fine, just no CyberClash on sale there: not a broken source.
       (events.length ? ['в линии: ' + events.length, biggest && 'до ' + sizeText(biggest), live].filter(Boolean).join(' · ') :
         partial ? 'на связи · часть линии не прочитана' : selected || isComparison(b) ? 'на связи · нет подтверждённых предложений' : 'на связи · CyberClash в линии нет') +
-      (partial ? ' · неполные данные' : '') + (r.coverage === 'prematch' ? ' · только прематч' : '') + (r.checkedAt ? ' · ' + msk(r.checkedAt) : '');
+      (r.background ? ' · фоновый снимок' : '') + (partial ? ' · неполные данные' : '') + (r.coverage === 'prematch' ? ' · только прематч' : '') + (r.checkedAt ? ' · ' + msk(r.checkedAt) : '');
     const cells = cols.map(m => {
       const candidates = events.filter(e => !m.date || !e.start || eventDate(e) === m.date);
       const found = findMatch(candidates, m.team1, m.team2);
