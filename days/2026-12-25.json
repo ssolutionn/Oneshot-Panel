@@ -2,10 +2,65 @@
   "version": 1,
   "day": "2026-12-25",
   "startedAt": 1798044911366,
-  "updatedAt": 1798164812817,
+  "updatedAt": 1798167775289,
   "books": {
+    "zenit": {
+      "checkedAt": 1798167775216,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": [
+        {
+          "id": "28495308",
+          "team1": "Team WW",
+          "team2": "LUNTIKI",
+          "tournament": "CS2. CyberClash. Матчи из 3-х карт",
+          "start": 1798200000000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://zenit.win/line/556",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798167775216,
+          "last": 1798167775216,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2. CyberClash. Матчи из 3-х карт"
+          ]
+        },
+        {
+          "id": "28495322",
+          "team1": "Team Nemesis",
+          "team2": "Young27",
+          "tournament": "CS2. CyberClash. Матчи из 3-х карт",
+          "start": 1798210800000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://zenit.win/line/556",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798167775216,
+          "last": 1798167775216,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2. CyberClash. Матчи из 3-х карт"
+          ]
+        }
+      ]
+    },
     "fonbet": {
-      "checkedAt": 1798164812811,
+      "checkedAt": 1798167765948,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -23,7 +78,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911366,
-          "last": 1798164812811,
+          "last": 1798167765948,
           "open": [
             2.7,
             1.4
@@ -47,7 +102,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911366,
-          "last": 1798164812811,
+          "last": 1798167765948,
           "open": [
             1.14,
             4.9
@@ -60,7 +115,7 @@
       ]
     },
     "pari": {
-      "checkedAt": 1798164812816,
+      "checkedAt": 1798167765958,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -78,7 +133,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798164812816,
-          "last": 1798164812816,
+          "last": 1798167765958,
           "open": [
             2.7,
             1.4
@@ -102,7 +157,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798164812816,
-          "last": 1798164812816,
+          "last": 1798167765958,
           "open": [
             1.14,
             4.9
@@ -115,7 +170,7 @@
       ]
     },
     "bettery": {
-      "checkedAt": 1798164812805,
+      "checkedAt": 1798167765895,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -133,7 +188,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911388,
-          "last": 1798164812805,
+          "last": 1798167765895,
           "open": [
             2.7,
             1.4
@@ -157,7 +212,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911388,
-          "last": 1798164812805,
+          "last": 1798167765895,
           "open": [
             1.14,
             4.9
@@ -170,8 +225,8 @@
       ]
     },
     "bet24": {
-      "checkedAt": 1798164812792,
-      "status": "partial",
+      "checkedAt": 1798167765948,
+      "status": "ok",
       "coverage": "line-and-live",
       "events": [
         {
@@ -188,7 +243,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911395,
-          "last": 1798164812792,
+          "last": 1798167765948,
           "open": [
             2.7,
             1.4
@@ -212,7 +267,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911395,
-          "last": 1798164812792,
+          "last": 1798167765948,
           "open": [
             1.14,
             4.9
@@ -225,13 +280,13 @@
       ]
     },
     "olimp": {
-      "checkedAt": 1798164812808,
+      "checkedAt": 1798167765951,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1798164812817,
+      "checkedAt": 1798167765911,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -249,7 +304,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798164812817,
-          "last": 1798164812817,
+          "last": 1798167765911,
           "open": [
             null,
             null
@@ -273,7 +328,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798164812817,
-          "last": 1798164812817,
+          "last": 1798167765911,
           "open": [
             null,
             null
@@ -286,7 +341,7 @@
       ]
     },
     "betcity": {
-      "checkedAt": 1798164812799,
+      "checkedAt": 1798167765956,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -304,7 +359,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911405,
-          "last": 1798164812799,
+          "last": 1798167765956,
           "open": [
             2.9,
             1.36
@@ -328,7 +383,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911405,
-          "last": 1798164812799,
+          "last": 1798167765956,
           "open": [
             1.13,
             5.1
@@ -341,13 +396,13 @@
       ]
     },
     "sportbet": {
-      "checkedAt": 1798164812810,
+      "checkedAt": 1798167765945,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1798164812815,
+      "checkedAt": 1798167765951,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -365,7 +420,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911404,
-          "last": 1798164812815,
+          "last": 1798167765951,
           "open": [
             2.9,
             1.3
@@ -389,7 +444,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911404,
-          "last": 1798164812815,
+          "last": 1798167765951,
           "open": [
             1.12,
             4.6
@@ -402,7 +457,7 @@
       ]
     },
     "winline": {
-      "checkedAt": 1798164812796,
+      "checkedAt": 1798167765906,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -420,7 +475,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911390,
-          "last": 1798164812796,
+          "last": 1798167765906,
           "open": [
             2.74,
             1.4
@@ -444,7 +499,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911390,
-          "last": 1798164812796,
+          "last": 1798167765906,
           "open": [
             1.19,
             4.14
@@ -457,7 +512,7 @@
       ]
     },
     "leon": {
-      "checkedAt": 1798164812803,
+      "checkedAt": 1798167765874,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -475,7 +530,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911407,
-          "last": 1798164812803,
+          "last": 1798167765874,
           "open": [
             2.8,
             1.38
@@ -499,7 +554,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911407,
-          "last": 1798164812803,
+          "last": 1798167765874,
           "open": [
             1.15,
             4.75
@@ -512,7 +567,7 @@
       ]
     },
     "pinnacle": {
-      "checkedAt": 1798164812813,
+      "checkedAt": 1798167765905,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -530,7 +585,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798164812813,
-          "last": 1798164812813,
+          "last": 1798167765905,
           "open": [
             1.32,
             3.17
@@ -554,7 +609,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798164812813,
-          "last": 1798164812813,
+          "last": 1798167765905,
           "open": [
             1.14,
             4.8
@@ -567,21 +622,21 @@
       ]
     },
     "bovada": {
-      "checkedAt": 1798164812800,
+      "checkedAt": 1798167765907,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "egw": {
-      "checkedAt": 1798164812816,
+      "checkedAt": 1798167775217,
       "status": "error",
-      "coverage": "line-and-live",
+      "coverage": "prematch",
       "events": []
     },
     "hltv": {
-      "checkedAt": 1798164812809,
+      "checkedAt": 1798167775289,
       "status": "error",
-      "coverage": "line-and-live",
+      "coverage": "prematch",
       "events": []
     }
   }
