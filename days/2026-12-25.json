@@ -2,10 +2,10 @@
   "version": 1,
   "day": "2026-12-25",
   "startedAt": 1798044911366,
-  "updatedAt": 1798146008612,
+  "updatedAt": 1798161218534,
   "books": {
     "fonbet": {
-      "checkedAt": 1798146008599,
+      "checkedAt": 1798161218517,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -23,7 +23,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911366,
-          "last": 1798146008599,
+          "last": 1798161218517,
           "open": [
             2.7,
             1.4
@@ -40,14 +40,14 @@
           "tournament": "Counter-Strike. CyberClash. Bo3",
           "start": 1798210800000,
           "odds": [
-            1.13,
-            5.1
+            1.14,
+            4.9
           ],
           "url": "https://fon.bet/sports/esports/147514/70982628",
           "live": false,
           "liveOffered": false,
           "first": 1798044911366,
-          "last": 1798146008599,
+          "last": 1798161218517,
           "open": [
             1.14,
             4.9
@@ -60,13 +60,13 @@
       ]
     },
     "pari": {
-      "checkedAt": 1798146008587,
+      "checkedAt": 1798161218528,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1798146008598,
+      "checkedAt": 1798161218520,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -84,7 +84,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911388,
-          "last": 1798146008598,
+          "last": 1798161218520,
           "open": [
             2.7,
             1.4
@@ -101,14 +101,14 @@
           "tournament": "Counter-Strike. CyberClash. Bo3",
           "start": 1798210800000,
           "odds": [
-            1.13,
-            5.1
+            1.14,
+            4.9
           ],
           "url": "https://bettery.ru/sports/esports/147514/70982628",
           "live": false,
           "liveOffered": false,
           "first": 1798044911388,
-          "last": 1798146008598,
+          "last": 1798161218520,
           "open": [
             1.14,
             4.9
@@ -121,7 +121,7 @@
       ]
     },
     "bet24": {
-      "checkedAt": 1798146008599,
+      "checkedAt": 1798161218530,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -139,7 +139,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911395,
-          "last": 1798146008599,
+          "last": 1798161218530,
           "open": [
             2.7,
             1.4
@@ -156,14 +156,14 @@
           "tournament": "Counter-Strike. CyberClash. Bo3",
           "start": 1798210800000,
           "odds": [
-            1.13,
-            5.1
+            1.14,
+            4.9
           ],
           "url": "https://24bet.ru/sports/esports/147514/70982628",
           "live": false,
           "liveOffered": false,
           "first": 1798044911395,
-          "last": 1798146008599,
+          "last": 1798161218530,
           "open": [
             1.14,
             4.9
@@ -176,19 +176,19 @@
       ]
     },
     "olimp": {
-      "checkedAt": 1798146008593,
+      "checkedAt": 1798161218525,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1798146008596,
+      "checkedAt": 1798161218531,
       "status": "error",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1798146008612,
+      "checkedAt": 1798161218523,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -206,7 +206,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911405,
-          "last": 1798146008612,
+          "last": 1798161218523,
           "open": [
             2.9,
             1.36
@@ -230,7 +230,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911405,
-          "last": 1798146008612,
+          "last": 1798161218523,
           "open": [
             1.13,
             5.1
@@ -243,13 +243,13 @@
       ]
     },
     "sportbet": {
-      "checkedAt": 1798146008594,
+      "checkedAt": 1798161218515,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1798146008611,
+      "checkedAt": 1798161218532,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -267,7 +267,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911404,
-          "last": 1798146008611,
+          "last": 1798161218532,
           "open": [
             2.9,
             1.3
@@ -291,7 +291,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911404,
-          "last": 1798146008611,
+          "last": 1798161218532,
           "open": [
             1.12,
             4.6
@@ -304,7 +304,7 @@
       ]
     },
     "winline": {
-      "checkedAt": 1798146008590,
+      "checkedAt": 1798161218534,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -322,7 +322,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911390,
-          "last": 1798146008590,
+          "last": 1798161218534,
           "open": [
             2.74,
             1.4
@@ -346,7 +346,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911390,
-          "last": 1798146008590,
+          "last": 1798161218534,
           "open": [
             1.19,
             4.14
@@ -359,7 +359,7 @@
       ]
     },
     "leon": {
-      "checkedAt": 1798146008578,
+      "checkedAt": 1798161218505,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -377,7 +377,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911407,
-          "last": 1798146008578,
+          "last": 1798161218505,
           "open": [
             2.8,
             1.38
@@ -401,7 +401,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911407,
-          "last": 1798146008578,
+          "last": 1798161218505,
           "open": [
             1.15,
             4.75
