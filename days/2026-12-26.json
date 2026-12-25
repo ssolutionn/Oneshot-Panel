@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "day": "2026-12-26",
+  "startedAt": 1798230859290,
+  "updatedAt": 1798230869671,
+  "books": {
+    "zenit": {
+      "checkedAt": 1798230869582,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": [
+        {
+          "id": "28574834",
+          "team1": "Team WW",
+          "team2": "Team Nemesis",
+          "tournament": "CS2. CyberClash. Матчи из 3-х карт",
+          "start": 1798297200000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://zenit.win/line/556",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230869582,
+          "last": 1798230869582,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2. CyberClash. Матчи из 3-х карт"
+          ]
+        }
+      ]
+    },
+    "fonbet": {
+      "checkedAt": 1798230859304,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": [
+        {
+          "id": "71098688",
+          "team1": "Team WW",
+          "team2": "Team Nemesis",
+          "tournament": "Counter-Strike. CyberClash. Bo3",
+          "start": 1798297200000,
+          "odds": [
+            3.55,
+            1.25
+          ],
+          "url": "https://fon.bet/sports/esports/147514/71098688",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230859304,
+          "last": 1798230859304,
+          "open": [
+            3.55,
+            1.25
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. CyberClash. Bo3"
+          ]
+        }
+      ]
+    },
+    "pari": {
+      "checkedAt": 1798230859296,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": [
+        {
+          "id": "71098688",
+          "team1": "Team WW",
+          "team2": "Team Nemesis",
+          "tournament": "Counter-Strike. CyberClash. Bo3",
+          "start": 1798297200000,
+          "odds": [
+            3.55,
+            1.25
+          ],
+          "url": "https://pari.ru/sports/esports/147514/71098688",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230859296,
+          "last": 1798230859296,
+          "open": [
+            3.55,
+            1.25
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. CyberClash. Bo3"
+          ]
+        }
+      ]
+    },
+    "bettery": {
+      "checkedAt": 1798230859300,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": [
+        {
+          "id": "71098688",
+          "team1": "Team WW",
+          "team2": "Team Nemesis",
+          "tournament": "Counter-Strike. CyberClash. Bo3",
+          "start": 1798297200000,
+          "odds": [
+            3.55,
+            1.25
+          ],
+          "url": "https://bettery.ru/sports/esports/147514/71098688",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230859300,
+          "last": 1798230859300,
+          "open": [
+            3.55,
+            1.25
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. CyberClash. Bo3"
+          ]
+        }
+      ]
+    },
+    "bet24": {
+      "checkedAt": 1798230859306,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": [
+        {
+          "id": "71098688",
+          "team1": "Team WW",
+          "team2": "Team Nemesis",
+          "tournament": "Counter-Strike. CyberClash. Bo3",
+          "start": 1798297200000,
+          "odds": [
+            3.55,
+            1.25
+          ],
+          "url": "https://24bet.ru/sports/esports/147514/71098688",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230859306,
+          "last": 1798230859306,
+          "open": [
+            3.55,
+            1.25
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. CyberClash. Bo3"
+          ]
+        }
+      ]
+    },
+    "olimp": {
+      "checkedAt": 1798230859311,
+      "status": "error",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "marathon": {
+      "checkedAt": 1798230859309,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": [
+        {
+          "id": "ww-vs-nemesis-1798297200000",
+          "team1": "WW",
+          "team2": "Nemesis",
+          "tournament": "CS 2. CyberClash",
+          "start": 1798297200000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://www.marathonbet.ru/su/betting/esports/event/counter-strike-2/cyberclash/ww-vs-nemesis",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230859309,
+          "last": 1798230859309,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS 2. CyberClash"
+          ]
+        }
+      ]
+    },
+    "betcity": {
+      "checkedAt": 1798230859318,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "sportbet": {
+      "checkedAt": 1798230859307,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "baltbet": {
+      "checkedAt": 1798230859290,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": [
+        {
+          "id": "32427602",
+          "team1": "WW Team",
+          "team2": "Team Nemesis",
+          "tournament": "Counter-Strike. Восточная Европа. Cyberclash",
+          "start": 1798297200000,
+          "odds": [
+            3.5,
+            1.21
+          ],
+          "url": "https://baltbet.ru/cybersport/counter-strike/east-europe/cyberclash/ww-team-team-nemesis-id-32427602",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798230859290,
+          "last": 1798230859290,
+          "open": [
+            3.5,
+            1.21
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. Восточная Европа. Cyberclash"
+          ]
+        }
+      ]
+    },
+    "winline": {
+      "checkedAt": 1798230859316,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "leon": {
+      "checkedAt": 1798230859302,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "pinnacle": {
+      "checkedAt": 1798230859314,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "bovada": {
+      "checkedAt": 1798230859304,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "egw": {
+      "checkedAt": 1798230869582,
+      "status": "error",
+      "coverage": "prematch",
+      "events": []
+    },
+    "hltv": {
+      "checkedAt": 1798230869671,
+      "status": "error",
+      "coverage": "prematch",
+      "events": []
+    }
+  }
+}
