@@ -2,10 +2,10 @@
   "version": 1,
   "day": "2026-12-25",
   "startedAt": 1798044911366,
-  "updatedAt": 1798161218534,
+  "updatedAt": 1798164812817,
   "books": {
     "fonbet": {
-      "checkedAt": 1798161218517,
+      "checkedAt": 1798164812811,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -23,7 +23,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911366,
-          "last": 1798161218517,
+          "last": 1798164812811,
           "open": [
             2.7,
             1.4
@@ -47,7 +47,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911366,
-          "last": 1798161218517,
+          "last": 1798164812811,
           "open": [
             1.14,
             4.9
@@ -60,13 +60,62 @@
       ]
     },
     "pari": {
-      "checkedAt": 1798161218528,
-      "status": "error",
+      "checkedAt": 1798164812816,
+      "status": "ok",
       "coverage": "line-and-live",
-      "events": []
+      "events": [
+        {
+          "id": "70982630",
+          "team1": "Team WW",
+          "team2": "LUNTIKI",
+          "tournament": "Counter-Strike. CyberClash. Bo3",
+          "start": 1798200000000,
+          "odds": [
+            2.7,
+            1.4
+          ],
+          "url": "https://pari.ru/sports/esports/147514/70982630",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798164812816,
+          "last": 1798164812816,
+          "open": [
+            2.7,
+            1.4
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. CyberClash. Bo3"
+          ]
+        },
+        {
+          "id": "70982628",
+          "team1": "Team Nemesis",
+          "team2": "Y27",
+          "tournament": "Counter-Strike. CyberClash. Bo3",
+          "start": 1798210800000,
+          "odds": [
+            1.14,
+            4.9
+          ],
+          "url": "https://pari.ru/sports/esports/147514/70982628",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798164812816,
+          "last": 1798164812816,
+          "open": [
+            1.14,
+            4.9
+          ],
+          "liveSeen": false,
+          "names": [
+            "Counter-Strike. CyberClash. Bo3"
+          ]
+        }
+      ]
     },
     "bettery": {
-      "checkedAt": 1798161218520,
+      "checkedAt": 1798164812805,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -84,7 +133,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911388,
-          "last": 1798161218520,
+          "last": 1798164812805,
           "open": [
             2.7,
             1.4
@@ -108,7 +157,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911388,
-          "last": 1798161218520,
+          "last": 1798164812805,
           "open": [
             1.14,
             4.9
@@ -121,8 +170,8 @@
       ]
     },
     "bet24": {
-      "checkedAt": 1798161218530,
-      "status": "ok",
+      "checkedAt": 1798164812792,
+      "status": "partial",
       "coverage": "line-and-live",
       "events": [
         {
@@ -139,7 +188,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911395,
-          "last": 1798161218530,
+          "last": 1798164812792,
           "open": [
             2.7,
             1.4
@@ -163,7 +212,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911395,
-          "last": 1798161218530,
+          "last": 1798164812792,
           "open": [
             1.14,
             4.9
@@ -176,19 +225,68 @@
       ]
     },
     "olimp": {
-      "checkedAt": 1798161218525,
+      "checkedAt": 1798164812808,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1798161218531,
-      "status": "error",
+      "checkedAt": 1798164812817,
+      "status": "ok",
       "coverage": "prematch",
-      "events": []
+      "events": [
+        {
+          "id": "ww-vs-luntiki-1798200000000",
+          "team1": "WW",
+          "team2": "LUNTIKI",
+          "tournament": "CS 2. CyberClash",
+          "start": 1798200000000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://www.marathonbet.ru/su/betting/esports/event/counter-strike-2/cyberclash/ww-vs-luntiki",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798164812817,
+          "last": 1798164812817,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS 2. CyberClash"
+          ]
+        },
+        {
+          "id": "nemesis-vs-y27-1798210800000",
+          "team1": "Nemesis",
+          "team2": "Y27",
+          "tournament": "CS 2. CyberClash",
+          "start": 1798210800000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://www.marathonbet.ru/su/betting/esports/event/counter-strike-2/cyberclash/nemesis-vs-y27",
+          "live": false,
+          "liveOffered": false,
+          "first": 1798164812817,
+          "last": 1798164812817,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS 2. CyberClash"
+          ]
+        }
+      ]
     },
     "betcity": {
-      "checkedAt": 1798161218523,
+      "checkedAt": 1798164812799,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -206,7 +304,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911405,
-          "last": 1798161218523,
+          "last": 1798164812799,
           "open": [
             2.9,
             1.36
@@ -230,7 +328,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911405,
-          "last": 1798161218523,
+          "last": 1798164812799,
           "open": [
             1.13,
             5.1
@@ -243,13 +341,13 @@
       ]
     },
     "sportbet": {
-      "checkedAt": 1798161218515,
+      "checkedAt": 1798164812810,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1798161218532,
+      "checkedAt": 1798164812815,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -267,7 +365,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911404,
-          "last": 1798161218532,
+          "last": 1798164812815,
           "open": [
             2.9,
             1.3
@@ -291,7 +389,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911404,
-          "last": 1798161218532,
+          "last": 1798164812815,
           "open": [
             1.12,
             4.6
@@ -304,7 +402,7 @@
       ]
     },
     "winline": {
-      "checkedAt": 1798161218534,
+      "checkedAt": 1798164812796,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -322,7 +420,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911390,
-          "last": 1798161218534,
+          "last": 1798164812796,
           "open": [
             2.74,
             1.4
@@ -346,7 +444,7 @@
           "live": false,
           "liveOffered": true,
           "first": 1798044911390,
-          "last": 1798161218534,
+          "last": 1798164812796,
           "open": [
             1.19,
             4.14
@@ -359,7 +457,7 @@
       ]
     },
     "leon": {
-      "checkedAt": 1798161218505,
+      "checkedAt": 1798164812803,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -377,7 +475,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911407,
-          "last": 1798161218505,
+          "last": 1798164812803,
           "open": [
             2.8,
             1.38
@@ -401,7 +499,7 @@
           "live": false,
           "liveOffered": false,
           "first": 1798044911407,
-          "last": 1798161218505,
+          "last": 1798164812803,
           "open": [
             1.15,
             4.75
@@ -412,6 +510,79 @@
           ]
         }
       ]
+    },
+    "pinnacle": {
+      "checkedAt": 1798164812813,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": [
+        {
+          "id": "1642505147",
+          "team1": "LUNTIKI",
+          "team2": "WW",
+          "tournament": "CS2 - CyberClash",
+          "start": 1798200000000,
+          "odds": [
+            1.32,
+            3.17
+          ],
+          "url": "https://www.pinnacle.com/en/esports/cs2-cyberclash/luntiki-vs-ww/1642505147/",
+          "live": false,
+          "liveOffered": true,
+          "first": 1798164812813,
+          "last": 1798164812813,
+          "open": [
+            1.32,
+            3.17
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2 - CyberClash"
+          ]
+        },
+        {
+          "id": "1642509042",
+          "team1": "Nemesis",
+          "team2": "Young27",
+          "tournament": "CS2 - CyberClash",
+          "start": 1798210800000,
+          "odds": [
+            1.14,
+            4.8
+          ],
+          "url": "https://www.pinnacle.com/en/esports/cs2-cyberclash/nemesis-vs-young27/1642509042/",
+          "live": false,
+          "liveOffered": true,
+          "first": 1798164812813,
+          "last": 1798164812813,
+          "open": [
+            1.14,
+            4.8
+          ],
+          "liveSeen": false,
+          "names": [
+            "CS2 - CyberClash"
+          ]
+        }
+      ]
+    },
+    "bovada": {
+      "checkedAt": 1798164812800,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "egw": {
+      "checkedAt": 1798164812816,
+      "status": "error",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "hltv": {
+      "checkedAt": 1798164812809,
+      "status": "error",
+      "coverage": "line-and-live",
+      "events": []
     }
   }
 }
