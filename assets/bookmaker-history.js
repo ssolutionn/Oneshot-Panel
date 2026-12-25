@@ -18,6 +18,11 @@ export function publicEvent(id, source) {
     id:text(source.id,200), team1:text(source.team1), team2:text(source.team2),
     tournament:text(source.tournament), start:stamp(source.start) || null,
     odds:prices(source.odds), url, live:source.live === true,
+    ...(book.region === 'aggregator' && Array.isArray(source.quotes) ? {
+      quotes:source.quotes.slice(0,24).map(q => ({
+        name:text(q?.name,200),odds:prices(q?.odds),at:stamp(q?.at) || null
+      })).filter(q => q.name && q.odds.every(Boolean))
+    } : {}),
     liveOffered:source.liveOffered === true
   };
 }
@@ -44,6 +49,18 @@ export function normalizeDay(value, day) {
   }
   return out;
 }
+// Regional comparison pages can rotate providers on every read. Keep each
+// provider's last known price in history only, never in the current view.
+export function quoteHistory(previous, current) {
+  const quotes = new Map();
+  for (const q of [...(previous || []), ...(current || [])]) {
+    const old = quotes.get(q.name);
+    if (old?.at && q.at && old.at > q.at) continue;
+    quotes.delete(q.name);
+    quotes.set(q.name,q);
+  }
+  return [...quotes.values()].slice(-24);
+}
 // Empty and failed reads update the check, never delete previously observed matches.
 export function mergeDay(previous, observation, now = Date.now()) {
   const out = normalizeDay(previous, previous.day);
@@ -58,7 +75,7 @@ export function mergeDay(previous, observation, now = Date.now()) {
     const at = stamp(observation.checkedAt) || now;
     // Do not let late older observations replace more recent odds.
     if (kept && kept.last > at) continue;
-    events.set(e.id, {...e, first:kept?.first || at, last:at,
+    events.set(e.id, {...e, ...(e.quotes ? {quotes:quoteHistory(kept?.quotes,e.quotes)} : {}), first:kept?.first || at, last:at,
       open:kept?.open?.some(Boolean) ? kept.open : e.odds,
       liveSeen:!!(kept?.liveSeen || e.live),
       names:[...new Set([...(kept?.names || []),e.tournament])].slice(0,20)});

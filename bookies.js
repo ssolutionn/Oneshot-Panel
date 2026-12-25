@@ -7,7 +7,7 @@
 // the tournament is shown as it is (they misspell it; there is no "right"
 // one to compare with). Parsing lives in bookmakers.js.
 import { BOOKMAKERS, MANUAL, findMatch, eventKey, marketText } from './bookmakers.js';
-import { moscowDay, validDay, normalizeDay } from './assets/bookmaker-history.js';
+import { moscowDay, validDay, normalizeDay, quoteHistory } from './assets/bookmaker-history.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'oneshot-bookies';
@@ -35,7 +35,14 @@ const msk = (ms, withDate) => ms ? new Intl.DateTimeFormat('ru-RU', {
 }).format(new Date(ms)) : '';
 const matchTime = ms => msk(ms, true);
 const pair = odds => odds?.every(Boolean) ? `${odds[0].toFixed(2)} · ${odds[1].toFixed(2)}` : '';
-const odds = e => pair(e.odds) || 'линия открыта';
+const quoteText = q => q.name + ' ' + pair(q.odds) + (q.at ? ' (' + msk(q.at,true) + ' МСК)' : '');
+const offers = e => (e.quotes || []).map(quoteText).join(' · ');
+const odds = e => offers(e) || pair(e.odds) || 'линия без кэфов';
+const isComparison = b => b.region === 'aggregator';
+const unavailable = b => results.get(b.id)?.failed || navigator.onLine === false;
+const confirmed = b => results.get(b.id)?.events.length && !unavailable(b);
+const direct = BOOKMAKERS.filter(b => !isComparison(b));
+const typeOf = b => isComparison(b) ? 'Агрегатор' : b.region === 'world' ? 'Зарубежная БК' : 'Россия';
 const sizeText = s => s ? `${s.count} ${s.unit}` : '';
 // The tournament as this bookmaker writes it (every distinct spelling).
 const tournaments = events => [...new Set(events.map(e => String(e.tournament || '').trim()).filter(Boolean))];
@@ -58,12 +65,12 @@ async function check(bookmaker) {
     }
     const body = await response.json();
     if (!response.ok) throw new Error(body.message || 'HTTP ' + response.status);
-    if (!Array.isArray(body.events) || typeof body.ok !== 'boolean') throw new Error('неверный ответ источника');
+    if (body.id !== bookmaker.id || !Array.isArray(body.events) || typeof body.ok !== 'boolean') throw new Error('неверный ответ источника');
     if (!body.ok) throw new Error(body.errors?.join('; ') || 'источник недоступен');
     results.set(bookmaker.id, {
-      ...body, failed: '', checkedAt: Number.isFinite(body.checkedAt) ? body.checkedAt : Date.now()
+      ...body, failed: '', checkedAt: Number.isFinite(body.checkedAt) && body.checkedAt > 0 ? body.checkedAt : Date.now()
     });
-    collect(bookmaker, body.events);
+    collect(bookmaker, body.events, results.get(bookmaker.id).checkedAt);
   } catch (error) {
     const old = results.get(bookmaker.id);
     results.set(bookmaker.id, {
@@ -79,8 +86,7 @@ async function check(bookmaker) {
 // odds, the current odds, whether it was in live. A line seen for the first
 // time (after this browser's first check of that bookmaker) goes to the
 // lobby journal.
-function collect(bookmaker, events) {
-  const now = Date.now();
+function collect(bookmaker, events, now) {
   const known = !!checked[bookmaker.id];
   for (const e of events) {
     const key = eventKey(bookmaker.id, e);
@@ -90,10 +96,11 @@ function collect(bookmaker, events) {
       b: bookmaker.id, id: e.id, team1: e.team1, team2: e.team2, start: e.start, url: e.url,
       tournament: String(e.tournament || line?.tournament || ''),
       first: line?.first || now, open: line?.open?.some(Boolean) ? line.open : e.odds,
+      quotes:e.quotes && quoteHistory(line?.quotes,e.quotes), names:[...new Set([...(line?.names || []),line?.tournament,e.tournament].filter(Boolean))].slice(-20),
       odds: e.odds, markets: e.markets || [], size: e.size || line?.size || null,
       liveSeen: !!(line?.liveSeen || e.live), liveOffered: !!(line?.liveOffered || e.liveOffered), at: now
     };
-    if (fresh && known) {
+    if (fresh && known && !isComparison(bookmaker)) {
       window.dispatchEvent(new CustomEvent('oneshot:lobby-note', {
         detail: `${bookmaker.name}: открыта линия ${e.team1} – ${e.team2}${e.start ? ` (${msk(e.start)})` : ''}, ${odds(e)}` +
           (e.tournament ? ` · турнир у них: «${e.tournament}»` : '')
@@ -139,7 +146,8 @@ function wake() {
 // events the schedule doesn't know (another stage, a renamed team).
 function matches() {
   const schedule = window.oneshotPanel?.snapshot?.().schedule || [];
-  const day = schedule[0]?.date;
+  const today = moscowDay().slice(5).split('-').reverse().join('.');
+  const day = schedule.find(m => m.date === today)?.date || schedule[0]?.date;
   const list = schedule.filter(m => m.date === day).map(m => ({
     team1: m.team1, team2: m.team2, date: m.date || '', sub: [m.date, m.time].filter(Boolean).join(' · ')
   }));
@@ -168,35 +176,98 @@ const liveText = (live, seen, offered) => live ? '' : seen ? 'был в лайв
 
 // Text never sits inside a link to a bookmaker: ad blockers hide such links
 // (and the odds in them). The link is a separate ↗.
-const open = href => {
+const origins = new Set([...BOOKMAKERS.map(b => b.page), ...MANUAL.map(b => b.url)]
+  .map(value => new URL(value).origin));
+const open = (href, label='Открыть источник') => {
   // API data cannot turn a link into script execution or navigate off the
   // bookmaker's own site. No credentials or user-supplied URLs are accepted.
   let url;
   try { url = new URL(href); } catch { return null; }
-  const domains = [...BOOKMAKERS.map(b => b.page), ...MANUAL.map(b => b.url)]
-    .map(value => new URL(value).hostname);
-  if (url.protocol !== 'https:' || url.username || url.password || !domains.includes(url.hostname)) return null;
-  return el('a', { href: url.href, target: '_blank', rel: 'noreferrer', className: 'bk-open', title: 'Открыть', textContent: '↗' });
+  if (url.protocol !== 'https:' || url.username || url.password || !origins.has(url.origin)) return null;
+  return el('a', { href: url.href, target: '_blank', rel: 'noreferrer', className: 'bk-open', title: label, ariaLabel:label });
 };
 function cell(bookmaker, found, stale = false) {
   const kept = history(bookmaker, found);
   const moved = kept && pair(kept.open) && pair(kept.open) !== pair(found.odds);
   const facts = [sizeText(found.size), liveText(found.live, kept?.liveSeen, found.liveOffered || kept?.liveOffered)].filter(Boolean).join(' · ');
   return el('td', { className: stale ? 'stale' : found.live ? 'live' : 'listed', title: found.tournament ? `Турнир у конторы: «${found.tournament}»` : '' },
-    el('span', { className: 'bk-odds', textContent: odds(found) }),
-    stale ? el('small', {className:'bad', textContent:'данные устарели'}) : found.live ? el('span', { className: 'bk-live', textContent: 'LIVE' }) : null, open(found.url),
+    ...((found.quotes?.length) ? found.quotes.map(q => el('div',{className:'bk-quote'},
+      el('b',{textContent:q.name}), el('span',{className:'bk-odds',textContent:pair(q.odds)}),
+      q.at ? el('small',{textContent:msk(q.at,true)+' МСК'}) : null)) :
+      [el('span', { className: 'bk-odds', textContent: odds(found) })]),
+    stale ? el('small', {className:'bad', textContent:'данные устарели'}) : found.live ? el('span', { className: 'bk-live', textContent: 'LIVE' }) : null, open(found.url,
+      (isComparison(bookmaker) ? 'Сравнение' : found.url === bookmaker.page ? 'Раздел БК' : 'Матч') + ' · ' + bookmaker.name + ' · ' + found.team1 + ' – ' + found.team2),
+    tournaments(results.get(bookmaker.id).events).length > 1 ? el('small',{textContent:found.tournament}) : null,
     moved ? el('small', { textContent: `откр. ${pair(kept.open)}` }) : null,
     ...(found.markets || []).map(m => el('small', { className: 'bk-market', textContent: marketText(m) })),
     facts ? el('small', { textContent: facts }) : null);
 }
+let filter = 'all';
+const columnId = m => JSON.stringify([m.date,m.team1,m.team2,m.sub]);
+const inColumn = (e,m) => (!m.date || !e.start || eventDate(e) === m.date) && findMatch([e],m.team1,m.team2);
+let selected = null;
+function matchSelector(cols) {
+  const select = $('bookiesMatch'), value = select.value;
+  selected = cols.find(m => columnId(m) === value);
+  const keys = cols.map(columnId);
+  if (select.options.length === cols.length+1 && keys.every((id,i) => select.options[i+1].value === id)) {
+    select.disabled = cols.length < 2;
+    return selected ? [selected] : cols;
+  }
+  const options = cols.map(m => new Option(m.team1 + ' – ' + m.team2 + (m.sub ? ' · '+m.sub : ''),columnId(m)));
+  select.replaceChildren(new Option('Все матчи',''), ...options);
+  select.value = selected ? value : '';
+  select.disabled = cols.length < 2;
+  return selected ? [selected] : cols;
+}
+const scoped = b => (results.get(b.id)?.events || []).filter(e => !selected || inColumn(e,selected));
+const switches = [...document.querySelectorAll('[data-bk-state]')];
+const sources = [...BOOKMAKERS,...MANUAL];
+function filterTable() {
+  const region = $('bookiesRegion').value, search = $('bookiesSearch').value.trim().toLowerCase();
+  const counts = {all:0,listed:0,live:0,issue:0,manual:0};
+  let shown = 0;
+  for (const b of sources) {
+    const r = results.get(b.id);
+    const events = scoped(b);
+    const names = [b.name,...tournaments(events),...events.flatMap(e => (e.quotes || []).map(q => q.name))];
+    const hit = (region === 'all' || region === (b.region || 'ru')) && names.some(n => n.toLowerCase().includes(search));
+    const states = {all:true,listed:confirmed(b) && events.length,live:confirmed(b) && events.some(e => e.live),
+      issue:b.feeds && (unavailable(b) || r?.errors?.length),manual:!b.feeds};
+    if (hit) for (const key in counts) if (states[key]) counts[key]++;
+    const row = $('bookie-'+b.id);
+    row.hidden = !hit || !states[filter];
+    if (!row.hidden) shown++;
+  }
+  for (const button of switches) {
+    button.setAttribute('aria-pressed',String(button.dataset.bkState === filter));
+    button.querySelector('b').textContent = counts[button.dataset.bkState];
+  }
+  $('bookiesTable').hidden = shown === 0;
+  $('bookiesCount').textContent = shown ? 'Показано источников: ' + shown + ' из ' + sources.length +
+    ' · П1 / П2 в порядке команд · МСК' : 'Нет источников по выбранным условиям.';
+}
+for (const button of switches) button.addEventListener('click',() => {filter = button.dataset.bkState; filterTable();});
+$('bookiesMatch').addEventListener('change',render);
+$('bookiesRegion').addEventListener('change',filterTable);
+$('bookiesSearch').addEventListener('input',filterTable);
+$('bookiesNames').addEventListener('click',() => {
+  const text = BOOKMAKERS.filter(b => confirmed(b) && !$('bookie-'+b.id).hidden)
+    .flatMap(b => tournaments(scoped(b)).map(name => b.name + ' — ' + name));
+  if (!text.length) return window.oneshotPanel?.toast?.('Нет подтверждённых названий для копирования.');
+  window.oneshotPanel?.copy?.(text.join('\n'));
+});
+
 function render() {
   const table = $('bookiesTable');
-  const cols = matches();
-  const head = el('tr', {}, el('th', { scope: 'col', textContent: 'Контора' }),
-    ...cols.map(m => el('th', { scope: 'col' }, el('b', { textContent: `${m.team1} – ${m.team2}` }), el('small', { textContent: m.sub }))));
+  const cols = matchSelector(matches());
+  const head = el('tr', {}, el('th', { scope: 'col', textContent: 'Источник и название линии' }),
+    ...cols.map(m => el('th', { scope: 'col' }, el('b', { textContent: `${m.team1} – ${m.team2}` }), el('small', { textContent: m.sub }),
+      el('small',{className:'bk-count',textContent:'БК в линии: ' + direct.filter(b => confirmed(b) &&
+        findMatch(results.get(b.id).events.filter(e => !m.date || !e.start || eventDate(e) === m.date),m.team1,m.team2)).length}))));
   const auto = BOOKMAKERS.map(b => {
     const r = results.get(b.id);
-    const events = r?.events || [];
+    const events = scoped(b);
     const broken = r && (r.failed || r.ok === false || navigator.onLine === false);
     const partial = !!r?.errors?.length;
     const biggest = events.map(e => e.size).filter(Boolean).sort((x, y) => y.count - x.count)[0];
@@ -206,7 +277,7 @@ function render() {
       'нет связи' + (r.checkedAt ? '; данные на ' + msk(r.checkedAt) : ': ' + (r.failed || 'нет сети')) :
       // Read fine, just no CyberClash on sale there: not a broken source.
       (events.length ? ['в линии: ' + events.length, biggest && 'до ' + sizeText(biggest), live].filter(Boolean).join(' · ') :
-        partial ? 'на связи · часть линии не прочитана' : 'на связи · CyberClash в линии нет') +
+        partial ? 'на связи · часть линии не прочитана' : selected || isComparison(b) ? 'на связи · нет подтверждённых предложений' : 'на связи · CyberClash в линии нет') +
       (partial ? ' · неполные данные' : '') + (r.coverage === 'prematch' ? ' · только прематч' : '') + (r.checkedAt ? ' · ' + msk(r.checkedAt) : '');
     const cells = cols.map(m => {
       const candidates = events.filter(e => !m.date || !e.start || eventDate(e) === m.date);
@@ -216,29 +287,28 @@ function render() {
     });
     const names = tournaments(events);
     const row = el('tr', { className: events.length ? 'has' : '', id: 'bookie-' + b.id },
-      el('th', { scope: 'row', title: r?.failed || (r?.errors || []).join('; ') }, el('span', { textContent: b.name }), open(b.page),
+      el('th', { scope: 'row', title: r?.failed || (r?.errors || []).join('; ') }, el('span', { textContent: b.name }), open(b.page,b.name),
+        el('i',{className:'bk-type',textContent:typeOf(b)}),
         el('small', { textContent: state, className: broken || partial ? 'bad' : events.length ? 'good' : '' }),
-        names.length ? el('em', { className: 'bk-tournament', title: 'Так турнир назван у этой конторы', textContent: quoted(names) }) : null),
+        names.length ? el('em', { className: 'bk-tournament', title: 'Название турнира у источника', textContent: quoted(names) }) : null),
       ...cells);
-    return { row, order: events.length ? 0 : 1 };
+    return { row, order: broken ? 3 : events.length ? (isComparison(b) ? 1 : 0) : 2 };
   });
-  const manual = MANUAL.map(m => ({ order: 2, row: el('tr', { className: 'manual', id:'bookie-' + m.id },
-    el('th', { scope: 'row' }, el('span', { textContent: m.name }), open(m.url),
+  const manual = MANUAL.map(m => ({ order: 4, row: el('tr', { className: 'manual', id:'bookie-' + m.id },
+    el('th', { scope: 'row' }, el('span', { textContent: m.name }), open(m.url,m.name),
       el('small', { textContent: m.reason ? 'Вручную: ' + m.reason : 'авто-проверки нет — смотреть вручную' })),
     ...cols.map(() => el('td', { className: 'none', textContent: '?' }))) }));
   const rows = [...auto, ...manual].sort((x, y) => x.order - y.order).map(x => x.row);
   table.replaceChildren(el('thead', {}, head), el('tbody', {}, ...rows));
   renderHistory();
-  const unavailable = b => {
-    const r = results.get(b.id);
-    return r && (r.failed || navigator.onLine === false);
-  };
-  const listed = BOOKMAKERS.filter(b => results.get(b.id)?.events?.length && !unavailable(b)).map(b => b.name);
+  filterTable();
+  const listed = direct.filter(b => confirmed(b) && scoped(b).length).map(b => b.name);
+  const comparisons = BOOKMAKERS.filter(b => isComparison(b) && confirmed(b) && scoped(b).length).map(b => b.name);
   const empty = $('bookiesEmpty');
-  empty.hidden = !!listed.length || !results.size;
+  empty.hidden = !!listed.length || !!comparisons.length || !!selected || !results.size;
   if (!empty.hidden) empty.textContent = checking ? 'Обновляем источники. Матчи, которые уже видели за день, доступны ниже в истории.' :
     'Сейчас подтверждённых матчей CyberClash в линии нет. Завершённые или снятые с линии матчи могут исчезать у букмекеров — сохранённые наблюдения за день доступны ниже. Недоступные источники отмечены отдельно.';
-  const inLive = BOOKMAKERS.filter(b => results.get(b.id)?.events?.some(e => e.live) && !unavailable(b)).map(b => b.name);
+  const inLive = direct.filter(b => scoped(b).some(e => e.live) && !unavailable(b)).map(b => b.name);
   const stale = BOOKMAKERS.filter(unavailable).length;
   const reached = BOOKMAKERS.filter(b => results.has(b.id) && !unavailable(b) && results.get(b.id).ok !== false).length;
   const progress = navigator.onLine === false ? 'Нет сети. Обновим после подключения.' :
@@ -246,12 +316,13 @@ function render() {
     checking ? 'Обновляем линии…' : 'Автообновление каждую минуту.' +
       (nextCheck ? ' Следующая проверка: ' + msk(nextCheck) + ' МСК.' : '');
   $('bookiesStatus').textContent = progress + ' ' +
-    (listed.length ? 'Турнир в линии: ' + listed.join(', ') + '.' : 'Подтверждённых матчей в доступных источниках пока нет.') +
+    (listed.length ? 'Турнир в линии: ' + listed.join(', ') + '.' : 'Прямых подтверждений от БК пока нет.') +
+    (comparisons.length ? ' Сравнения: ' + comparisons.join(', ') + '.' : '') +
     (inLive.length ? ' Сейчас в лайве: ' + inLive.join(', ') + '.' : '') +
     (stale ? ' Недоступно источников: ' + stale + '; прежние коэффициенты отмечены как устаревшие.' : '') +
     (lastCheck && !checking ? ' Проверка: ' + msk(lastCheck) + ' МСК.' : '') +
-    ' Автоматически: ' + BOOKMAKERS.length + ' из ' + (BOOKMAKERS.length + MANUAL.length) + ' контор' +
-    (results.size ? `, на связи ${reached} из ${BOOKMAKERS.length}` : '') + '. «—» — контора на связи, но этого матча у неё нет.';
+    ' Автоматически: ' + BOOKMAKERS.length + ' из ' + (BOOKMAKERS.length + MANUAL.length) + ' источников' +
+    (results.size ? `, на связи ${reached} из ${BOOKMAKERS.length}` : '') + '. «—» — матч не найден в полученной части линии, «?» — нет надёжных данных. Агрегаторы указаны отдельно, их цены могут запаздывать.';
 
 }
 
@@ -260,10 +331,10 @@ function render() {
 function summary() {
   const cols = matches();
   const out = [`CyberClash у букмекеров — ${msk(lastCheck || Date.now(), true)} МСК`];
-  const listed = BOOKMAKERS.filter(b => { const r = results.get(b.id); return r?.events?.length && !r.failed && r.ok !== false && navigator.onLine !== false; }).map(b => b.name);
-  out.push(`В линии у ${listed.length} из ${BOOKMAKERS.length} проверяемых${listed.length ? `: ${listed.join(', ')}` : ''}` +
+  const listed = direct.filter(confirmed).map(b => b.name);
+  out.push(`В линии у ${listed.length} из ${direct.length} проверяемых БК${listed.length ? `: ${listed.join(', ')}` : ''}` +
     ` (ещё ${MANUAL.length} — вручную)`);
-  const spelled = BOOKMAKERS.map(b => [b.name, tournaments(results.get(b.id)?.events || [])]).filter(([, names]) => names.length);
+  const spelled = BOOKMAKERS.filter(confirmed).map(b => [b.name, tournaments(results.get(b.id)?.events || [])]).filter(([, names]) => names.length);
   if (spelled.length) out.push('', 'Как называют турнир:', ...spelled.map(([name, names]) => `• ${name}: ${quoted(names)}`));
   for (const m of cols) {
     out.push('', `${m.team1} – ${m.team2}${m.sub ? ` (${m.sub})` : ''}`);
@@ -273,12 +344,13 @@ function summary() {
         !m.date || !e.start || eventDate(e) === m.date), m.team1, m.team2);
       const result = results.get(b.id);
       const stale = !result || result.failed || result.ok === false || navigator.onLine === false;
+      if (!found && isComparison(b)) continue;
       if (!found) { (stale || result.errors?.length ? unknown : result.coverage === 'prematch' ? prematch : none).push(b.name); continue; }
       const kept = history(b, found);
       const moved = kept && pair(kept.open) && pair(kept.open) !== pair(found.odds) ? ` (откр. ${pair(kept.open)})` : '';
       const facts = [stale ? 'ДАННЫЕ УСТАРЕЛИ' : '', sizeText(found.size), !stale && found.live ? 'LIVE' : liveText(false, kept?.liveSeen, found.liveOffered || kept?.liveOffered),
         ...(found.markets || []).map(marketText)].filter(Boolean);
-      out.push(`• ${b.name}: ${odds(found)}${moved}${facts.length ? ' · ' + facts.join(' · ') : ''}`);
+      out.push(`• ${isComparison(b) ? 'Через ' : ''}${b.name}: ${odds(found)}${moved}${facts.length ? ' · ' + facts.join(' · ') : ''}`);
     }
     if (none.length) out.push(`Нет линии: ${none.join(', ')}`);
     if (prematch.length) out.push(`Нет в прематче (лайв не проверен): ${prematch.join(', ')}`);
@@ -298,8 +370,8 @@ function csv() {
   const head = ['Контора', 'Турнир у конторы', 'Команда 1', 'Команда 2', 'Начало (МСК)', 'Линия открыта (МСК)', 'П1 откр.', 'П2 откр.',
     'П1', 'П2', 'Другие рынки', 'Размер линии', 'Лайв', 'Проверено (МСК)', 'Ссылка'];
   const rows = Object.values(lines).sort((x, y) => (x.start || 0) - (y.start || 0) || x.b.localeCompare(y.b)).map(l => [
-    nameOf(l.b), l.tournament || '', l.team1, l.team2, msk(l.start, true), msk(l.first, true), num(l.open?.[0]), num(l.open?.[1]),
-    num(l.odds?.[0]), num(l.odds?.[1]), (l.markets || []).map(marketText).join('; '), sizeText(l.size),
+    nameOf(l.b), l.names?.join(' | ') || l.tournament || '', l.team1, l.team2, msk(l.start, true), msk(l.first, true), num(l.open?.[0]), num(l.open?.[1]),
+    num(l.odds?.[0]), num(l.odds?.[1]), offers(l) || (l.markets || []).map(marketText).join('; '), sizeText(l.size),
     l.liveSeen ? 'был' : l.liveOffered ? 'заявлен' : '', msk(l.at, true), l.url
   ]);
   return '﻿' + [head, ...rows].map(r => r.map(cellText).join(';')).join('\r\n');
@@ -339,9 +411,12 @@ function dayEvents(book) {
     if (line.b !== book.id || !Number.isFinite(line.at) ||
         moscowDay(line.start || line.at) !== historyDay) continue;
     const id = line.id || key.slice(book.id.length + 1), old = byId.get(id);
-    if (old && old.last > line.at) continue;
-    byId.set(id,{...line,id,first:Math.min(line.first || line.at,old?.first || Infinity),last:line.at,
-      names:[...new Set([...(old?.names || []),line.tournament].filter(Boolean))]});
+    const latest = old && old.last > line.at ? old : {...line,id,last:line.at};
+    const quotes = old === latest ? quoteHistory(line.quotes,old.quotes) : quoteHistory(old?.quotes,line.quotes);
+    byId.set(id,{...latest,quotes,first:Math.min(line.first || line.at,old?.first || Infinity),
+      open:old?.first && old.first < line.first ? old.open : line.open,
+      liveSeen:!!(old?.liveSeen || line.liveSeen),
+      names:[...new Set([...(old?.names || []),...(line.names || []),line.tournament].filter(Boolean))]});
   }
   return [...byId.values()].sort((a,b) => (a.start || 0)-(b.start || 0) || a.team1.localeCompare(b.team1));
 }
@@ -359,7 +434,7 @@ function renderHistory() {
       el('td',{},...(events.length ? events.map(e => el('div',{className:'bk-history-match'},
         el('b',{textContent:e.team1 + ' – ' + e.team2}),open(e.url),
         el('small',{textContent:(e.start ? matchTime(e.start) + ' МСК · ' : 'время матча не указано · ') +
-          'последние замеченные кэфы: ' + (pair(e.odds) || 'не опубликованы')}),
+          'последние замеченные кэфы: ' + (offers(e) || pair(e.odds) || 'не опубликованы') + (pair(e.open) && pair(e.open) !== pair(e.odds) ? ' · открытие ' + pair(e.open) : '')}),
         el('small',{textContent:(e.first && e.last ? 'Видели: ' + msk(e.first,true) + ' — ' + msk(e.last,true) + ' МСК' : 'Восстановлено из сохранённого ответа; время наблюдения неизвестно') +
           (e.liveSeen ? ' · был в лайве' : '')}),
         (e.names?.length || e.tournament) ? el('em',{className:'bk-tournament',
@@ -369,7 +444,7 @@ function renderHistory() {
   }), ...MANUAL.map(book => el('tr',{id:'history-' + book.id,className:'manual'},
     el('th',{scope:'row'},el('span',{textContent:book.name}),open(book.url)),
     el('td',{textContent:'Автоматическое чтение пока недоступно. История матчей не подтверждена.'})))];
-  table.replaceChildren(el('thead',{},el('tr',{},el('th',{scope:'col',textContent:'Контора'}),
+  table.replaceChildren(el('thead',{},el('tr',{},el('th',{scope:'col',textContent:'Источник'}),
     el('th',{scope:'col',textContent:'Матчи за выбранный день (МСК)'}))),el('tbody',{},...rows));
   const total = BOOKMAKERS.reduce((n,b) => n + dayEvents(b).length,0);
   $('bookiesHistoryStatus').textContent =
@@ -383,11 +458,11 @@ function renderHistory() {
 }
 function historyCsv() {
   const rows = [['Дата матча (МСК)','Контора','Турнир у конторы','Команда 1','Команда 2','Начало (МСК)',
-    'Впервые видели (МСК)','Последний раз видели (МСК)','П1 последние','П2 последние','Был в лайве','Ссылка']];
+    'Впервые видели (МСК)','Последний раз видели (МСК)','П1 последние','П2 последние','Был в лайве','Ссылка','Коэффициенты у агрегатора']];
   for (const book of BOOKMAKERS) for (const e of dayEvents(book)) rows.push([
     historyDay,book.name,(e.names?.length ? e.names : [e.tournament || '']).join(' | '),e.team1,e.team2,
     matchTime(e.start),msk(e.first,true),msk(e.last,true),e.odds?.[0] || '',e.odds?.[1] || '',
-    e.liveSeen ? 'да' : '',e.url
+    e.liveSeen ? 'да' : '',e.url,offers(e)
   ]);
   const quote = value => {
     let text = String(value ?? '');

@@ -1,5 +1,5 @@
-// Where the tournament is on sale: Russian licensed bookmakers' own public
-// line feeds (the ones their websites call), parsed without DOM so the same
+// Where the tournament is on sale: bookmakers' public
+// line feeds and comparisons, parsed without DOM so the same
 // code runs in the server function (netlify/functions/bookmakers.mjs) and in
 // the lobby. Only CyberClash events are kept.
 
@@ -7,7 +7,7 @@
 // under its own brand, so both are listed.
 const FONBET_HOSTS = ['line54w.bk6bba-resources.com', 'line55w.bk6bba-resources.com',
   'line31w.bk6bba-resources.com', 'line02w.bk6bba-resources.com'];
-const PARI_HOSTS = ['line-lb51-w.pb06e2-resources.com', 'line-lb01-w.pb06e2-resources.com'];
+const PARI_HOSTS = ['line-vk01-w', 'line-vk02-w', 'line-lb51-w'].map(h => h + '.pb06e2-resources.ru');
 // Bettery and 24bet run the same platform (hosts from their /urls.json).
 const BETTERY_HOSTS = ['line-vk01', 'line-nx-w', 'line-cv-w', 'line01', 'line51'].map(h => `${h}.at58f5-resources.ru`);
 const BET24_HOSTS = ['line51.tf39be-resources.com'];
@@ -46,8 +46,8 @@ export const BOOKMAKERS = [
   },
   {
     id: 'marathon', name: 'Марафон', kind: 'marathon',
-    page: 'https://www.marathonbet.ru/su/betting/e-Sports/Counter-Strike+2+-+16339652',
-    feeds: [{ live: false, urls: ['https://www.marathonbet.ru/su/betting/e-Sports/Counter-Strike+2+-+16339652'] }],
+    page: 'https://www.marathonbet.ru/su/betting/esports/champ/counter-strike-2/cyberclash',
+    feeds: [{ live: false, urls: ['https://www.marathonbet.ru/su/betting/esports/champ/counter-strike-2/cyberclash'] }],
     eventUrl: e => `https://www.marathonbet.ru/su/betting/${e.path}`
   },
   {
@@ -80,6 +80,24 @@ export const BOOKMAKERS = [
     feeds: [{ live: false, urls: ['https://leon.ru/api-ext/betline-exports/esports'] }],
     // The export gives the match page itself; only a leon.ru address is taken.
     eventUrl: e => /^https:\/\/leon\.ru\//.test(e.path) ? e.path : 'https://leon.ru/bets/esports/cs2'
+  },
+  {
+    id: 'pinnacle', name: 'Pinnacle', region: 'world', kind: 'pinnacle', page: 'https://www.pinnacle.com/en/esports',
+    feeds: [{urls:['https://guest.api.arcadia.pinnacle.com/0.1/sports/12/matchups'],
+      prices:'https://guest.api.arcadia.pinnacle.com/0.1/sports/12/markets/straight'}]
+  },
+  {
+    id: 'bovada', name: 'Bovada', region: 'world', kind: 'bovada', page: 'https://www.bovada.lv/sports/esports',
+    feeds: [{urls:['https://www.bovada.lv/services/sports/event/v2/events/A/description/esports']}]
+  },
+  {
+    id: 'egw', name: 'EGamersWorld', region: 'aggregator', kind: 'egw',
+    page: 'https://egamersworld.com/counterstrike/matches',
+    feeds: [{urls:['https://egamersworld.com/counterstrike/matches']}]
+  },
+  {
+    id: 'hltv', name: 'HLTV', region: 'aggregator', kind: 'hltv', page: 'https://www.hltv.org/matches',
+    feeds: [{urls:['https://www.hltv.org/matches']}]
   }
 ];
 // Licensed bookmakers without an automated check yet (websocket, signed
@@ -92,7 +110,7 @@ export const MANUAL = [
   { id: 'betm', name: 'БЕТ-М', url: 'https://bet-m.ru/', reason: 'Публичный серверный запрос отклонён; линия не проверена' }
 ];
 
-export const isCyberClash = name => /cyber\s*clash|кибер\s*клэш/i.test(String(name || ''));
+export const isCyberClash = name => /cyber[\s-]*clash|кибер[\s-]*кл[еэ]ш/i.test(String(name || ''));
 
 const price = value => {
   const n = Number(value);
@@ -141,7 +159,7 @@ function parseFonbet(body, live) {
 function parseOlimp(body, live) {
   const data = typeof body === 'string' ? JSON.parse(body) : body;
   const blocks = (Array.isArray(data) ? data : [data]).flatMap(item => item?.payload?.competitionsWithEvents || []);
-  return blocks.filter(b => isCyberClash(b.competition?.name)).flatMap(b => (b.events || []).map(e => {
+  return blocks.filter(b => isCyberClash(b.competition?.name) && !/dota|valorant|mobile legends/i.test(b.competition.name)).flatMap(b => (b.events || []).map(e => {
     const outcome = short => price((e.outcomes || []).find(o => o.tableType === 'RESULT' && o.shortName === short)?.probability);
     return {
       id: String(e.id), group: String(b.competition.id), tournament: b.competition.name,
@@ -161,7 +179,7 @@ function parseOlimp(body, live) {
 function parseBetcity(body, live) {
   const data = typeof body === 'string' ? JSON.parse(body) : body;
   return Object.values(data?.reply?.sports || {}).flatMap(sport => Object.values(sport?.chmps || {}))
-    .filter(c => isCyberClash(c?.name_ch))
+    .filter(c => isCyberClash(c?.name_ch) && !/dota|valorant|mobile legends/i.test(c.name_ch))
     .flatMap(c => Object.values(c.evts || {}).filter(e => e && !e.del_ev).map(e => {
       const block = (id, name) => e.main?.[id]?.data?.[e.id_ev]?.blocks?.[name] || null;
       const result = block('69', 'Wm') || {}, handicap = block('71', 'F1m'), total = block('72', 'T1m');
@@ -187,7 +205,7 @@ function parseBetcity(body, live) {
 // its number) and markets [{market: "Победитель", selections [{type 1|2, odds}]}].
 function parseLeon(body, live) {
   const data = typeof body === 'string' ? JSON.parse(body) : body;
-  return (data?.events || []).filter(e => e && isCyberClash(e.league)).map(e => {
+  return (data?.events || []).filter(e => e && isCyberClash(e.league) && (!e.region || /cs\s*2|counter[- ]?strike/i.test(e.region))).map(e => {
     const winner = (e.markets || []).find(m => /победитель/i.test(m?.market || ''));
     const pick = type => price(winner?.selections?.find(x => String(x?.type) === type)?.odds);
     const path = String(e.matchUrl || '');
@@ -211,6 +229,20 @@ const stripTags = html => decode(String(html).replace(/<[^>]*>/g, ' ')).replace(
 function parseMarathon(body, live, now = Date.now()) {
   const html = String(body);
   const events = [];
+  if (html.includes('data-test="event"')) {
+    const tournament = stripTags(html.match(/<div[^>]*>(CS\s*2\.\s*CyberClash[^<]*)<\/div>/i)?.[1] || '');
+    if (!tournament) throw Error('формат линии изменился');
+    for (const row of html.split('data-test="event"').slice(1)) {
+      const part = row.split('</a>',1)[0];
+      const path = part.match(/href="\/su\/betting\/(esports\/event\/counter-strike-2\/cyberclash\/[a-z0-9-]+)"/i)?.[1];
+      const teams = [...part.matchAll(/<strong[^>]*class="u-mobile-only"[^>]*>([^<]+)<\/strong>/g)].map(m => decode(m[1]));
+      const start = Date.parse(part.match(/datetime="([^"]+)"/i)?.[1]);
+      if (!path || teams.length !== 2 || !start) throw Error('формат линии изменился');
+      events.push({id:path.split('/').pop() + '-' + start, tournament, team1:teams[0], team2:teams[1],
+        start, path, live:false, odds:[null,null], markets:[], size:null});
+    }
+    return events;
+  }
   for (const block of html.split(/<div class="category-container"/).slice(1)) {
     const label = block.match(/<h2[^>]*class="category-label[^"]*"[^>]*>([\s\S]*?)<\/h2>/);
     const tournament = label ? stripTags(label[1]) : '';
@@ -306,7 +338,7 @@ export function parseFeed(bookmaker, body, live, now = Date.now()) {
       .some(item => Array.isArray(item?.payload?.competitionsWithEvents)) :
     bookmaker.kind === 'betcity' ? data?.ok !== false && data?.reply?.sports &&
       typeof data.reply.sports === 'object' :
-    bookmaker.kind === 'marathon' ? /class="[^"]*category-container/.test(String(data)) : true;
+    bookmaker.kind === 'marathon' ? /class="[^"]*category-container|data-test="event"/.test(String(data)) : true;
   if (!valid) throw new Error('формат линии изменился или источник вернул страницу ошибки');
   return parse(data, live, now).map(e => ({ ...e,
     start:Number.isFinite(e.start) && e.start > 0 && e.start <= 8640000000000000 ? e.start : null,
@@ -321,7 +353,12 @@ export function teamKey(name) {
     .replace(/[^a-zа-яё0-9]/g, '').replace(/(esports?|gaming|team|clan)$/, '');
 }
 export function sameTeam(a, b) {
-  const x = teamKey(a), y = teamKey(b);
+  const canonical = name => {
+    const key = teamKey(String(name || '').replace(/^team\s+/i,''));
+    return key === 'young27' ? 'y27' : key;
+  };
+  const x = canonical(a), y = canonical(b);
+  if (x === y && x.length >= 2) return true;
   return x.length >= 3 && y.length >= 3 && (x === y || x.includes(y) || y.includes(x));
 }
 // The bookmaker's event for our match, in either order; odds in our order
@@ -334,7 +371,7 @@ export function findMatch(events, team1, team2) {
     if (sameTeam(e.team1, team2) && sameTeam(e.team2, team1)) {
       const markets = (e.markets || []).map(m => m.kind === 'handicap' ?
         { ...m, line: flipLine(m.line), odds: [m.odds[1], m.odds[0]] } : m);
-      return { ...e, swapped: true, odds: [e.odds[1], e.odds[0]], markets };
+      return { ...e, swapped: true, quotes:e.quotes?.map(q => ({...q, odds:[q.odds[1], q.odds[0]]})), odds: [e.odds[1], e.odds[0]], markets };
     }
   }
   return null;

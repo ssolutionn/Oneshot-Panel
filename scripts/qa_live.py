@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.async_api import async_playwright, expect
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from qa_browser import gviz, sample_roster  # noqa: E402, season2_url
+from qa_browser import gviz, sample_roster, season2_url  # noqa: E402
 
 OBS_URL = re.compile(r"^ws://127\.0\.0\.1:4455/?$")
 CHAMP = "8f2a5c1e-1234-4abc-9def-0123456789ab"
@@ -258,12 +258,14 @@ async def run(args):
             await expect(guide).to_contain_text(words)
         await page.locator("#obsView .obs-manual-step > summary", has_text="Каждый матч: отправь камеры").click()
         await expect(guide).to_contain_text("Поменял игрока, ID или порядок")
-        # Tabs: Подготовка · Вето · Лобби · OBS · Букмекеры.
+        # Tabs: Подготовка · Вето · Лобби · Квалификации · OBS · Букмекеры.
         tabs = await page.locator(".view-tabs [role=tab]").evaluate_all("els => els.filter(el => !el.hidden).map(el => el.id)")
-        assert tabs == ["viewPrep", "vetoNavBtn", "viewLobby", "obsNavBtn", "bookiesNavBtn"], tabs
+        assert tabs == ["viewPrep", "vetoNavBtn", "viewLobby", "qualificationsNavBtn", "obsNavBtn", "bookiesNavBtn"], tabs
         # «Сервер» exists only next to a CS2 journal (qa_cs2.py); here, like on the hosted site, it is hidden.
         await expect(page.locator("#serverNavBtn")).to_be_hidden()
         await page.focus("#obsNavBtn")
+        await page.keyboard.press("ArrowLeft")
+        await expect(page.locator("#qualificationsView")).to_be_visible()
         await page.keyboard.press("ArrowLeft")
         await expect(page.locator("#lobbyView")).to_be_visible()
         assert await page.locator("#lobbyView #bookies").count() == 0, "bookmakers have a tab of their own"
@@ -321,7 +323,7 @@ async def run(args):
         scene = [it["sourceName"] for it in obs.scenes["Игрок 6"]]
         assert scene[0].startswith("CARD 06 | HYPERSPIRIT | ") and scene[1].startswith("CAM 06 | HYPERSPIRIT | "), scene
         camera = obs.inputs[scene[1]]
-        assert camera["url"].endswith("&cleanoutput&transparent&cover") and camera["width"] == 1320
+        assert "&cleanoutput&transparent&b64css=" in camera["url"] and (camera["width"], camera["height"]) == (1920, 1080)
         assert obs.inputs[scene[0]]["url"].startswith(base + "/card.html?team=HYPERSPIRIT")
         obs.block_next = True
         await page.click("#sendObsBtn")
@@ -615,11 +617,12 @@ async def run(args):
             re.compile(f"^Next xx:{time.localtime(finished_at + 900).tm_min:02d}\n"))
         await expect(lobby.locator("#lobbyLog")).to_contain_text("Матч закончился: Rune Eaters 2:0 PCIFIC")
         # Bookmakers (a tab of their own): our matches against each bookmaker,
-        # a new line goes to the lobby journal. Bookmakers are rows (all 16,
+        # a new line goes to the lobby journal. Bookmakers are rows (all sources,
         # the listed ones first), matches columns.
         await lobby.click("#bookiesNavBtn")
         table = lobby.locator("#bookiesTable")
-        await expect(table.locator("tbody tr")).to_have_count(16)
+        count = await lobby.evaluate("import('/bookmakers.js').then(m => m.BOOKMAKERS.length + m.MANUAL.length)")
+        await expect(table.locator("tbody tr")).to_have_count(count)
         await expect(table.locator("thead th")).to_have_count(3)
         heads = await table.locator("thead th b").all_inner_texts()
         rune_col = next(i for i, h in enumerate(heads) if "Rune Eaters" in h)
@@ -716,7 +719,7 @@ async def run(args):
             await route.fulfill(content_type="application/json",body=json.dumps(body))
             if url.path.endswith("/"+old_id): delivered.set()
         await race.route("https://open.faceit.com/**",late_faceit)
-        await race.goto(base+"/#lobby")
+        await race.goto(season2_url(base+"/#lobby"))
         await expect(race.locator("#lobbyMatches")).to_contain_text("OLD A")
         await expect(race.locator(".lm-series")).to_contain_text("Серия · по картам")
         await expect(race.locator(".lm-game")).to_contain_text("Раунды на текущей карте")

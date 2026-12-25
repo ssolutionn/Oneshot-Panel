@@ -786,6 +786,45 @@ body.dock { background:var(--bg); font-size:12px; }
 .bk-open:hover { color:var(--ink); }
 /* The bookmaker's own spelling of the tournament, shown as is. */
 .bk-tournament { display:block; max-width:280px; margin-top:5px; padding:3px 7px; border-left:2px solid var(--red); border-radius:3px; background:var(--accent-soft); color:var(--ink); font-size:10px; font-style:normal; font-weight:600; line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
+/* Bookmaker links keep their own click target even when the UI font has no arrow. */
+#bookies .bk-open { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; width:23px; height:23px; border-radius:5px; }
+#bookies .bk-open:hover { background:var(--hover); color:var(--ink); }
+#bookies .bk-open::before { content:""; width:10px; height:10px; box-sizing:border-box; border-top:1.5px solid; border-right:1.5px solid; background:linear-gradient(135deg,transparent 44%,currentColor 45% 55%,transparent 56%); }
+.bk-filters select { max-width:225px; }
+.bk-filters,.bk-report { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 16px 12px; }
+.bk-switch { display:flex; flex-wrap:wrap; gap:5px; margin-right:auto; }
+.bk-switch button,.bk-filters input,.bk-filters select { min-height:36px; padding:7px 10px; border:1px solid var(--line); border-radius:7px; font-size:12px; background:var(--field); color:var(--ink); }
+.bk-switch button b { margin-left:4px; font-variant-numeric:tabular-nums; }
+.bk-switch button:hover { background:var(--hover); }
+.bk-switch button[aria-pressed=true] { color:var(--on-strong); background:var(--strong); border-color:var(--strong); }
+.bk-report { justify-content:space-between; color:var(--muted); font-size:12px; }
+.bk-report button { padding:4px 0; background:none; border:0; color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.bk-type { display:inline-block; margin-left:8px; font-size:10px; font-style:normal; font-weight:500; color:var(--muted); }
+#bookiesTable th:first-child { position:sticky; left:0; width:30%; min-width:240px; background:var(--surface); border-right:1px solid var(--divider); }
+#bookiesTable thead th { background:var(--soft); padding-block:12px; }
+#bookiesTable thead b,.bk-odds { font-size:14px; }
+#bookiesTable tbody th { white-space:normal; overflow-wrap:anywhere; font-size:14px; }
+#bookiesTable td { min-width:170px; }
+#bookiesTable td.stale .bk-odds { color:var(--muted); }
+#bookiesTable .bk-count { color:var(--success-ink); font-weight:600; }
+#bookiesTable td.none { font-size:15px; }
+#bookiesTable small,#bookies .bk-tournament { font-size:11px; line-height:1.45; }
+#bookies .bk-open { color:var(--sub); padding:3px; font-size:15px; }
+.bk-quote { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; margin-bottom:5px; }
+.bk-quote b { overflow-wrap:anywhere; }
+#bookiesStatus { line-height:1.6; }
+@media (max-width:700px) {
+  .bk-filters input,.bk-filters select { flex:1 1 140px; width:100%; min-width:0; }
+  .bk-filters,.bk-report { gap:6px; margin-inline:10px; }
+  #bookiesSearch { flex-basis:100%; }
+  .bk-switch button { padding:6px 8px; }
+  #bookies .bookies-wrap { padding-inline:0; }
+  #bookiesTable { min-width:100%; }
+  #bookiesTable th:first-child { width:135px; min-width:135px; max-width:160px; }
+  #bookiesTable .bk-type { display:block; margin:2px 0; }
+  #bookiesTable td { min-width:155px; }
+  #bookiesTable thead th b,#bookiesTable small.bk-market { white-space:normal; overflow-wrap:anywhere; }
+}
 .lobby-log { list-style:none; margin:0; padding:0 16px 14px; display:grid; gap:6px; max-height:320px; overflow:auto; font-size:12px; line-height:1.5; }
 .lobby-log li { color:var(--sub); overflow-wrap:anywhere; }
 .lobby-log time { color:var(--muted); font-variant-numeric:tabular-nums; margin-right:6px; }

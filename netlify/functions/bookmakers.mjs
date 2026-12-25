@@ -5,6 +5,7 @@
 // URLs live in bookmakers.js; nothing from the request reaches a URL but the
 // id. Cloudflare (functions/api/bookmakers.js) and server.js use it too.
 import { BOOKMAKERS, parseFeed } from '../../bookmakers.js';
+import { international } from '../../assets/bookmaker-international.js';
 import { readWinline } from '../../assets/bookmaker-winline.js';
 import { readPublicText } from '../../assets/bookmaker-transport.js';
 import { validDay, emptyDay, normalizeDay } from '../../assets/bookmaker-history.js';
@@ -13,7 +14,7 @@ const safeError = error => {
   const message = String(error?.message || '');
   if (/^HTTP \d{3}(?: — публичный поток недоступен)?$/.test(message) || /^(?:нет связи|долго не отвечает|нет ответа|слишком большой ответ источника|ошибка вызова сетевого клиента)$/.test(message)) return message;
   if (message.startsWith('Winline:') || /^(?:формат линии изменился|Неизвестный|Неполный|Некорректный|Слишком большой|Формат снимка)/.test(message)) return message;
-  return 'не удалось прочитать формат линии';
+  return error instanceof TypeError ? 'нет связи' : 'не удалось прочитать формат линии';
 };
 
 const FEED_BUDGET = 24000, ATTEMPT_TIMEOUT = 6000;
@@ -51,13 +52,29 @@ export async function checkBookmaker(id, fetchImpl = publicFetch, now = Date.now
   const bookmaker = BOOKMAKERS.find(b => b.id === id);
   if (!bookmaker) return { status: 400, body: { error: 'unknown', message: 'Неизвестная букмекерская контора.' } };
   const started = Date.now();
-  const results = await Promise.allSettled(bookmaker.feeds.map(async feed =>
-    bookmaker.kind === 'winline' ? (await readWinline(fetchImpl)).map(e => ({...e, url:bookmaker.eventUrl(e)})) :
-      parseFeed(bookmaker, await fetchFeed(feed.urls, fetchImpl, feed.headers), feed.live, now)));
   const events = [], errors = [];
-  for (const [i, result] of results.entries()) {
-    if (result.status === 'fulfilled') events.push(...result.value);
-    else errors.push(`${bookmaker.feeds[i].live ? 'лайв' : 'линия'}: ${safeError(result.reason)}`);
+  let ok;
+  if (bookmaker.region) {
+    try {
+      const data = await international(bookmaker,url => readPublicText(url,fetchImpl,{
+        timeoutMs:10000,maxBytes:4*1024*1024,headers:HEADERS
+      }));
+      events.push(...data.events);
+      errors.push(...data.errors);
+      ok = true;
+    } catch (error) {
+      errors.push(safeError(error));
+      ok = false;
+    }
+  } else {
+    const results = await Promise.allSettled(bookmaker.feeds.map(async feed =>
+      bookmaker.kind === 'winline' ? (await readWinline(fetchImpl)).map(e => ({...e, url:bookmaker.eventUrl(e)})) :
+        parseFeed(bookmaker, await fetchFeed(feed.urls, fetchImpl, feed.headers), feed.live, now)));
+    for (const [i, result] of results.entries()) {
+      if (result.status === 'fulfilled') events.push(...result.value);
+      else errors.push(`${bookmaker.feeds[i].live ? 'лайв' : 'линия'}: ${safeError(result.reason)}`);
+    }
+    ok = errors.length < bookmaker.feeds.length;
   }
   // The same match can sit in both line and live for a moment: live wins.
   const unique = new Map();
@@ -66,8 +83,8 @@ export async function checkBookmaker(id, fetchImpl = publicFetch, now = Date.now
     status: 200,
     body: {
       id: bookmaker.id, name: bookmaker.name, page: bookmaker.page,
-      ok: errors.length < bookmaker.feeds.length, errors,
-      coverage: bookmaker.feeds.some(feed => feed.live) ? 'line-and-live' : 'prematch',
+      ok, errors,
+      coverage: (bookmaker.region || bookmaker.feeds.some(feed => feed.live)) ? 'line-and-live' : 'prematch',
       checkedAt: now, ms: Date.now() - started, events: [...unique.values()]
     }
   };

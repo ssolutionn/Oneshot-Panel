@@ -10,6 +10,7 @@ on:
       - "scripts/collect_bookmaker_history.mjs"
       - "scripts/read_bookmaker_observations.py"
       - "assets/bookmaker-history.js"
+      - "assets/bookmaker-international.js"
       - "bookmakers.js"
 concurrency:
   group: bookmaker-daily-archive
@@ -68,7 +69,8 @@ jobs:
                 await page.wait_for_timeout(5000)
               await page.goto(base,wait_until="domcontentloaded")
               await page.locator("#bookiesNavBtn").click()
-              await expect(page.locator("#bookiesHistoryTable tbody tr")).to_have_count(16)
+              auto,total=await page.evaluate("import('/bookmakers.js').then(m => [m.BOOKMAKERS.length,m.BOOKMAKERS.length + m.MANUAL.length])")
+              await expect(page.locator("#bookiesHistoryTable tbody tr")).to_have_count(total)
               await expect(page.locator("#bookiesHistoryStatus")).not_to_contain_text("Загружаем",timeout=20000)
               assert "временно недоступен" not in await page.locator("#bookiesHistoryStatus").inner_text()
               day=await page.locator("#bookiesDay").input_value()
@@ -78,7 +80,7 @@ jobs:
                 const write=await fetch('/api/bookmakers?history='+day,{method:'POST'});
                 return{status:r.status,ok:b.ok,books:Object.keys(b.archive?.books||{}).length,write:write.status};
               }""",day)
-              assert result=={"status":200,"ok":True,"books":11,"write":405},result
+              assert result=={"status":200,"ok":True,"books":auto,"write":405},result
               await page.screenshot(path="artifacts/bookmaker-history-live.png",full_page=True)
               print("PUBLISHED_HISTORY:",json.dumps({"commit":os.environ["EXPECTED_COMMIT"],"day":day,**result}),flush=True)
               await page.set_viewport_size({"width":375,"height":812})

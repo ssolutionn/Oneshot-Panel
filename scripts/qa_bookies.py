@@ -64,6 +64,11 @@ async def run(args):
                                         body='{"message":"QA provider offline"}')
                     return
                 events = []
+                if bookmaker == "egw" and generation == 1:
+                    events.append({"id":"comparison","team1":"Rune Eaters","team2":"HyperSpirit",
+                        "tournament":"CIS Esports League CyberClash Season 3","start":NOW+4*3600000,
+                        "odds":[None,None],"quotes":[{"name":"Rainbet","odds":[1.2,3.1],"at":NOW}],
+                        "url":"https://egamersworld.com/counterstrike/match/cc3/qa"})
                 if bookmaker == "fonbet" and generation not in (7,8):
                     events.append({
                         "id": "first", "team1": "Rune Eaters Esports", "team2": "HyperSpirit",
@@ -110,9 +115,34 @@ async def run(args):
             assert await page.evaluate("window.__bookieNotes.length") == 1
             assert len(calls) == count * 2
 
+            comparison = page.locator("#bookie-egw")
+            await expect(comparison).to_contain_text("3.10 · 1.20")
+            await expect(page.locator("#bookiesTable thead .bk-count").first).to_have_text("БК в линии: 1")
+            await page.locator("#bookiesRegion").select_option("aggregator")
+            await page.locator("#bookiesSearch").fill("rainbet")
+            await expect(page.locator("#bookiesTable tbody tr:visible")).to_have_count(1)
+            await page.locator("#bookiesNames").click()
+            assert await page.evaluate("window.__copiedBookies") == "EGamersWorld — CIS Esports League CyberClash Season 3"
+            await page.locator("#bookiesSearch").fill("")
+            await page.locator("#bookiesRegion").select_option("all")
+            await page.locator("#bookiesMatch").select_option(index=2)
+            await page.locator('[data-bk-state="listed"]').click()
+            await expect(page.locator("#bookiesTable tbody tr:visible")).to_have_count(1)
+            await expect(page.locator("#bookiesTable thead b")).to_have_text("QA New A – QA New B")
+            await page.locator("#bookiesMatch").select_option(index=0)
+            await page.locator('[data-bk-state="all"]').click()
+            await expect(page.locator("#history-egw")).to_contain_text("Rainbet")
+            await page.set_viewport_size({"width":375,"height":812})
+            await page.evaluate("document.documentElement.dataset.mode='dark'")
+            assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            await page.set_viewport_size({"width":1440,"height":900})
+            await page.evaluate("document.documentElement.dataset.mode='light'")
             phase = 2
             await page.clock.fast_forward(60000)
             await expect(row).to_contain_text("данные устарели")
+            await page.locator('[data-bk-state="issue"]').click()
+            await expect(row).to_be_visible()
+            await page.locator('[data-bk-state="all"]').click()
             await expect(row.locator("td").first).to_contain_text("2.70 · 1.40")
             await expect(page.locator("#bookiesStatus")).to_contain_text("Недоступно источников: 1")
             await expect(page.locator("#bookiesCheck")).to_be_enabled()
