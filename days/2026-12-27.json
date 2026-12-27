@@ -2,10 +2,10 @@
   "version": 1,
   "day": "2026-12-27",
   "startedAt": 1798309526313,
-  "updatedAt": 1798357415167,
+  "updatedAt": 1798382966831,
   "books": {
     "zenit": {
-      "checkedAt": 1798357415060,
+      "checkedAt": 1798382966640,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -36,30 +36,102 @@
       ]
     },
     "fonbet": {
-      "checkedAt": 1798357404578,
+      "checkedAt": 1798382956343,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
+        {
+          "id": "71135161",
+          "team1": "SquEzxc (LUNTIKI)",
+          "team2": "mag1k3Y (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://fon.bet/live/esports/149499/71135161",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956343,
+          "last": 1798382956343,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135162",
+          "team1": "tw1sterzaza (LUNTIKI)",
+          "team2": "Sdaim (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://fon.bet/live/esports/149499/71135162",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956343,
+          "last": 1798382956343,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135163",
+          "team1": "pleynnn (LUNTIKI)",
+          "team2": "r3salt (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://fon.bet/live/esports/149499/71135163",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956343,
+          "last": 1798382956343,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
         {
           "id": "71121091",
           "team1": "LUNTIKI",
           "team2": "Team Nemesis",
           "tournament": "Counter-Strike. CyberClash. Bo3",
-          "start": 1798372800000,
+          "start": 1798376400000,
           "odds": [
-            2.45,
-            1.48
+            1.27,
+            3.4
           ],
-          "url": "https://fon.bet/sports/esports/147514/71121091",
-          "live": false,
+          "url": "https://fon.bet/live/esports/147514/71121091",
+          "live": true,
           "liveOffered": false,
           "first": 1798309526359,
-          "last": 1798357404578,
+          "last": 1798382956343,
           "open": [
             2.25,
             1.57
           ],
-          "liveSeen": false,
+          "liveSeen": true,
           "names": [
             "Counter-Strike. CyberClash. Bo3"
           ]
@@ -67,30 +139,102 @@
       ]
     },
     "pari": {
-      "checkedAt": 1798357404573,
+      "checkedAt": 1798382956357,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
+        {
+          "id": "71135161",
+          "team1": "SquEzxc (LUNTIKI)",
+          "team2": "mag1k3Y (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://pari.ru/live/esports/149499/71135161",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956357,
+          "last": 1798382956357,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135162",
+          "team1": "tw1sterzaza (LUNTIKI)",
+          "team2": "Sdaim (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://pari.ru/live/esports/149499/71135162",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956357,
+          "last": 1798382956357,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135163",
+          "team1": "pleynnn (LUNTIKI)",
+          "team2": "r3salt (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://pari.ru/live/esports/149499/71135163",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956357,
+          "last": 1798382956357,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
         {
           "id": "71121091",
           "team1": "LUNTIKI",
           "team2": "Team Nemesis",
           "tournament": "Counter-Strike. CyberClash. Bo3",
-          "start": 1798372800000,
+          "start": 1798376400000,
           "odds": [
-            2.45,
-            1.48
+            1.27,
+            3.4
           ],
-          "url": "https://pari.ru/sports/esports/147514/71121091",
-          "live": false,
+          "url": "https://pari.ru/live/esports/147514/71121091",
+          "live": true,
           "liveOffered": false,
           "first": 1798309526354,
-          "last": 1798357404573,
+          "last": 1798382956357,
           "open": [
             2.25,
             1.57
           ],
-          "liveSeen": false,
+          "liveSeen": true,
           "names": [
             "Counter-Strike. CyberClash. Bo3"
           ]
@@ -98,30 +242,102 @@
       ]
     },
     "bettery": {
-      "checkedAt": 1798357404572,
+      "checkedAt": 1798382956339,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
+        {
+          "id": "71135161",
+          "team1": "SquEzxc (LUNTIKI)",
+          "team2": "mag1k3Y (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://bettery.ru/live/esports/149499/71135161",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956339,
+          "last": 1798382956339,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135162",
+          "team1": "tw1sterzaza (LUNTIKI)",
+          "team2": "Sdaim (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://bettery.ru/live/esports/149499/71135162",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956339,
+          "last": 1798382956339,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135163",
+          "team1": "pleynnn (LUNTIKI)",
+          "team2": "r3salt (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://bettery.ru/live/esports/149499/71135163",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956339,
+          "last": 1798382956339,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
         {
           "id": "71121091",
           "team1": "LUNTIKI",
           "team2": "Team Nemesis",
           "tournament": "Counter-Strike. CyberClash. Bo3",
-          "start": 1798372800000,
+          "start": 1798376400000,
           "odds": [
-            2.45,
-            1.48
+            1.27,
+            3.4
           ],
-          "url": "https://bettery.ru/sports/esports/147514/71121091",
-          "live": false,
+          "url": "https://bettery.ru/live/esports/147514/71121091",
+          "live": true,
           "liveOffered": false,
           "first": 1798309526313,
-          "last": 1798357404572,
+          "last": 1798382956339,
           "open": [
             2.25,
             1.57
           ],
-          "liveSeen": false,
+          "liveSeen": true,
           "names": [
             "Counter-Strike. CyberClash. Bo3"
           ]
@@ -129,30 +345,102 @@
       ]
     },
     "bet24": {
-      "checkedAt": 1798357404550,
+      "checkedAt": 1798382956355,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
+        {
+          "id": "71135161",
+          "team1": "SquEzxc (LUNTIKI)",
+          "team2": "mag1k3Y (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://24bet.ru/live/esports/149499/71135161",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956355,
+          "last": 1798382956355,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135162",
+          "team1": "tw1sterzaza (LUNTIKI)",
+          "team2": "Sdaim (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://24bet.ru/live/esports/149499/71135162",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956355,
+          "last": 1798382956355,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
+        {
+          "id": "71135163",
+          "team1": "pleynnn (LUNTIKI)",
+          "team2": "r3salt (Team Nemesis)",
+          "tournament": "Counter-Strike. CyberClash. Сравнения по киллам. Bo3",
+          "start": 1798375500000,
+          "odds": [
+            null,
+            null
+          ],
+          "url": "https://24bet.ru/live/esports/149499/71135163",
+          "live": true,
+          "liveOffered": false,
+          "first": 1798382956355,
+          "last": 1798382956355,
+          "open": [
+            null,
+            null
+          ],
+          "liveSeen": true,
+          "names": [
+            "Counter-Strike. CyberClash. Сравнения по киллам. Bo3"
+          ]
+        },
         {
           "id": "71121091",
           "team1": "LUNTIKI",
           "team2": "Team Nemesis",
           "tournament": "Counter-Strike. CyberClash. Bo3",
-          "start": 1798372800000,
+          "start": 1798376400000,
           "odds": [
-            2.45,
-            1.48
+            1.27,
+            3.4
           ],
-          "url": "https://24bet.ru/sports/esports/147514/71121091",
-          "live": false,
+          "url": "https://24bet.ru/live/esports/147514/71121091",
+          "live": true,
           "liveOffered": false,
           "first": 1798309526346,
-          "last": 1798357404550,
+          "last": 1798382956355,
           "open": [
             2.25,
             1.57
           ],
-          "liveSeen": false,
+          "liveSeen": true,
           "names": [
             "Counter-Strike. CyberClash. Bo3"
           ]
@@ -160,14 +448,14 @@
       ]
     },
     "olimp": {
-      "checkedAt": 1798357404566,
+      "checkedAt": 1798382956347,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1798357404574,
-      "status": "ok",
+      "checkedAt": 1798382956366,
+      "status": "error",
       "coverage": "prematch",
       "events": [
         {
@@ -197,7 +485,7 @@
       ]
     },
     "betcity": {
-      "checkedAt": 1798357404582,
+      "checkedAt": 1798382956358,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -206,21 +494,21 @@
           "team1": "LUNTIKI",
           "team2": "Team Nemesis",
           "tournament": "CS2. CIS Esports League CyberClash (best of 3)",
-          "start": 1798372500000,
+          "start": 1798376100000,
           "odds": [
-            2.44,
-            1.49
+            null,
+            null
           ],
-          "url": "https://betcity.ru/ru/line/cybersport/960748/25434072",
-          "live": false,
-          "liveOffered": true,
+          "url": "https://betcity.ru/ru/live/cybersport/960748/25434072",
+          "live": true,
+          "liveOffered": false,
           "first": 1798323222900,
-          "last": 1798357404582,
+          "last": 1798382956358,
           "open": [
             2.44,
             1.49
           ],
-          "liveSeen": false,
+          "liveSeen": true,
           "names": [
             "CS2. CIS Esports League CyberClash (best of 3)"
           ]
@@ -228,13 +516,13 @@
       ]
     },
     "sportbet": {
-      "checkedAt": 1798357404563,
+      "checkedAt": 1798382956360,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1798357404576,
+      "checkedAt": 1798382956349,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -265,7 +553,7 @@
       ]
     },
     "winline": {
-      "checkedAt": 1798357404562,
+      "checkedAt": 1798382956364,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -296,7 +584,7 @@
       ]
     },
     "leon": {
-      "checkedAt": 1798357404570,
+      "checkedAt": 1798382956345,
       "status": "ok",
       "coverage": "prematch",
       "events": [
@@ -327,7 +615,7 @@
       ]
     },
     "pinnacle": {
-      "checkedAt": 1798357404583,
+      "checkedAt": 1798382956370,
       "status": "ok",
       "coverage": "line-and-live",
       "events": [
@@ -358,19 +646,19 @@
       ]
     },
     "bovada": {
-      "checkedAt": 1798357404568,
+      "checkedAt": 1798382956364,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "egw": {
-      "checkedAt": 1798357415060,
+      "checkedAt": 1798382966640,
       "status": "error",
       "coverage": "prematch",
       "events": []
     },
     "hltv": {
-      "checkedAt": 1798357415167,
+      "checkedAt": 1798382966831,
       "status": "error",
       "coverage": "prematch",
       "events": []
