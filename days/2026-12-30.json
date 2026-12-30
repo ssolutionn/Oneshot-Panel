@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "day": "2026-12-30",
+  "startedAt": 1798590167890,
+  "updatedAt": 1798590179034,
+  "books": {
+    "zenit": {
+      "checkedAt": 1798590179002,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "fonbet": {
+      "checkedAt": 1798590167917,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "pari": {
+      "checkedAt": 1798590167912,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "bettery": {
+      "checkedAt": 1798590167905,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "bet24": {
+      "checkedAt": 1798590167911,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "olimp": {
+      "checkedAt": 1798590167915,
+      "status": "error",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "marathon": {
+      "checkedAt": 1798590167918,
+      "status": "error",
+      "coverage": "prematch",
+      "events": []
+    },
+    "betcity": {
+      "checkedAt": 1798590167925,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "sportbet": {
+      "checkedAt": 1798590167904,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "baltbet": {
+      "checkedAt": 1798590167890,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "winline": {
+      "checkedAt": 1798590167906,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "leon": {
+      "checkedAt": 1798590167916,
+      "status": "ok",
+      "coverage": "prematch",
+      "events": []
+    },
+    "pinnacle": {
+      "checkedAt": 1798590167921,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "bovada": {
+      "checkedAt": 1798590167908,
+      "status": "ok",
+      "coverage": "line-and-live",
+      "events": []
+    },
+    "egw": {
+      "checkedAt": 1798590179002,
+      "status": "error",
+      "coverage": "prematch",
+      "events": []
+    },
+    "hltv": {
+      "checkedAt": 1798590179034,
+      "status": "error",
+      "coverage": "prematch",
+      "events": []
+    }
+  }
+}
