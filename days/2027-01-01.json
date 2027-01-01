@@ -2,100 +2,100 @@
   "version": 1,
   "day": "2027-01-01",
   "startedAt": 1798755359672,
-  "updatedAt": 1798798781200,
+  "updatedAt": 1798827671225,
   "books": {
     "zenit": {
-      "checkedAt": 1798798781152,
+      "checkedAt": 1798827671189,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "fonbet": {
-      "checkedAt": 1798798769365,
+      "checkedAt": 1798827661710,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "pari": {
-      "checkedAt": 1798798769374,
+      "checkedAt": 1798827661722,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bettery": {
-      "checkedAt": 1798798769371,
+      "checkedAt": 1798827661724,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bet24": {
-      "checkedAt": 1798798769370,
+      "checkedAt": 1798827661730,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "olimp": {
-      "checkedAt": 1798798769378,
+      "checkedAt": 1798827661704,
       "status": "error",
       "coverage": "line-and-live",
       "events": []
     },
     "marathon": {
-      "checkedAt": 1798798769355,
+      "checkedAt": 1798827661713,
       "status": "error",
       "coverage": "prematch",
       "events": []
     },
     "betcity": {
-      "checkedAt": 1798798769373,
+      "checkedAt": 1798827661729,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "sportbet": {
-      "checkedAt": 1798798769358,
+      "checkedAt": 1798827661721,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "baltbet": {
-      "checkedAt": 1798798769351,
+      "checkedAt": 1798827661715,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "winline": {
-      "checkedAt": 1798798769377,
+      "checkedAt": 1798827661707,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "leon": {
-      "checkedAt": 1798798769367,
+      "checkedAt": 1798827661731,
       "status": "ok",
       "coverage": "prematch",
       "events": []
     },
     "pinnacle": {
-      "checkedAt": 1798798769372,
+      "checkedAt": 1798827661717,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "bovada": {
-      "checkedAt": 1798798769362,
+      "checkedAt": 1798827661701,
       "status": "ok",
       "coverage": "line-and-live",
       "events": []
     },
     "egw": {
-      "checkedAt": 1798798781152,
+      "checkedAt": 1798827671189,
       "status": "error",
       "coverage": "prematch",
       "events": []
     },
     "hltv": {
-      "checkedAt": 1798798781200,
+      "checkedAt": 1798827671225,
       "status": "error",
       "coverage": "prematch",
       "events": []
